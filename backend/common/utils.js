@@ -1,6 +1,6 @@
 'use strict';
 
-const CryptoJS = require('crypto-js');
+const { encryptPayload, decryptPayload } = require('./tokenPayload');
 const jwt = require('jsonwebtoken');
 const User = require('../models/users');
 
@@ -65,9 +65,9 @@ function tokenEncode(token) {
     if (termsVersion) payload.termsVersion = String(termsVersion);
     if (privacyPolicyVersion) payload.privacyPolicyVersion = String(privacyPolicyVersion);
 
-    // Encrypt payload using AES encryption
+    // Encrypt payload (AES-256-GCM)
     const payloadString = JSON.stringify(payload);
-    const encryptedPayload = CryptoJS.AES.encrypt(payloadString, JWT_KEY).toString();
+    const encryptedPayload = encryptPayload(payloadString, JWT_KEY);
 
     // Constructing JWT token
     const jwtToken = jwt.sign({ data: encryptedPayload }, JWT_KEY, { expiresIn: JWT_EXP });
@@ -84,8 +84,8 @@ function tokenDecode(jwtToken) {
         throw new Error('Invalid token');
     }
 
-    // Decrypt the payload using AES decryption
-    const decryptedPayload = CryptoJS.AES.decrypt(decodedToken.data, JWT_KEY).toString(CryptoJS.enc.Utf8);
+    // Decrypt the payload (AES-256-GCM)
+    const decryptedPayload = decryptPayload(decodedToken.data, JWT_KEY);
 
     // Parse the decrypted payload as JSON
     const payload = JSON.parse(decryptedPayload);
