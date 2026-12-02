@@ -1,6 +1,6 @@
 {
     "name": "mirotalkwebrtc",
-    "version": "1.8.83",
+    "version": "1.8.84",
     "description": "MiroTalk WebRTC admin",
     "main": "server.js",
     "scripts": {
@@ -35,8 +35,8 @@
     "license": "AGPL-3.0",
     "homepage": "https://github.com/miroslavpejic85/mirotalkwebrtc",
     "dependencies": {
-        "@ngrok/ngrok": "1.8.0",
-        "@sentry/node": "^11.12.0",
+        "@ngrok/ngrok": "1.8.1",
+        "@sentry/node": "^11.22.0",
         "axios": "^1.21.1",
         "bcryptjs": "^3.0.3",
         "colors": "1.4.0",
@@ -47,15 +47,15 @@
         "dotenv": "^18.0.10",
         "express": "^5.3.0",
         "express-openid-connect": "^3.4.0",
-        "express-rate-limit": "^8.7.4",
+        "express-rate-limit": "^8.7.5",
         "helmet": "^8.3.0",
         "js-yaml": "^5.5.0",
         "jsonwebtoken": "^9.0.3",
-        "mongoose": "^9.12.1",
-        "nodemailer": "^10.5.0",
-        "stripe": "^23.1.0",
+        "mongoose": "^9.13.1",
+        "nodemailer": "^10.6.2",
+        "stripe": "^23.2.0",
         "swagger-ui-express": "^5.0.1",
-        "twilio": "^6.3.0"
+        "twilio": "^6.3.1"
     },
     "devDependencies": {
         "prettier": "3.10.1"
