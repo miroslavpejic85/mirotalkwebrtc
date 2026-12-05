@@ -13,6 +13,9 @@ services:
             # - ./backend/:/src/backend/:ro
             # - ./frontend/:/src/frontend/:ro
         restart: unless-stopped
+        # Increase Node.js header size to handle larger post-quantum OIDC signatures
+        environment:
+            - NODE_OPTIONS=--max-http-header-size=65536
         ports:
             - '${SERVER_PORT}:${SERVER_PORT}'
         links:

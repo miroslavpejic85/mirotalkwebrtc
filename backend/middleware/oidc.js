@@ -14,6 +14,7 @@ const OIDC_CLIENT_SECRET = process.env.OIDC_CLIENT_SECRET;
 const OIDC_AUTH_REQUIRED = process.env.OIDC_AUTH_REQUIRED === 'true';
 const OIDC_AUTH_LOGOUT = process.env.OIDC_AUTH_LOGOUT === 'true';
 const SESSION_SECRET = process.env.SESSION_SECRET;
+const OIDC_ID_TOKEN_SIGNING_ALG = (process.env.OIDC_ID_TOKEN_SIGNING_ALG || '').trim() || 'RS256';
 
 /*
  * When OIDC_BASE_URL_DYNAMIC is true, the OIDC baseURL (and therefore the redirect_uri
@@ -93,6 +94,7 @@ function getOidcAuth() {
         clientID: OIDC_CLIENT_ID,
         clientSecret: OIDC_CLIENT_SECRET,
         issuerBaseURL: OIDC_ISSUER_BASE_URL,
+        idTokenSigningAlg: OIDC_ID_TOKEN_SIGNING_ALG,
     };
 
     if (OIDC_BASE_URL_DYNAMIC) {
@@ -111,6 +113,7 @@ function getOidcAuth() {
         clientID: OIDC_CLIENT_ID,
         authRequired: OIDC_AUTH_REQUIRED,
         auth0Logout: OIDC_AUTH_LOGOUT,
+        idTokenSigningAlg: OIDC_ID_TOKEN_SIGNING_ALG,
     });
 
     return auth(config);
