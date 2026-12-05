@@ -19,7 +19,7 @@ const bookingProfileSchema = new mongoose.Schema(
         title: { type: String, default: 'Meet with me', trim: true, maxlength: 120 },
         description: { type: String, default: '', trim: true, maxlength: 1000 },
         timezone: { type: String, required: true, default: 'UTC' },
-        roomType: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME'], default: 'P2P' },
+        roomType: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'], default: 'P2P' },
         durationMinutes: { type: Number, min: 5, max: 480, default: 30 },
         bufferBeforeMinutes: { type: Number, min: 0, max: 240, default: 0 },
         bufferAfterMinutes: { type: Number, min: 0, max: 240, default: 0 },

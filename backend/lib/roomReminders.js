@@ -64,6 +64,8 @@ function buildRoomUrl(room) {
             return `${config.MiroTalk.BRO.Viewer}${encodedRoom}`;
         case 'CME':
             return `${config.MiroTalk.CME.Room}${encodedRoom}`;
+        case 'LK':
+            return `${config.MiroTalk.LK.Room}${encodedRoom}`;
         default:
             return '';
     }

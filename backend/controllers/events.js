@@ -9,7 +9,7 @@ const config = require('../config');
 const logs = require('../common/logs');
 
 const log = new logs('Controllers-events');
-const ROOM_TYPES = new Set(['P2P', 'SFU', 'C2C', 'BRO', 'CME']);
+const ROOM_TYPES = new Set(['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK']);
 
 function pad(value) {
     return String(value).padStart(2, '0');
@@ -22,6 +22,7 @@ function roomUrl(room) {
     if (room.type === 'C2C') return `${config.MiroTalk.C2C.Room}${value}`;
     if (room.type === 'BRO') return `${config.MiroTalk.BRO.Viewer}${value}`;
     if (room.type === 'CME') return `${config.MiroTalk.CME.Room}${value}`;
+    if (room.type === 'LK') return `${config.MiroTalk.LK.Room}${value}`;
     return '';
 }
 

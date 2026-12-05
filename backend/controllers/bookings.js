@@ -40,6 +40,7 @@ function roomUrl(room) {
     if (room.type === 'C2C') return `${config.MiroTalk.C2C.Room}${value}`;
     if (room.type === 'BRO') return `${config.MiroTalk.BRO.Viewer}${value}`;
     if (room.type === 'CME') return `${config.MiroTalk.CME.Room}${value}`;
+    if (room.type === 'LK') return `${config.MiroTalk.LK.Room}${value}`;
     return '';
 }
 

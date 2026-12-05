@@ -91,6 +91,18 @@ module.exports = {
                 Shields: 'https://img.shields.io/github/stars/miroslavpejic85/call-me?style=flat',
             },
         },
+        LK: {
+            Visible: false, // enable only if the LK server allows this origin via EMBED_ALLOWED_ORIGINS (iframe)
+            Label: 'MiroTalk LK',
+            Home: 'https://lk.miro.talk',
+            Room: 'https://lk.miro.talk/?room=',
+            GitHub: {
+                Visible: true,
+                Repo: 'https://github.com/miroslavpejic85/mirotalk-lk',
+                Star: 'https://github.com/miroslavpejic85/mirotalk-lk/stargazers',
+                Shields: 'https://img.shields.io/github/stars/miroslavpejic85/mirotalk-lk?style=flat',
+            },
+        },
         RND: {
             Visible: true,
             Label: 'MiroTalk RND',

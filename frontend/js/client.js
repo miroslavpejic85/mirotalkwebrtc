@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.8.86
+ * @version 1.8.90
  */
 
 const userAgent = navigator.userAgent;
@@ -39,6 +39,7 @@ const navP2P = document.getElementById('navP2P');
 const navSFU = document.getElementById('navSFU');
 const navBRO = document.getElementById('navBRO');
 const navCME = document.getElementById('navCME');
+const navLK = document.getElementById('navLK');
 const navRND = document.getElementById('navRND');
 const navResources = document.getElementById('navResources');
 const navAbout = document.getElementById('navAbout');
@@ -55,6 +56,7 @@ const navSFULabel = document.getElementById('navSFULabel');
 const navC2CLabel = document.getElementById('navC2CLabel');
 const navBROLabel = document.getElementById('navBROLabel');
 const navCMELabel = document.getElementById('navCMELabel');
+const navLKLabel = document.getElementById('navLKLabel');
 const navRNDLabel = document.getElementById('navRNDLabel');
 
 const tableAppName = document.getElementById('tableAppName');
@@ -99,6 +101,7 @@ const statSFUVal = document.getElementById('statSFUVal');
 const statC2CVal = document.getElementById('statC2CVal');
 const statBROVal = document.getElementById('statBROVal');
 const statCMEVal = document.getElementById('statCMEVal');
+const statLKVal = document.getElementById('statLKVal');
 
 const statsSubscriptionsSection = document.getElementById('statsSubscriptionsSection');
 const statMonthlySubsVal = document.getElementById('statMonthlySubsVal');
@@ -134,6 +137,10 @@ const boxCME = document.getElementById('boxCME');
 const repoCME = document.getElementById('repoCME');
 const starCME = document.getElementById('starCME');
 const shieldsCME = document.getElementById('shieldsCME');
+const boxLK = document.getElementById('boxLK');
+const repoLK = document.getElementById('repoLK');
+const starLK = document.getElementById('starLK');
+const shieldsLK = document.getElementById('shieldsLK');
 const boxRND = document.getElementById('boxRND');
 const repoRND = document.getElementById('repoRND');
 const starRND = document.getElementById('starRND');
@@ -144,6 +151,7 @@ const sfu = document.getElementById('sfu');
 const c2c = document.getElementById('c2c');
 const bro = document.getElementById('bro');
 const cme = document.getElementById('cme');
+const lk = document.getElementById('lk');
 const rnd = document.getElementById('rnd');
 
 const p2pIframe = document.getElementById('p2p-iframe');
@@ -151,6 +159,7 @@ const sfuIframe = document.getElementById('sfu-iframe');
 const c2cIframe = document.getElementById('c2c-iframe');
 const broIframe = document.getElementById('bro-iframe');
 const cmeIframe = document.getElementById('cme-iframe');
+const lkIframe = document.getElementById('lk-iframe');
 const rndIframe = document.getElementById('rnd-iframe');
 
 const accountDiv = document.getElementById('accountDiv');
@@ -234,6 +243,7 @@ const ROOM_TYPE_LABELS = {
     C2C: 'One-to-one call',
     BRO: 'Broadcast',
     CME: 'Direct call',
+    LK: 'Pro meeting',
 };
 
 ['booking-room-type', 'event-room-type'].forEach((id) => {
@@ -534,6 +544,11 @@ function loadConfig(cfg) {
         starCME.setAttribute('href', config.MiroTalk.CME.GitHub.Star);
         shieldsCME.setAttribute('src', config.MiroTalk.CME.GitHub.Shields);
     }
+    if (config.MiroTalk.LK) {
+        repoLK.setAttribute('href', config.MiroTalk.LK.GitHub.Repo);
+        starLK.setAttribute('href', config.MiroTalk.LK.GitHub.Star);
+        shieldsLK.setAttribute('src', config.MiroTalk.LK.GitHub.Shields);
+    }
     if (config.MiroTalk.RND) {
         repoRND.setAttribute('href', config.MiroTalk.RND.GitHub.Repo);
         starRND.setAttribute('href', config.MiroTalk.RND.GitHub.Star);
@@ -546,6 +561,9 @@ function loadConfig(cfg) {
     if (config.MiroTalk.CME) {
         cmeIframe.setAttribute('src', config.MiroTalk.CME.Home);
     }
+    if (config.MiroTalk.LK) {
+        lkIframe.setAttribute('src', config.MiroTalk.LK.Home);
+    }
     if (config.MiroTalk.RND) {
         rndIframe.setAttribute('src', config.MiroTalk.RND.Home);
     }
@@ -556,6 +574,7 @@ function loadConfig(cfg) {
     navC2CLabel.textContent = config.MiroTalk.C2C.Label || 'MiroTalk C2C';
     navBROLabel.textContent = config.MiroTalk.BRO.Label || 'MiroTalk BRO';
     navCMELabel.textContent = config.MiroTalk.CME?.Label || 'MiroTalk CME';
+    navLKLabel.textContent = config.MiroTalk.LK?.Label || 'MiroTalk LK';
     navRNDLabel.textContent = config.MiroTalk.RND?.Label || 'MiroTalk RND';
     tableAppName.textContent = appName;
     rowAppName.textContent = appName;
@@ -718,12 +737,14 @@ function toggleElements() {
     elemDisplay(navC2C, config.MiroTalk.C2C.Visible);
     elemDisplay(navBRO, config.MiroTalk.BRO.Visible);
     elemDisplay(navCME, config.MiroTalk.CME?.Visible);
+    elemDisplay(navLK, config.MiroTalk.LK?.Visible);
     elemDisplay(navRND, config.MiroTalk.RND?.Visible);
     elemDisplay(boxP2P, config.MiroTalk.P2P.GitHub.Visible);
     elemDisplay(boxSFU, config.MiroTalk.SFU.GitHub.Visible);
     elemDisplay(boxC2C, config.MiroTalk.C2C.GitHub.Visible);
     elemDisplay(boxBRO, config.MiroTalk.BRO.GitHub.Visible);
     elemDisplay(boxCME, config.MiroTalk.CME?.GitHub?.Visible);
+    elemDisplay(boxLK, config.MiroTalk.LK?.GitHub?.Visible);
     elemDisplay(boxRND, config.MiroTalk.RND?.GitHub?.Visible);
     if (
         !config.MiroTalk.P2P.Visible &&
@@ -741,6 +762,7 @@ function toggleElements() {
         !config.MiroTalk.C2C.GitHub.Visible &&
         !config.MiroTalk.BRO.GitHub.Visible &&
         !config.MiroTalk.CME?.GitHub?.Visible &&
+        !config.MiroTalk.LK?.GitHub?.Visible &&
         !config.MiroTalk.RND?.GitHub?.Visible
     ) {
         elemDisplay(boxesDS, false);
@@ -754,6 +776,7 @@ function toggleElements() {
         else if (val === 'C2C' && !config.MiroTalk.C2C.Visible) card.remove();
         else if (val === 'BRO' && !config.MiroTalk.BRO.Visible) card.remove();
         else if (val === 'CME' && !config.MiroTalk.CME?.Visible) card.remove();
+        else if (val === 'LK' && !config.MiroTalk.LK?.Visible) card.remove();
     });
     const remaining = addTypeCards.querySelectorAll('.service-card');
     remaining.forEach((c, i) => {
@@ -1145,6 +1168,10 @@ navCME.addEventListener('click', () => {
     //cmeIframe.setAttribute('src', config.MiroTalk.CME.Home);
 });
 
+navLK.addEventListener('click', () => {
+    navShow([lk], navLK);
+});
+
 navRND.addEventListener('click', () => {
     navShow([rnd], navRND);
 });
@@ -1374,6 +1401,7 @@ function navShow(elements = [], activeNav = null) {
     elemDisplay(c2c, false);
     elemDisplay(bro, false);
     elemDisplay(cme, false);
+    elemDisplay(lk, false);
     elemDisplay(rnd, false);
     elements.forEach((element, i) => {
         element.style.display = 'block';
@@ -1618,7 +1646,7 @@ function getUserRow(u) {
     const createdDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-';
     const createdISO = u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : '';
 
-    const services = ['ALL', 'P2P', 'SFU', 'C2C', 'BRO', 'CME'];
+    const services = ['ALL', 'P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'];
 
     const roleOptions = [
         { value: 'admin', label: 'admin' },
@@ -2652,6 +2680,7 @@ function getRow(obj) {
         config.MiroTalk.C2C.Visible && { value: 'C2C', label: 'C2C' },
         config.MiroTalk.BRO.Visible && { value: 'BRO', label: 'BRO' },
         config.MiroTalk.CME?.Visible && { value: 'CME', label: 'CME' },
+        config.MiroTalk.LK?.Visible && { value: 'LK', label: 'LK' },
     ].filter(Boolean);
 
     const ro = isPast ? ' readonly' : '';
@@ -3557,6 +3586,10 @@ function joinRoom(id, external = false) {
                 cmeIframe.setAttribute('src', roomURL);
                 navShow([cme]);
                 break;
+            case 'LK':
+                lkIframe.setAttribute('src', roomURL);
+                navShow([lk]);
+                break;
             default:
                 break;
         }
@@ -4211,6 +4244,7 @@ function renderDashboardStats(data) {
         statC2CVal.textContent = data.roomsByType.C2C;
         statBROVal.textContent = data.roomsByType.BRO;
         if (statCMEVal) statCMEVal.textContent = data.roomsByType.CME;
+        if (statLKVal) statLKVal.textContent = data.roomsByType.LK;
     } else {
         elemDisplay(statsUsersSection, false);
         elemDisplay(statsSubscriptionsSection, false);
@@ -4229,6 +4263,7 @@ function renderDashboardStats(data) {
         statC2CVal.textContent = data.myRoomsByType.C2C;
         statBROVal.textContent = data.myRoomsByType.BRO;
         if (statCMEVal) statCMEVal.textContent = data.myRoomsByType.CME;
+        if (statLKVal) statLKVal.textContent = data.myRoomsByType.LK;
     }
     renderUpcomingReminders(data.upcomingReminders || []);
 }
@@ -4343,6 +4378,9 @@ function getRoomURL(data, bro = true) {
             break;
         case 'CME':
             roomURL = `${config.MiroTalk.CME.Room}${data.room}`;
+            break;
+        case 'LK':
+            roomURL = `${config.MiroTalk.LK.Room}${data.room}`;
             break;
         default:
             break;

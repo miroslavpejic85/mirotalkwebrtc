@@ -134,6 +134,12 @@
                         </button>
                     </li>
                     <li>
+                        <button id="navLK" type="button">
+                            <i class="uil uil-video"></i>
+                            <span id="navLKLabel" class="link-name">MiroTalk LK</span>
+                        </button>
+                    </li>
+                    <li>
                         <button id="navRND" type="button">
                             <i class="uil uil-shuffle"></i>
                             <span id="navRNDLabel" class="link-name">MiroTalk RND</span>
@@ -337,6 +343,28 @@
                                     />
                                 </a>
                             </div>
+                            <div id="boxLK" class="box stat-accent-green">
+                                <div class="stat-icon-wrap"><i class="uil uil-video"></i></div>
+                                <a
+                                    id="repoLK"
+                                    class="text"
+                                    href="https://github.com/miroslavpejic85/mirotalk-lk"
+                                    target="_blank"
+                                    >MiroTalk LK</a
+                                >
+                                <a
+                                    id="starLK"
+                                    class="number"
+                                    href="https://github.com/miroslavpejic85/mirotalk-lk/stargazers"
+                                    target="_blank"
+                                >
+                                    <img
+                                        id="shieldsLK"
+                                        src="https://img.shields.io/github/stars/miroslavpejic85/mirotalk-lk?style=flat"
+                                        alt="GitHub stars"
+                                    />
+                                </a>
+                            </div>
                             <div id="boxRND" class="box stat-accent-red">
                                 <div class="stat-icon-wrap"><i class="uil uil-shuffle"></i></div>
                                 <a
@@ -495,6 +523,12 @@
                                 <span class="stat-value" id="statCMEVal">-</span>
                                 <span class="stat-label">CME</span>
                                 <span class="room-type-badge" data-room-type-label="CME"></span>
+                            </div>
+                            <div id="statLK" class="stat-card stat-accent-green">
+                                <div class="stat-icon-wrap"><i class="uil uil-video"></i></div>
+                                <span class="stat-value" id="statLKVal">-</span>
+                                <span class="stat-label">LK</span>
+                                <span class="room-type-badge" data-room-type-label="LK"></span>
                             </div>
                         </div>
                     </div>
@@ -657,6 +691,7 @@
                                             <option>C2C</option>
                                             <option>BRO</option>
                                             <option>CME</option>
+                                            <option>LK</option>
                                         </select></label
                                     >
                                     <label
@@ -829,6 +864,7 @@
                                         <option>C2C</option>
                                         <option>BRO</option>
                                         <option>CME</option>
+                                        <option>LK</option>
                                     </select></label
                                 >
                                 <label class="event-publish-field"
@@ -993,6 +1029,21 @@
                                     <span class="service-card-title">Direct call</span>
                                     <span class="service-card-desc"
                                         ><span translate="no">CME</span> · Share a link, call anyone</span
+                                    >
+                                </button>
+                                <button
+                                    type="button"
+                                    class="service-card"
+                                    data-value="LK"
+                                    data-summary="Pro meeting · LK"
+                                    role="radio"
+                                    aria-checked="false"
+                                    tabindex="-1"
+                                >
+                                    <i class="uil uil-video service-card-icon"></i>
+                                    <span class="service-card-title">Pro meeting</span>
+                                    <span class="service-card-desc"
+                                        ><span translate="no">LK</span> · LiveKit-powered, host controls</span
                                     >
                                 </button>
                             </div>
@@ -1396,6 +1447,20 @@
                                         <span class="service-card-title" translate="no">CME</span>
                                         <span class="service-card-desc">Direct call · Share a link, call anyone</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        class="service-card"
+                                        data-value="LK"
+                                        role="checkbox"
+                                        aria-checked="false"
+                                        tabindex="-1"
+                                    >
+                                        <i class="uil uil-video service-card-icon"></i>
+                                        <span class="service-card-title" translate="no">LK</span>
+                                        <span class="service-card-desc"
+                                            >Pro meeting · LiveKit-powered, host controls</span
+                                        >
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -1733,6 +1798,25 @@
                             picture-in-picture;
                         "
                         src="https://cme.mirotalk.com"
+                    ></iframe>
+                </div>
+
+                <div id="lk" class="dash-iframe">
+                    <iframe
+                        id="lk-iframe"
+                        allow="
+                            camera;
+                            microphone;
+                            speaker-selection;
+                            display-capture;
+                            fullscreen;
+                            clipboard-read;
+                            clipboard-write;
+                            web-share;
+                            autoplay;
+                            picture-in-picture;
+                        "
+                        src="https://lk.miro.talk"
                     ></iframe>
                 </div>
 

@@ -43,7 +43,7 @@ const reminderSchema = new mongoose.Schema(
 
 const roomSchema = new mongoose.Schema({
     userId: { type: String, index: true },
-    type: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME'] },
+    type: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'] },
     tag: { type: String },
     email: { type: String },
     phone: { type: String },

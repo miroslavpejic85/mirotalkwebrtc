@@ -13,7 +13,7 @@ const eventSchema = new mongoose.Schema(
         startAt: { type: Date, required: true, index: true },
         timezone: { type: String, required: true, default: 'UTC' },
         duration: { type: Number, required: true, min: 5, max: 1440, default: 60 },
-        roomType: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME'], default: 'SFU' },
+        roomType: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'], default: 'SFU' },
         published: { type: Boolean, default: true },
     },
     { timestamps: true }

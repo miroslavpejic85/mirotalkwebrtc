@@ -1,6 +1,6 @@
 {
     "name": "mirotalkwebrtc",
-    "version": "1.8.86",
+    "version": "1.8.90",
     "description": "MiroTalk WebRTC admin",
     "main": "server.js",
     "scripts": {
@@ -54,7 +54,7 @@
         "nodemailer": "^10.6.3",
         "stripe": "^23.2.0",
         "swagger-ui-express": "^5.0.1",
-        "twilio": "^6.3.1"
+        "twilio": "^6.4.0"
     },
     "devDependencies": {
         "prettier": "3.10.2"
