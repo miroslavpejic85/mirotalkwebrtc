@@ -143,13 +143,13 @@ For full setup, environment variables, Stripe configuration, webhooks, and local
 >
 > Running `MiroTalk WEB` in SaaS mode (i.e. reselling access or operating it as a paid service) requires an **Extended** license. See the **[MiroTalk WEB license](https://docs.mirotalk.com/sites/web/)** for details.
 
+> [!TIP]
+> **Recommended for production: [Netcup Root Server](https://www.netcup.com/en/?ref=309627)**. Dedicated CPU cores, plenty of RAM, and fast storage at the best price-to-performance. It's our top pick for running MiroTalk in production.
+
 <details open>
 <summary>☁️ Recommended Hosting Providers</summary>
 
 <br/>
-
-> [!TIP]
-> **Recommended for production: [Netcup Root Server](https://www.netcup.com/en/?ref=309627)**. Dedicated CPU cores, plenty of RAM, and fast storage at the best price-to-performance. It's our top pick for running MiroTalk in production.
 
 | Provider                                                                                    | Description                                                                                                          | Link                                                                |
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
