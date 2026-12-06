@@ -6,9 +6,9 @@
 
 <h1 align="center">MiroTalk WEB - Open Source Self-Hosted WebRTC SaaS & Meeting Scheduler</h1>
 
-<h3 align="center">
-Self-hosted, open-source WebRTC platform for scheduling and managing video meetings across MiroTalk instances.
-</h3>
+<p align="center">
+<strong>Self-hosted, open-source WebRTC platform for scheduling and managing video meetings across MiroTalk instances.</strong>
+</p>
 
 <br />
 
