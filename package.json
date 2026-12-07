@@ -36,7 +36,7 @@
     "homepage": "https://github.com/miroslavpejic85/mirotalkwebrtc",
     "dependencies": {
         "@ngrok/ngrok": "1.8.1",
-        "@sentry/node": "^11.23.0",
+        "@sentry/node": "^11.24.0",
         "axios": "^1.22.0",
         "bcryptjs": "^3.0.3",
         "colors": "1.4.0",
@@ -48,10 +48,10 @@
         "express-openid-connect": "^3.4.0",
         "express-rate-limit": "^8.7.5",
         "helmet": "^8.3.0",
-        "js-yaml": "^5.5.0",
+        "js-yaml": "^5.5.1",
         "jsonwebtoken": "^9.0.3",
         "mongoose": "^9.13.2",
-        "nodemailer": "^10.6.3",
+        "nodemailer": "^10.6.4",
         "stripe": "^23.2.0",
         "swagger-ui-express": "^5.0.1",
         "twilio": "^6.4.0"
