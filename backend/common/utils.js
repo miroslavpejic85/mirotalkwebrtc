@@ -1,6 +1,7 @@
 'use strict';
 
 const { encryptPayload, decryptPayload } = require('./tokenPayload');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/users');
 
@@ -29,8 +30,15 @@ const alphanumeric = new RegExp(/^[A-Za-z0-9-_]+$/);
 const meetingTitle = new RegExp(/^[\p{L}\p{N} \-_.,:;!?'"()&\/]{1,80}$/u);
 const miroTalkType = new RegExp(/^(SFU|P2P|C2C|BRO|CME|LK)$/);
 
+// Constant-time string comparison, so credential checks do not leak how many leading characters matched.
+function safeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') return false;
+    const hash = (value) => crypto.createHash('sha256').update(value).digest();
+    return crypto.timingSafeEqual(hash(a), hash(b));
+}
+
 async function isAdmin(email, username, password) {
-    if (email === ADMIN_EMAIL && username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+    if (safeEqual(email, ADMIN_EMAIL) && safeEqual(username, ADMIN_USERNAME) && safeEqual(password, ADMIN_PASSWORD)) {
         return true;
     }
     const user = await User.findOne({ email, username }).select('role').lean();
@@ -38,7 +46,7 @@ async function isAdmin(email, username, password) {
 }
 
 function isDemo(email, username, password) {
-    return email === DEMO_EMAIL && username === DEMO_USERNAME && password === DEMO_PASSWORD;
+    return safeEqual(email, DEMO_EMAIL) && safeEqual(username, DEMO_USERNAME) && safeEqual(password, DEMO_PASSWORD);
 }
 
 function tokenEncode(token) {
