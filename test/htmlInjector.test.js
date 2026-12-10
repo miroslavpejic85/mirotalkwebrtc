@@ -62,3 +62,24 @@ test('injectHtml replaces APP_VERSION with package version unless disabled', () 
     assert.equal(render({ App: { ShowVersion: true } }), `<span>v${version}</span>`);
     assert.equal(render({ App: { ShowVersion: false } }), '<span></span>');
 });
+
+test('home page snow follows HTML.snow (on unless SHOW_SNOW=false)', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const home = fs.readFileSync(path.join(__dirname, '../frontend/html/home.html'), 'utf8');
+    for (const [config, enabled] of [
+        [null, true],
+        [{ HTML: {} }, true],
+        [{ HTML: { snow: true } }, true],
+        [{ HTML: { snow: false } }, false],
+    ]) {
+        const injector = Object.create(HtmlInjector.prototype);
+        injector.config = config;
+        const html = injector.replaceSnowSection(home);
+        assert.equal(html.includes('id="snow-container"'), enabled);
+        assert.equal(html.includes('js/snow.js'), enabled);
+        assert.equal(html.includes('css/snow.css'), enabled);
+        assert.equal(html.includes('SNOW_START'), false);
+        assert.ok(html.includes('js/home.js'));
+    }
+});

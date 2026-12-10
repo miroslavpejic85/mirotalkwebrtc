@@ -133,6 +133,7 @@ module.exports = {
             url: 'https://www.linkedin.com/in/miroslav-pejic-976a07101/',
         },
         projects: false,
+        snow: process.env.SHOW_SNOW !== 'false', // seasonal snow on the home page in Dec/Jan (default on)
         //...
     },
     LEGAL: {

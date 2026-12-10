@@ -60,11 +60,18 @@ class HtmlInjector {
         };
     }
 
+    // Seasonal snow on the home page (on unless SHOW_SNOW=false)
+    replaceSnowSection(html) {
+        return html.replace(/<!-- SNOW_START -->([\s\S]*?)<!-- SNOW_END -->/g, (_, content) =>
+            this.config?.HTML?.snow !== false ? content : ''
+        );
+    }
+
     // Function to load a file into the cache
     loadFileToCache(filePath) {
         try {
             const content = fs.readFileSync(filePath, 'utf-8');
-            this.cache[filePath] = content; // Store the content in cache
+            this.cache[filePath] = this.replaceSnowSection(content); // Store the content in cache
             return true;
         } catch (err) {
             log.error(`Error reading file: ${filePath}`, err);
