@@ -39,7 +39,7 @@
         <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.6.15"></script>
         <script defer src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
-        <script async src="../js/stats.js"></script>
+        <script defer src="../js/stats.js"></script>
         <script defer src="../js/swal.js"></script>
         <script defer src="../js/api.js"></script>
         <script defer src="../js/pricing.js"></script>
@@ -128,11 +128,15 @@
                         <del id="monthlyRegularPrice" class="pricing-regular-price hidden"></del>
                         <span id="monthlyPrice">$9</span><small>/month</small>
                     </div>
+                    <p class="pricing-price-context">Billed every month</p>
                     <p class="pricing-card-description">For teams that prefer a low monthly commitment.</p>
                     <ul class="pricing-card-features">
-                        <li><i class="uil uil-check"></i> Complete room scheduling workspace</li>
-                        <li><i class="uil uil-check"></i> Secure browser-based meeting links</li>
-                        <li><i class="uil uil-check"></i> Participant invitations and room management</li>
+                        <li>
+                            <i class="uil uil-check"></i>
+                            <span><a href="#pricing-includes">All workspace features</a> included</span>
+                        </li>
+                        <li><i class="uil uil-check"></i> Lowest upfront cost</li>
+                        <li><i class="uil uil-check"></i> No long-term commitment</li>
                         <li><i class="uil uil-check"></i> Cancel anytime</li>
                     </ul>
                     <button id="subscribeMonthly" class="pricing-btn" data-umami-event="pricing-subscribe-monthly">
@@ -153,10 +157,13 @@
                         <del id="yearlyRegularPrice" class="pricing-regular-price hidden"></del>
                         <span id="yearlyPrice">$79</span><small>/year</small>
                     </div>
-                    <p id="yearlySaving" class="pricing-saving hidden"></p>
+                    <p id="yearlySaving" class="pricing-price-context">Billed once a year</p>
                     <p class="pricing-card-description">For teams ready to commit for a year at a lower total cost.</p>
                     <ul class="pricing-card-features">
-                        <li><i class="uil uil-check"></i> Everything included in Monthly</li>
+                        <li>
+                            <i class="uil uil-check"></i>
+                            <span><a href="#pricing-includes">All workspace features</a> included</span>
+                        </li>
                         <li><i class="uil uil-check"></i> One payment every 12 months</li>
                         <li><i class="uil uil-check"></i> Lower cost than monthly billing</li>
                         <li><i class="uil uil-check"></i> Cancel future renewals anytime</li>
@@ -178,9 +185,13 @@
                         <del id="lifetimeRegularPrice" class="pricing-regular-price hidden"></del>
                         <span id="lifetimePrice">$199</span><small>once</small>
                     </div>
+                    <p class="pricing-price-context">Billed once</p>
                     <p class="pricing-card-description">For long-term users who want one predictable payment.</p>
                     <ul class="pricing-card-features">
-                        <li><i class="uil uil-check"></i> Everything included in Monthly</li>
+                        <li>
+                            <i class="uil uil-check"></i>
+                            <span><a href="#pricing-includes">All workspace features</a> included</span>
+                        </li>
                         <li><i class="uil uil-check"></i> No recurring subscription</li>
                         <li><i class="uil uil-check"></i> Permanent platform access</li>
                         <li><i class="uil uil-check"></i> One simple payment</li>
@@ -196,6 +207,18 @@
                 Your final total, including any applicable taxes, and the charge currency are confirmed in Stripe before
                 payment.
             </p>
+
+            <section id="pricing-includes" class="pricing-includes" aria-labelledby="pricingIncludesTitle">
+                <h2 id="pricingIncludesTitle">Every plan includes</h2>
+                <ul>
+                    <li><i class="uil uil-apps"></i> Unlimited meeting rooms in one dashboard</li>
+                    <li><i class="uil uil-envelope-send"></i> Email invitations, reminders and recurring meetings</li>
+                    <li><i class="uil uil-clock"></i> Public booking page for your availability</li>
+                    <li><i class="uil uil-ticket"></i> Public event pages linked to a meeting room</li>
+                    <li><i class="uil uil-calendar-alt"></i> Google, Outlook and .ics calendar links</li>
+                    <li><i class="uil uil-globe"></i> Guests join from the browser, no account needed</li>
+                </ul>
+            </section>
 
             <div class="pricing-assurance" aria-label="Purchase assurances">
                 <span><i class="uil uil-shield-check"></i> Secure Stripe checkout</span>

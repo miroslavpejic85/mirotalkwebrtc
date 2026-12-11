@@ -19,7 +19,12 @@ const DEMO_PASSWORD = process.env.USER_DEMO_PASSWORD;
 const lowerCase = new RegExp('[a-z]');
 const upperCase = new RegExp('[A-Z]');
 const numbers = new RegExp('[0-9]');
-const specialCharacter = new RegExp('[!,%,&,@,#,$,^,*,?,_,~]');
+// Any character that is not an ASCII letter or digit counts as a symbol (password managers use many).
+const specialCharacter = /[^A-Za-z0-9]/;
+const PASSWORD_MIN_LENGTH = 6;
+const PASSWORD_MAX_LENGTH = 64;
+// bcrypt only hashes the first 72 bytes, so longer input would be silently ignored.
+const PASSWORD_MAX_BYTES = 72;
 const validEmailReg = new RegExp(
     /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
 );
@@ -123,11 +128,11 @@ function isValidPhoneNumber(phone) {
 }
 
 function isValidPassword(password) {
-    if (password.length < 6) {
-        return '⚠️ The minimum number of password characters must be 6';
+    if (password.length < PASSWORD_MIN_LENGTH) {
+        return `⚠️ The minimum number of password characters must be ${PASSWORD_MIN_LENGTH}`;
     }
-    if (password.length > 36) {
-        return '⚠️ The maximum number of password characters must be 36';
+    if (password.length > PASSWORD_MAX_LENGTH || Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
+        return `⚠️ The maximum number of password characters must be ${PASSWORD_MAX_LENGTH}`;
     }
     if (
         !password.match(lowerCase) ||
@@ -135,7 +140,7 @@ function isValidPassword(password) {
         !password.match(numbers) ||
         !password.match(specialCharacter)
     ) {
-        return '⚠️ The password must contain lower/upper case, numbers and special character [!,%,&,@,#,$,^,*,?,_,~] ex. 👉 Test@123';
+        return '⚠️ The password must contain lowercase and uppercase letters, a number and a symbol ex. 👉 Test@123';
     }
     return true;
 }

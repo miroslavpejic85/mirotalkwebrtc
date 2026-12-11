@@ -48,7 +48,7 @@
         <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.6.15"></script>
         <script defer src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
-        <script async src="../js/stats.js"></script>
+        <script defer src="../js/stats.js"></script>
         <script defer src="../js/swal.js"></script>
         <script defer src="../js/api.js"></script>
         <script defer src="../js/home.js"></script>
@@ -264,13 +264,13 @@
                             </button>
                         </div>
                         <div id="signupPasswordGuidance" class="password-guidance" aria-live="polite">
-                            <p class="password-hint">6–36 characters · mixed case · number · symbol</p>
+                            <p class="password-hint">6–64 characters · mixed case · number · symbol</p>
                             <ul id="signupPasswordRequirements" class="password-requirements" hidden>
-                                <li data-password-rule="length">6–36 characters</li>
+                                <li data-password-rule="length">6–64 characters</li>
                                 <li data-password-rule="lowercase">Lowercase</li>
                                 <li data-password-rule="uppercase">Uppercase</li>
                                 <li data-password-rule="number">Number</li>
-                                <li data-password-rule="special">Special character</li>
+                                <li data-password-rule="special">Symbol (any, e.g. ! - . #)</li>
                             </ul>
                             <p class="password-success" hidden><i class="uil uil-check-circle"></i> Strong password</p>
                         </div>

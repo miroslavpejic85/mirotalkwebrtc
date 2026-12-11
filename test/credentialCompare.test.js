@@ -67,3 +67,17 @@ test('credential checks reject wrong, different-length and non-string input with
     assert.equal(utils.isDemo(undefined, undefined, undefined), false);
     restore();
 });
+
+test('isValidPassword accepts any symbol and password-manager lengths within the bcrypt limit', (t) => {
+    const restore = loadUtils(ENV);
+    t.after(restore);
+    const { isValidPassword } = require(UTILS_PATH);
+
+    for (const password of ['Test@123', 'Abc-def-123', 'My pass 1A', 'Kx9.Lm2;Qr', `Aa1-${'x'.repeat(60)}`]) {
+        assert.equal(isValidPassword(password), true, password);
+    }
+    assert.match(isValidPassword('Aa1-x'), /minimum/);
+    assert.match(isValidPassword(`Aa1-${'x'.repeat(61)}`), /maximum/);
+    assert.match(isValidPassword(`Aa1-${'é'.repeat(40)}`), /maximum/);
+    assert.match(isValidPassword('Password123'), /symbol/);
+});

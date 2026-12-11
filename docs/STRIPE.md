@@ -49,6 +49,21 @@ billing portal remains limited to payment methods, invoices, and cancellation; p
 - Protected APIs return **HTTP 403**: room create/update/delete, room invitations, recurring invitations, SFU token generation, and SMS.
 - Login, account, billing, and the pricing/checkout flow remain accessible.
 
+### Conversion funnel (Umami events)
+
+When Umami analytics is enabled (`UMAMI_ENABLED`), the sign-up and purchase steps are tracked as custom events, so you can
+see where visitors drop off. Events carry only the plan name and simple flags, never personal data.
+
+| Step                   | Event                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| Pricing page opened    | `pricing-viewed` (`visitor`, `plan`, `hasActivePlan`)                                     |
+| Plan picked signed out | `checkout-account-required` (`plan`, `demo`)                                              |
+| Sign-up                | `signup-submitted`, `signup-confirmation-sent`, `signup-completed`, `signup-email-exists` |
+| Confirmation email     | `signup-confirmation-resent`, `email-confirmation` (`status`, `plan`)                     |
+| Sign-in                | `signin-completed`, `signin-failed`, `demo-started`                                       |
+| Checkout               | `checkout-started` (`plan`), `checkout-canceled` (`plan`), `checkout-activation-delayed`  |
+| Paid                   | `plan-activated` (`plan`)                                                                 |
+
 ### Activation is webhook-independent
 
 After checkout, the success page calls `GET /api/v1/stripe/verify?session_id=...`, which activates the subscription immediately from the Checkout Session. The webhook is still used to keep renewals/cancellations in sync, but activation does **not** depend on the webhook arriving first (helpful in local dev).

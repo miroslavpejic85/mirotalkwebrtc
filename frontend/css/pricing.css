@@ -399,6 +399,21 @@ body.pricing-page {
     border: 2px solid var(--accent-color);
 }
 
+/* Cards share row tracks, so kicker, price, description, features and button line up across plans
+   whatever each card contains. Every card has the same 8 children (the badge is absolutely positioned). */
+@supports (grid-template-rows: subgrid) {
+    .pricing-cards {
+        row-gap: 0;
+    }
+
+    .pricing-card {
+        display: grid;
+        grid-row: span 8;
+        grid-template-rows: subgrid;
+        align-content: start;
+    }
+}
+
 .pricing-card.is-selected-plan {
     border-color: var(--accent-color);
     box-shadow:
@@ -455,15 +470,26 @@ body.pricing-page {
     font-weight: 700;
 }
 
-.pricing-saving {
+.pricing-price-context {
     margin: -2px 0 8px;
-    color: #4ed3a2;
+    color: var(--text-light);
     font-size: 13px;
+    font-weight: 600;
+}
+
+.pricing-price-context.is-saving {
+    color: #4ed3a2;
     font-weight: 700;
 }
 
-.pricing-saving.hidden {
-    display: none;
+.pricing-card-features a {
+    color: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+
+.pricing-card-features a:hover {
+    color: var(--hover-color);
 }
 
 .pricing-faq-list details a {
@@ -564,6 +590,47 @@ body.pricing-page {
     text-align: center;
 }
 
+.pricing-includes {
+    width: 100%;
+    max-width: 1180px;
+    box-sizing: border-box;
+    padding: 28px 34px;
+    background: #323538;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+.pricing-includes h2 {
+    margin: 0 0 16px;
+    color: var(--text-color);
+    font-size: 18px;
+    letter-spacing: 0;
+}
+
+.pricing-includes ul {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 24px;
+    list-style: none;
+}
+
+.pricing-includes li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--text-color);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.pricing-includes li i {
+    color: #4ed3a2;
+    font-size: 18px;
+    line-height: 1.1;
+}
+
 .pricing-assurance {
     width: 100%;
     max-width: 900px;
@@ -662,7 +729,7 @@ html[data-theme='light'] .pricing-page .nav-links > a.pricing-signin {
     border-color: #cdd4df;
 }
 
-html[data-theme='light'] .pricing-saving {
+html[data-theme='light'] .pricing-price-context.is-saving {
     color: #0f7a53;
 }
 
@@ -689,6 +756,20 @@ html[data-theme='light'] .pricing-card {
     border-color: #dce2eb;
 }
 
+html[data-theme='light'] .pricing-includes {
+    background: #fff;
+    border-color: #dce2eb;
+}
+
+html[data-theme='light'] .pricing-includes h2,
+html[data-theme='light'] .pricing-includes li {
+    color: #172033;
+}
+
+html[data-theme='light'] .pricing-includes li i {
+    color: #0f7a53;
+}
+
 html[data-theme='light'] .pricing-card-features,
 html[data-theme='light'] .pricing-faq,
 html[data-theme='light'] .pricing-faq-list details {
@@ -696,6 +777,14 @@ html[data-theme='light'] .pricing-faq-list details {
 }
 
 @media screen and (max-width: 720px) {
+    .pricing-includes {
+        padding: 22px;
+    }
+
+    .pricing-includes ul {
+        grid-template-columns: 1fr;
+    }
+
     .pricing-page .nav-links > a:not(.pricing-nav-cta) {
         display: none;
     }
@@ -715,6 +804,16 @@ html[data-theme='light'] .pricing-faq-list details {
     .pricing-cards,
     .pricing-faq {
         grid-template-columns: 1fr;
+    }
+
+    /* Stacked cards: no shared rows to align, keep the simple column layout. */
+    .pricing-cards {
+        row-gap: 20px;
+    }
+
+    .pricing-card {
+        display: flex;
+        grid-row: auto;
     }
 
     .pricing-account-status {

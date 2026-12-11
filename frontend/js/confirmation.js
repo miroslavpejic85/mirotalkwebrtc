@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const elementId = statusMap[status] || statusMap.error;
+    window.trackEvent?.('email-confirmation', { status: statusMap[status] ? status : 'error', plan: plan || 'none' });
     const element = document.getElementById(elementId);
     if (element) element.style.display = 'flex';
 

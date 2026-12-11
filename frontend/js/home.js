@@ -307,13 +307,15 @@ function validateMatchingPasswords() {
     return true;
 }
 
-function getPasswordRuleState(password) {
+// Mirrors backend isValidPassword; evaluated on the trimmed value that is actually submitted.
+function getPasswordRuleState(value) {
+    const password = value.trim();
     return {
-        length: password.length >= 6 && password.length <= 36,
+        length: password.length >= 6 && password.length <= 64 && new TextEncoder().encode(password).length <= 72,
         lowercase: /[a-z]/.test(password),
         uppercase: /[A-Z]/.test(password),
         number: /[0-9]/.test(password),
-        special: /[!%&@#$^*?_~]/.test(password),
+        special: /[^A-Za-z0-9]/.test(password),
     };
 }
 
@@ -456,10 +458,12 @@ function signIn(data, { isDemo = false } = {}) {
                 return;
             }
             if (res.token) {
+                window.trackEvent?.(isDemo ? 'demo-started' : 'signin-completed');
                 completeSignIn(res, { isDemo });
                 return;
             }
             pageLoadingOverlay.hidden = true;
+            window.trackEvent?.('signin-failed');
             popupMessage('warning', res.message || 'Unable to sign in. Please try again.');
         })
         .catch((err) => {
@@ -472,15 +476,19 @@ function signIn(data, { isDemo = false } = {}) {
 function signUp(data) {
     rememberIdentity(data);
     pageLoadingOverlay.hidden = false;
+    const plan = data.plan || 'none';
+    window.trackEvent?.('signup-submitted', { plan });
     userSignup(data)
         .then((res) => {
             console.log('[API] - USER SIGNUP RESPONSE', { pending: res.pending });
             if (res.pending) {
                 pageLoadingOverlay.hidden = true;
+                window.trackEvent?.('signup-confirmation-sent', { plan });
                 showPendingConfirmation(data);
                 return;
             }
             if (res.token) {
+                window.trackEvent?.('signup-completed', { plan });
                 completeSignIn(res);
                 return;
             }
@@ -492,6 +500,7 @@ function signUp(data) {
             console.error('[API] - USER SIGNUP ERROR', err);
             const body = err?.response?.data;
             if (body?.code === 'EMAIL_EXISTS') {
+                window.trackEvent?.('signup-email-exists');
                 setFieldError(signupEmailIdInput, body.message);
                 signupEmailIdInput.focus();
                 return;
@@ -539,6 +548,7 @@ resendConfirmationBtn.addEventListener('click', async () => {
     pendingConfirmationStatus.classList.remove('error');
     try {
         const response = await userResendConfirmation(pendingRegistration);
+        window.trackEvent?.('signup-confirmation-resent');
         pendingConfirmationStatus.textContent = response.message;
         startResendCountdown();
     } catch (error) {

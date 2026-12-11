@@ -6,7 +6,9 @@ const path = require('node:path');
 
 const SAAS_PATH = path.resolve(__dirname, '../backend/middleware/saas.js');
 const MOCKS = {
-    [path.resolve(__dirname, '../backend/common/utils.js')]: { isAdmin: async () => false },
+    [path.resolve(__dirname, '../backend/common/utils.js')]: {
+        isAdmin: async (email) => email === 'admin@example.com',
+    },
     [path.resolve(__dirname, '../backend/config.js')]: { SAAS: { enabled: true } },
     [path.resolve(__dirname, '../backend/models/users.js')]: {
         findOne: () => ({ select: async () => null }),
@@ -55,3 +57,12 @@ for (const [query, expected] of [
         assert.equal(redirectedTo, expected);
     });
 }
+
+test('getAccessExemption identifies admins and leaves regular users to billing', async (t) => {
+    const harness = loadSaas();
+    t.after(harness.cleanup);
+
+    assert.equal(await harness.saas.getAccessExemption({ email: 'admin@example.com', username: 'admin' }), 'admin');
+    assert.equal(await harness.saas.getAccessExemption({ email: 'user@example.com', username: 'user' }), null);
+    assert.equal(await harness.saas.getAccessExemption(null), null);
+});

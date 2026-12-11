@@ -180,7 +180,7 @@ for (const [name, plans, expected] of [
             monthly: { unitAmount: 900, currency: 'usd', interval: 'month' },
             yearly: { unitAmount: 10800, currency: 'usd', interval: 'year' },
         },
-        '',
+        'Billed once a year',
     ],
     [
         'hides the saving when currencies differ',
@@ -188,14 +188,14 @@ for (const [name, plans, expected] of [
             monthly: { unitAmount: 900, currency: 'usd', interval: 'month' },
             yearly: { unitAmount: 7900, currency: 'eur', interval: 'year' },
         },
-        '',
+        'Billed once a year',
     ],
 ]) {
     test(`annual saving ${name}`, () => {
         const { context, elements } = loadPromoPricing();
         vm.runInContext(`stripePlans = ${JSON.stringify(plans)}; renderAnnualSaving();`, context);
         assert.equal(elements.yearlySaving.textContent, expected);
-        assert.equal(elements.yearlySaving.classList.contains('hidden'), expected === '');
+        assert.equal(elements.yearlySaving.classList.contains('is-saving'), expected.startsWith('≈'));
     });
 }
 

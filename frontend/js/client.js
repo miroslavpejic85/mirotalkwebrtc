@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.11
+ * @version 1.9.20
  */
 
 const userAgent = navigator.userAgent;
@@ -631,6 +631,7 @@ function showPlanWelcome() {
     getBilling()
         .then((billing) => {
             if (!billing?.active) return;
+            window.trackEvent?.('plan-activated', { plan: billing.subscriptionType || 'unknown' });
             const planName = { monthly: 'Monthly', yearly: 'Annual', lifetime: 'Lifetime' }[billing.subscriptionType];
             const miroTalk = config?.MiroTalk || {};
             const canCreateRoom = ['P2P', 'SFU', 'C2C', 'BRO'].some((type) => miroTalk[type]?.Visible);

@@ -17,6 +17,7 @@ function loadController({
     mailerOverrides = {},
     adminNotifications = false,
     adminEmail = 'admin@example.com',
+    accessExemption = null,
 }) {
     const previousAdminNotifications = process.env.SAAS_ADMIN_EMAIL_NOTIFICATIONS;
     const previousAdminEmail = process.env.ADMIN_EMAIL;
@@ -162,7 +163,7 @@ function loadController({
         [USER_PATH, User],
         [STRIPE_PATH, stripe],
         [CONFIG_PATH, config],
-        [SAAS_PATH, { isSubscriptionActive }],
+        [SAAS_PATH, { isSubscriptionActive, getAccessExemption: async () => accessExemption }],
         [
             NODEMAILER_PATH,
             {
@@ -1614,4 +1615,17 @@ test('syncUsersBilling is unavailable when Stripe is disabled', async (t) => {
 
     assert.equal(res.statusCode, 400);
     assert.equal(res.body.message, 'Stripe is not enabled');
+});
+
+test('getBilling reports admin accounts as exempt from needing a plan', async (t) => {
+    const user = { _id: 'admin_1', email: 'admin@example.com', username: 'admin', save: async () => {} };
+    user.select = async () => user;
+    const harness = loadController({ user, accessExemption: 'admin' });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.getBilling({ user: { email: 'admin@example.com' } }, res);
+
+    assert.equal(res.body.accessExempt, 'admin');
+    assert.equal(res.body.active, false);
 });

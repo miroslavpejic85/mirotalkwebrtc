@@ -110,9 +110,21 @@ const requirePaidSubscription = async (req, res, next) => {
     }
 };
 
+/**
+ * Why an account may use the platform without a plan: 'admin', 'demo', or null for regular users.
+ * Uses the same rules as requireSubscription.
+ */
+async function getAccessExemption(user) {
+    if (!user) return null;
+    if (isDemoUser(user)) return 'demo';
+    if (await utils.isAdmin(user.email, user.username, user.password)) return 'admin';
+    return null;
+}
+
 module.exports = {
     requireSubscription,
     requirePaidSubscription,
     isSubscriptionActive,
     isDemoUser,
+    getAccessExemption,
 };

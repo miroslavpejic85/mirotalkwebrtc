@@ -106,6 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // /pricing if the webhook hasn't landed yet.
         waitForActivationThenRedirect(sessionId);
     } else if (status === 'cancel') {
+        window.trackEvent?.('checkout-canceled', { plan: requestedPlan || 'none' });
         showPricingNotice('No payment was made', 'Your checkout was canceled. Your plan is still available below.');
         window.history.replaceState({}, document.title, requestedPlan ? `/pricing?plan=${requestedPlan}` : '/pricing');
     }
@@ -143,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('lifetimeNote').textContent = 'Price is temporarily unavailable';
         });
 
-    loadPricingBilling();
+    loadPricingBilling({ trackView: true });
 
     const subscribeMonthly = document.getElementById('subscribeMonthly');
     const subscribeYearly = document.getElementById('subscribeYearly');
@@ -200,9 +201,10 @@ function renderAnnualSaving() {
         monthly.unitAmount > 0;
     const savingPercent = comparable ? Math.round((1 - yearly.unitAmount / (monthly.unitAmount * 12)) * 100) : 0;
     const showSaving = savingPercent >= 1;
-    element.classList.toggle('hidden', !showSaving);
+    element.classList.toggle('is-saving', showSaving);
     if (!showSaving) {
-        element.textContent = '';
+        // Keep the line (and the card rows aligned) with the plain billing frequency.
+        element.textContent = 'Billed once a year';
         return;
     }
     const perMonthMinorUnits = Math.round(yearly.unitAmount / 12);
@@ -210,26 +212,36 @@ function renderAnnualSaving() {
     element.textContent = `≈ ${formatCurrencyAmount(perMonth, yearly.currency)}/mo · save ${savingPercent}%`;
 }
 
-function loadPricingBilling() {
+function loadPricingBilling({ trackView = false } = {}) {
+    const plan = requestedPlan || 'none';
     getBilling()
         .then((billing) => {
             currentBilling = billing;
             renderSignedInState(billing);
             renderPricingBilling(billing);
+            if (trackView) {
+                window.trackEvent?.('pricing-viewed', {
+                    visitor: false,
+                    plan,
+                    hasActivePlan: billing?.active === true,
+                });
+            }
         })
         .catch(() => {
             currentBilling = null;
+            if (trackView) window.trackEvent?.('pricing-viewed', { visitor: true, plan, hasActivePlan: false });
         });
 }
 
 // Billing only loads for authenticated users: swap the visitor CTAs for account actions.
 function renderSignedInState(billing) {
-    const hasActivePlan = billing?.active === true;
+    // Admin and demo accounts open the dashboard without a plan.
+    const hasDashboardAccess = billing?.active === true || Boolean(billing?.accessExempt);
     ['pricingSignInLink', 'pricingSignUpLink'].forEach((id) => document.getElementById(id).classList.add('hidden'));
     document.getElementById('pricingLogoutLink').classList.remove('hidden');
-    document.getElementById('pricingDashboardLink').classList.toggle('hidden', !hasActivePlan);
+    document.getElementById('pricingDashboardLink').classList.toggle('hidden', !hasDashboardAccess);
     document.getElementById('pricingFooter').classList.add('hidden');
-    document.getElementById('pricingSteps').classList.toggle('hidden', hasActivePlan);
+    document.getElementById('pricingSteps').classList.toggle('hidden', hasDashboardAccess);
 
     const accountStep = document.getElementById('pricingStepAccount');
     accountStep.classList.add('is-done');
@@ -258,6 +270,15 @@ function renderPricingBilling(billing) {
 
     status.classList.remove('hidden');
     manage.classList.toggle('hidden', !billing.hasBillingAccount || !billing.subscriptionType);
+
+    if (billing.accessExempt && !billing.active) {
+        const isAdmin = billing.accessExempt === 'admin';
+        plan.textContent = isAdmin ? 'Administrator access' : 'Shared demo account';
+        detail.textContent = isAdmin
+            ? 'Administrators have full access without a plan. Open your dashboard anytime.'
+            : 'The demo is free to explore. Create your own account to choose a plan.';
+        return;
+    }
 
     if (!billing.subscriptionType) {
         const selectedPlan = requestedPlan;
@@ -395,6 +416,7 @@ function pollBilling(onDone) {
                 if (attempts < maxAttempts) {
                     setTimeout(poll, delayMs);
                 } else {
+                    window.trackEvent?.('checkout-activation-delayed');
                     setActivationState(
                         'Activation is taking longer than expected',
                         'Your payment is safe. Try the confirmation again in a moment; you will not be charged twice.',
@@ -496,6 +518,7 @@ async function startCheckout(plan, button) {
     stripeCheckout(plan)
         .then((data) => {
             if (data && data.url) {
+                window.trackEvent?.('checkout-started', { plan });
                 window.location.href = data.url;
             } else {
                 popupMessage('error', 'Unable to start checkout. Please try again.');
@@ -516,6 +539,7 @@ async function startCheckout(plan, button) {
             ) {
                 button.disabled = false;
                 button.textContent = originalText;
+                window.trackEvent?.('checkout-account-required', { plan, demo: isDemoAccount });
                 return showAccountRequiredModal({
                     icon: 'info',
                     title: isDemoAccount ? 'Create a full account' : 'Sign in to continue',

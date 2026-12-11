@@ -4,7 +4,7 @@ const User = require('../models/users');
 const stripeLib = require('../lib/stripe');
 const logs = require('../common/logs');
 const config = require('../config');
-const { isSubscriptionActive } = require('../middleware/saas');
+const { isSubscriptionActive, getAccessExemption } = require('../middleware/saas');
 const nodemailer = require('../lib/nodemailer');
 
 const log = new logs('Controllers-stripe');
@@ -215,6 +215,7 @@ async function getBilling(req, res) {
 
         return res.status(200).json({
             saas: config.SAAS.enabled,
+            accessExempt: await getAccessExemption(req.user),
             subscriptionType: user.subscriptionType || null,
             subscriptionStatus: user.subscriptionStatus || null,
             subscriptionExpiresAt: user.subscriptionExpiresAt || null,
