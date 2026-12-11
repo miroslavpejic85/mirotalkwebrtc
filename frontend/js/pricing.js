@@ -127,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('yearlyPrice').textContent = formatStripePrice(plans.yearly);
             document.getElementById('lifetimePrice').textContent = formatStripePrice(plans.lifetime);
             renderPromoPrices();
+            renderAnnualSaving();
         })
         .catch(() => {
             stripePlans = null;
@@ -183,6 +184,30 @@ function formatCurrencyAmount(amount, currency) {
 
 function formatStripePrice(price) {
     return formatCurrencyAmount(getPriceAmount(price), price.currency);
+}
+
+// Compare the live annual price with twelve monthly payments, e.g. "≈ $6.58/mo · save 27%".
+function renderAnnualSaving() {
+    const element = document.getElementById('yearlySaving');
+    const monthly = stripePlans?.monthly;
+    const yearly = stripePlans?.yearly;
+    const comparable =
+        monthly?.interval === 'month' &&
+        yearly?.interval === 'year' &&
+        monthly.currency?.toLowerCase() === yearly.currency?.toLowerCase() &&
+        Number.isFinite(monthly.unitAmount) &&
+        Number.isFinite(yearly.unitAmount) &&
+        monthly.unitAmount > 0;
+    const savingPercent = comparable ? Math.round((1 - yearly.unitAmount / (monthly.unitAmount * 12)) * 100) : 0;
+    const showSaving = savingPercent >= 1;
+    element.classList.toggle('hidden', !showSaving);
+    if (!showSaving) {
+        element.textContent = '';
+        return;
+    }
+    const perMonthMinorUnits = Math.round(yearly.unitAmount / 12);
+    const perMonth = getPriceAmount({ unitAmount: perMonthMinorUnits, currency: yearly.currency });
+    element.textContent = `≈ ${formatCurrencyAmount(perMonth, yearly.currency)}/mo · save ${savingPercent}%`;
 }
 
 function loadPricingBilling() {
@@ -316,6 +341,8 @@ function showPricingNotice(title, message) {
 }
 
 function redirectToDashboard() {
+    // Every caller has just activated or upgraded a plan: the dashboard shows a one-time welcome.
+    window.sessionStorage.planWelcome = '1';
     const token = window.sessionStorage.userToken;
     window.location.href = token ? `/client/?token=${encodeURIComponent(token)}` : '/client';
 }

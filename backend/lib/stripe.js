@@ -11,6 +11,9 @@ const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 const STRIPE_MONTHLY_PRICE_ID = process.env.STRIPE_MONTHLY_PRICE_ID;
 const STRIPE_YEARLY_PRICE_ID = process.env.STRIPE_YEARLY_PRICE_ID;
 const STRIPE_LIFETIME_PRICE_ID = process.env.STRIPE_LIFETIME_PRICE_ID;
+// Checkout options: promotion codes are on unless disabled; business tax ID collection is opt-in.
+const STRIPE_ALLOW_PROMOTION_CODES = process.env.STRIPE_ALLOW_PROMOTION_CODES !== 'false';
+const STRIPE_TAX_ID_COLLECTION = process.env.STRIPE_TAX_ID_COLLECTION === 'true';
 
 let stripe = null;
 let stripeAccountIdPromise = null;
@@ -71,6 +74,21 @@ async function getOrCreateCustomer(user) {
 }
 
 /**
+ * Shared Checkout Session options for every plan.
+ * Tax ID collection on an existing customer needs customer_update.name and a billing address (Stripe requirement).
+ */
+function getCheckoutOptions() {
+    const options = {};
+    if (STRIPE_ALLOW_PROMOTION_CODES) options.allow_promotion_codes = true;
+    if (STRIPE_TAX_ID_COLLECTION) {
+        options.tax_id_collection = { enabled: true };
+        options.billing_address_collection = 'required';
+        options.customer_update = { name: 'auto', address: 'auto' };
+    }
+    return options;
+}
+
+/**
  * Create a Stripe Checkout session for the monthly subscription plan.
  */
 async function createSubscriptionCheckout(user, successUrl, cancelUrl) {
@@ -81,6 +99,7 @@ async function createSubscriptionCheckout(user, successUrl, cancelUrl) {
         line_items: [{ price: STRIPE_MONTHLY_PRICE_ID, quantity: 1 }],
         success_url: successUrl,
         cancel_url: cancelUrl,
+        ...getCheckoutOptions(),
         metadata: { userId: String(user._id), plan: 'monthly' },
         subscription_data: { metadata: { userId: String(user._id), plan: 'monthly' } },
     });
@@ -97,6 +116,7 @@ async function createYearlySubscriptionCheckout(user, successUrl, cancelUrl) {
         line_items: [{ price: STRIPE_YEARLY_PRICE_ID, quantity: 1 }],
         success_url: successUrl,
         cancel_url: cancelUrl,
+        ...getCheckoutOptions(),
         metadata: { userId: String(user._id), plan: 'yearly' },
         subscription_data: { metadata: { userId: String(user._id), plan: 'yearly' } },
     });
@@ -113,6 +133,7 @@ async function createLifetimeCheckout(user, successUrl, cancelUrl) {
         line_items: [{ price: STRIPE_LIFETIME_PRICE_ID, quantity: 1 }],
         success_url: successUrl,
         cancel_url: cancelUrl,
+        ...getCheckoutOptions(),
         metadata: { userId: String(user._id), plan: 'lifetime' },
     });
 }

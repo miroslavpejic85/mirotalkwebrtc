@@ -222,3 +222,30 @@ test('OIDC authentication rejects an inactive database account', async (t) => {
     );
     assert.equal(res.statusCode, 403);
 });
+
+test('getSignedInUser returns the active account for a valid session cookie', async (t) => {
+    const harness = loadAuth(() => ({ userId: 'user_1', email: 'user@example.com', username: 'user' }));
+    t.after(harness.cleanup);
+
+    const user = await harness.auth.getSignedInUser({ headers: {}, cookies: { mirotalk_auth: 'valid-cookie-token' } });
+
+    assert.equal(user._id, 'user_1');
+});
+
+for (const [name, tokenDecode, findUser, req] of [
+    ['no session', undefined, undefined, { headers: {}, cookies: {} }],
+    ['an expired token', undefined, undefined, { headers: {}, cookies: { mirotalk_auth: 'expired' } }],
+    [
+        'an inactive account',
+        () => ({ userId: 'user_1', email: 'user@example.com', username: 'user' }),
+        () => null,
+        { headers: {}, cookies: { mirotalk_auth: 'valid-cookie-token' } },
+    ],
+]) {
+    test(`getSignedInUser returns null for ${name} so the home page never loops`, async (t) => {
+        const harness = loadAuth(tokenDecode, findUser);
+        t.after(harness.cleanup);
+
+        assert.equal(await harness.auth.getSignedInUser(req), null);
+    });
+}

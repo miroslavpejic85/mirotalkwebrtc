@@ -455,6 +455,21 @@ body.pricing-page {
     font-weight: 700;
 }
 
+.pricing-saving {
+    margin: -2px 0 8px;
+    color: #4ed3a2;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pricing-saving.hidden {
+    display: none;
+}
+
+.pricing-faq-list details a {
+    color: var(--hover-color);
+}
+
 .pricing-regular-price {
     flex-basis: 100%;
     margin-bottom: -6px;
@@ -551,10 +566,11 @@ body.pricing-page {
 
 .pricing-assurance {
     width: 100%;
-    max-width: 760px;
+    max-width: 900px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 24px;
+    gap: 10px 24px;
     color: var(--text-light);
     font-size: 12px;
 }
@@ -644,6 +660,10 @@ html[data-theme='light'] .pricing-page .nav-links > a.active {
 
 html[data-theme='light'] .pricing-page .nav-links > a.pricing-signin {
     border-color: #cdd4df;
+}
+
+html[data-theme='light'] .pricing-saving {
+    color: #0f7a53;
 }
 
 html[data-theme='light'] .pricing-promo {

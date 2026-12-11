@@ -176,8 +176,13 @@ mongoose
                 htmlInjector.injectHtml(client, res);
             });
         } else {
-            // Standard mode: show login page
-            app.get('/', (req, res) => {
+            // Standard mode: show login page, or send an already signed-in user to their workspace.
+            // ?signup=1 stays on the page so a signed-in demo visitor can still create their own account.
+            app.get('/', async (req, res) => {
+                if (req.query.signup !== '1' && (await auth.getSignedInUser(req))) {
+                    const plan = ['monthly', 'yearly', 'lifetime'].includes(req.query.plan) ? req.query.plan : null;
+                    return res.redirect(plan ? `/client?plan=${plan}` : '/client');
+                }
                 htmlInjector.injectHtml(login, res);
             });
             app.get('/client', auth, requireSubscription, (req, res) => {

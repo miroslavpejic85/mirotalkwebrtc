@@ -68,7 +68,7 @@ const auth = async (req, res, next) => {
     }
 
     // JWT token authentication (standard mode, or API access in OIDC mode)
-    let token = getAuthToken(req);
+    const token = getAuthToken(req);
 
     if (!token) {
         if (!isApiRequest && req.accepts('html')) {
@@ -78,22 +78,7 @@ const auth = async (req, res, next) => {
     }
 
     try {
-        const parts = token.split(' ');
-        if (parts.length === 2) {
-            const scheme = parts[0];
-            const credentials = parts[1];
-            if (/^Bearer$/i.test(scheme)) token = credentials;
-        }
-
-        const decoded = utils.tokenDecode(token);
-        if (!decoded || typeof decoded.email !== 'string' || typeof decoded.username !== 'string') {
-            throw new Error('Invalid identity');
-        }
-        const identity = decoded.userId
-            ? { _id: decoded.userId, active: true }
-            : { email: decoded.email, username: decoded.username, active: true };
-        const dbUser = await User.findOne(identity).select('_id email username');
-        if (!dbUser) throw new Error('Account not found or inactive');
+        const { decoded, dbUser } = await resolveTokenUser(token);
         req.user = {
             ...decoded,
             userId: String(dbUser._id),
@@ -109,4 +94,32 @@ const auth = async (req, res, next) => {
     return next();
 };
 
+async function resolveTokenUser(token) {
+    const parts = token.split(' ');
+    if (parts.length === 2 && /^Bearer$/i.test(parts[0])) token = parts[1];
+
+    const decoded = utils.tokenDecode(token);
+    if (!decoded || typeof decoded.email !== 'string' || typeof decoded.username !== 'string') {
+        throw new Error('Invalid identity');
+    }
+    const identity = decoded.userId
+        ? { _id: decoded.userId, active: true }
+        : { email: decoded.email, username: decoded.username, active: true };
+    const dbUser = await User.findOne(identity).select('_id email username');
+    if (!dbUser) throw new Error('Account not found or inactive');
+    return { decoded, dbUser };
+}
+
+// Same check as `auth` without responding: returns the active account for a valid session, else null.
+async function getSignedInUser(req) {
+    const token = getAuthToken(req);
+    if (!token) return null;
+    try {
+        return (await resolveTokenUser(token)).dbUser;
+    } catch {
+        return null;
+    }
+}
+
 module.exports = auth;
+module.exports.getSignedInUser = getSignedInUser;

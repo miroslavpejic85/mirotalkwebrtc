@@ -18,8 +18,12 @@ When `SAAS=true`, **demo and admin accounts are always exempt** from payment che
    confirmation (which signs them in, even on another device) and sign-in, and lands on `/pricing?plan=...` with it
    preselected.
 2. They choose a plan and are sent to **Stripe Checkout**.
-3. After payment they return to the app, the subscription is activated, and they land directly in the dashboard (`/client`).
+3. After payment they return to the app, the subscription is activated, and they land directly in the dashboard (`/client`),
+   where a one-time welcome confirms the active plan and offers to create their first room.
 4. Renewals and cancellations are kept in sync through **Stripe webhooks**.
+
+Signed-in users who open the home page (`/`) are sent straight to `/client` (and from there to `/pricing` if they have no
+active plan); `/?signup=1` still shows the sign-up form so a demo visitor can create their own account.
 
 With `SAAS=true`, the home page signup buttons read **Get started** instead of **Start free**, because there is no free tier.
 
@@ -89,7 +93,13 @@ STRIPE_YEARLY_PRICE_ID=price_...   # Price ID of the $79/year recurring price
 STRIPE_LIFETIME_PRICE_ID=price_... # Price ID of the $199 one-time price
 STRIPE_PROMO_ACTIVE=false          # Show a promotion badge on the pricing page
 STRIPE_PROMO_TEXT=Save 20%         # Text displayed inside the promotion badge
+STRIPE_ALLOW_PROMOTION_CODES=true  # Show the "Add promotion code" field in Stripe Checkout (default: true)
+STRIPE_TAX_ID_COLLECTION=false     # Collect billing address + business tax ID (VAT) in Checkout (default: false)
 ```
+
+Promotion codes are created in Stripe Dashboard → Product catalog → Coupons; Checkout validates them, and the app needs no
+extra setup. With `STRIPE_TAX_ID_COLLECTION=true`, Checkout requires a billing address and lets business customers add a
+tax ID; Stripe then updates the customer's name and address from the Checkout details.
 
 The regular comparison prices are configured in `SAAS.promo.regularPrices` in `backend/config.js`. They are display
 only; the active Stripe Price IDs remain the source of truth for the promotional amounts charged at checkout. A regular

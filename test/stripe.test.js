@@ -273,6 +273,49 @@ test('createLifetimeCheckout creates a payment-mode session for the lifetime pri
     assert.equal(session.__params.metadata.plan, 'lifetime');
 });
 
+test('checkout sessions allow promotion codes by default without collecting tax IDs', async () => {
+    const { lib } = loadStripeLib({ saasEnabled: true });
+    const user = {
+        _id: 'u3',
+        email: 'p@q.r',
+        username: 'carol',
+        stripeCustomerId: 'cus_existing',
+        save: async () => {},
+    };
+
+    for (const create of [
+        lib.createSubscriptionCheckout,
+        lib.createYearlySubscriptionCheckout,
+        lib.createLifetimeCheckout,
+    ]) {
+        const session = await create(user, 'https://ok', 'https://cancel');
+        assert.equal(session.__params.allow_promotion_codes, true);
+        assert.equal(session.__params.tax_id_collection, undefined);
+        assert.equal(session.__params.customer_update, undefined);
+    }
+});
+
+test('checkout sessions follow the promotion code and tax ID env switches', async () => {
+    const { lib } = loadStripeLib({
+        saasEnabled: true,
+        env: { STRIPE_ALLOW_PROMOTION_CODES: 'false', STRIPE_TAX_ID_COLLECTION: 'true' },
+    });
+    const user = {
+        _id: 'u4',
+        email: 's@t.u',
+        username: 'dave',
+        stripeCustomerId: 'cus_existing',
+        save: async () => {},
+    };
+
+    const session = await lib.createLifetimeCheckout(user, 'https://ok', 'https://cancel');
+
+    assert.equal(session.__params.allow_promotion_codes, undefined);
+    assert.deepEqual(session.__params.tax_id_collection, { enabled: true });
+    assert.equal(session.__params.billing_address_collection, 'required');
+    assert.deepEqual(session.__params.customer_update, { name: 'auto', address: 'auto' });
+});
+
 test('getOrCreateCustomer reuses an existing customer id without calling Stripe', async () => {
     const { lib, fakeStripe } = loadStripeLib({ saasEnabled: true });
 

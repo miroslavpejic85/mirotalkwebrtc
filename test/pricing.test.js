@@ -164,3 +164,43 @@ for (const [result, expectedUrl] of [
         assert.equal(context.window.location.href, expectedUrl);
     });
 }
+
+for (const [name, plans, expected] of [
+    [
+        'shows the monthly equivalent and percentage saved',
+        {
+            monthly: { unitAmount: 900, currency: 'usd', interval: 'month' },
+            yearly: { unitAmount: 7900, currency: 'usd', interval: 'year' },
+        },
+        '≈ $6.58/mo · save 27%',
+    ],
+    [
+        'hides the saving when annual is not cheaper',
+        {
+            monthly: { unitAmount: 900, currency: 'usd', interval: 'month' },
+            yearly: { unitAmount: 10800, currency: 'usd', interval: 'year' },
+        },
+        '',
+    ],
+    [
+        'hides the saving when currencies differ',
+        {
+            monthly: { unitAmount: 900, currency: 'usd', interval: 'month' },
+            yearly: { unitAmount: 7900, currency: 'eur', interval: 'year' },
+        },
+        '',
+    ],
+]) {
+    test(`annual saving ${name}`, () => {
+        const { context, elements } = loadPromoPricing();
+        vm.runInContext(`stripePlans = ${JSON.stringify(plans)}; renderAnnualSaving();`, context);
+        assert.equal(elements.yearlySaving.textContent, expected);
+        assert.equal(elements.yearlySaving.classList.contains('hidden'), expected === '');
+    });
+}
+
+test('dashboard redirect after activation flags the one-time plan welcome', async () => {
+    const { context } = loadPricing({ billing: { active: true, subscriptionType: 'yearly' } });
+    await context.upgradeToYearly({ disabled: false, textContent: 'Upgrade to Annual' });
+    assert.equal(context.window.sessionStorage.planWelcome, '1');
+});

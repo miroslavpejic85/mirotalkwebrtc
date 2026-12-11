@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.10
+ * @version 1.9.11
  */
 
 const userAgent = navigator.userAgent;
@@ -512,6 +512,7 @@ $(document).ready(async function () {
             handleTokens(cfg);
             handleUserRoles();
             showWelcomeMessage();
+            showPlanWelcome();
             loadDashboardStats();
             initFlatpickr();
         })
@@ -621,6 +622,36 @@ function showWelcomeMessage() {
     if (!message) return;
     window.sessionStorage.removeItem('welcomeMessage');
     popupMessage('success', message);
+}
+
+// One-time welcome after the pricing page activates or upgrades a plan.
+function showPlanWelcome() {
+    if (!window.sessionStorage.getItem('planWelcome')) return;
+    window.sessionStorage.removeItem('planWelcome');
+    getBilling()
+        .then((billing) => {
+            if (!billing?.active) return;
+            const planName = { monthly: 'Monthly', yearly: 'Annual', lifetime: 'Lifetime' }[billing.subscriptionType];
+            const miroTalk = config?.MiroTalk || {};
+            const canCreateRoom = ['P2P', 'SFU', 'C2C', 'BRO'].some((type) => miroTalk[type]?.Visible);
+            Swal.fire({
+                position: 'top',
+                icon: 'success',
+                title: 'Welcome aboard!',
+                html: `<p>${planName ? `Your <strong>${planName}</strong> plan` : 'Your plan'} is active. Thank you for subscribing!</p>${
+                    canCreateRoom ? '<p>Create your first room to start meeting.</p>' : ''
+                }`,
+                showCancelButton: canCreateRoom,
+                confirmButtonText: canCreateRoom ? '<i class="uil uil-plus"></i> Create a room' : 'Get started',
+                cancelButtonText: 'Later',
+                reverseButtons: true,
+                showClass: { popup: 'animate__animated animate__fadeInDown' },
+                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            }).then((result) => {
+                if (canCreateRoom && result.isConfirmed) openAddBtn.click();
+            });
+        })
+        .catch(() => {});
 }
 
 function showDemoAccountPrompt(currentUser) {
