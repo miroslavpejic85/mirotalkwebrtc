@@ -105,7 +105,10 @@ paths:
             tags:
                 - user
             summary: Create user
-            description: Create new user in the store.
+            description: >-
+                Register a new account (requires USER_REGISTRATION_MODE=true). With email verification enabled it
+                returns `pending: true` and emails a confirmation link; otherwise the user is created and signed in
+                (auth cookie set, session token returned).
             operationId: createUser
             requestBody:
                 description: Create user object
@@ -116,23 +119,30 @@ paths:
                 required: true
             responses:
                 '201':
-                    description: Successful operation
+                    description: 'Account created and signed in, or confirmation email sent (`pending: true`)'
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/UserRes'
                 '400':
-                    description: Bad request
+                    description: Bad request or missing legal consent
+                '403':
+                    description: 'Registration is disabled (`code: REGISTRATION_DISABLED`)'
+                '409':
+                    description: 'An account with this email already exists (`code: EMAIL_EXISTS`)'
 
     /user/login:
         post:
             tags:
                 - user
-            summary: Login or add user to the store
-            description: Login or add user to the store
+            summary: Sign in
+            description: >-
+                Sign in an existing user. Requests without `legalConsent` never create accounts; unknown credentials
+                return an invalid-credentials message. For backward compatibility, a request that includes legal consent
+                still registers a new account when USER_REGISTRATION_MODE=true.
             operationId: userLogin
             requestBody:
-                description: Login or create user in the store
+                description: Sign in (or legacy create) user in the store
                 content:
                     application/json:
                         schema:
@@ -234,9 +244,18 @@ paths:
                   required: true
                   schema:
                       type: string
+                - name: plan
+                  in: query
+                  description: Optional plan chosen before sign-up, forwarded to the result page.
+                  required: false
+                  schema:
+                      type: string
+                      enum: [monthly, yearly, lifetime]
             responses:
                 '302':
-                    description: Redirects to a success, already confirmed, expired, invalid, or error result page.
+                    description: >-
+                        Redirects to a success, already confirmed, expired, invalid, or error result page. On first
+                        successful confirmation the user is signed in (auth cookie set).
 
     /user/confirmation/resend:
         post:
@@ -256,6 +275,8 @@ paths:
                     description: A new confirmation link was sent.
                 '400':
                     description: Invalid registration details or email delivery failed.
+                '403':
+                    description: Registration is disabled.
                 '409':
                     description: The account is already confirmed.
 
@@ -835,6 +856,11 @@ components:
                     type: string
                     description: Current Terms of Service and Privacy Policy version, required for account creation.
                     example: '2026-09-18'
+                plan:
+                    type: string
+                    enum: [monthly, yearly, lifetime]
+                    description: Optional SaaS plan chosen before sign-up; added to the confirmation link so it is preselected after confirming.
+                    example: 'yearly'
         UserIsAuthReq:
             type: object
             properties:

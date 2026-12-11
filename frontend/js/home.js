@@ -181,13 +181,13 @@ let demoCredentials = null;
 
 function loginAsDemo() {
     if (!demoCredentials) return focusAuthCard('login');
-    signupOrLogin(
+    signIn(
         {
             username: demoCredentials.username,
             email: (demoCredentials.email || '').toLowerCase().trim(),
             password: demoCredentials.password,
         },
-        { keepPendingPlan: true }
+        { isDemo: true }
     );
 }
 
@@ -245,7 +245,7 @@ function handleLogin(e) {
     cleanSignUpInput();
     if (!validateInputs(loginUsernameInput, loginEmailIdInput, loginPasswordIdInput)) return false;
     const data = gatherInputData(loginUsernameInput, loginEmailIdInput, loginPasswordIdInput);
-    signupOrLogin(data);
+    signIn(data);
 }
 
 function handleSignup(e) {
@@ -267,7 +267,9 @@ function handleSignup(e) {
     const data = gatherInputData(signupUsernameInput, signupEmailIdInput, signupPasswordIdInput);
     data.legalConsent = true;
     data.legalVersion = signupConsentInput.dataset.legalVersion;
-    signupOrLogin(data);
+    const pendingPlan = getPendingPlan();
+    if (pendingPlan) data.plan = pendingPlan;
+    signUp(data);
 }
 
 function gatherInputData(usernameInput, emailInput, passwordInput) {
@@ -419,9 +421,31 @@ signupPasswordIdInput.addEventListener('input', () => {
 });
 signupConsentInput.addEventListener('change', validateConsent);
 
-function signupOrLogin(data, { keepPendingPlan = false } = {}) {
+function rememberIdentity(data) {
     window.localStorage.name = data.username;
     window.localStorage.email = data.email;
+}
+
+function getApiErrorMessage(err) {
+    const body = err?.response?.data;
+    if (typeof body === 'string' && body) return body;
+    return body?.message || err?.message || 'Something went wrong. Please try again.';
+}
+
+function completeSignIn(res, { isDemo = false } = {}) {
+    window.sessionStorage.userId = res._id;
+    window.sessionStorage.userToken = res.token;
+    if (res.welcomeMessage && !isDemo) window.sessionStorage.welcomeMessage = res.welcomeMessage;
+    // Demo accounts skip billing, so keep the chosen plan for the user's own account.
+    const pendingPlan = isDemo ? null : getPendingPlan();
+    if (!isDemo) clearPendingPlan();
+    const planParam = pendingPlan ? `&plan=${pendingPlan}` : '';
+    // Token will be stripped from URL by client.js after reading
+    window.location.href = `/client/?token=${res.token}${planParam}`;
+}
+
+function signIn(data, { isDemo = false } = {}) {
+    rememberIdentity(data);
     pageLoadingOverlay.hidden = false;
     userLogin(data)
         .then((res) => {
@@ -431,27 +455,48 @@ function signupOrLogin(data, { keepPendingPlan = false } = {}) {
                 showPendingConfirmation(data);
                 return;
             }
-            if (res.message) {
-                pageLoadingOverlay.hidden = true;
-                res.success ? popupMessage('success', res.message) : popupMessage('warning', res.message);
-                if (res.message.includes('CodeCanyon')) {
-                    switchTab('login');
-                }
-            } else {
-                window.sessionStorage.userId = res._id;
-                window.sessionStorage.userToken = res.token;
-                // Demo accounts skip billing, so keep the chosen plan for the user's own account.
-                const pendingPlan = keepPendingPlan ? null : getPendingPlan();
-                if (!keepPendingPlan) clearPendingPlan();
-                const planParam = pendingPlan ? `&plan=${pendingPlan}` : '';
-                window.location.href = `/client/?token=${res.token}${planParam}`;
-                // Token will be stripped from URL by client.js after reading
+            if (res.token) {
+                completeSignIn(res, { isDemo });
+                return;
             }
+            pageLoadingOverlay.hidden = true;
+            popupMessage('warning', res.message || 'Unable to sign in. Please try again.');
         })
         .catch((err) => {
             pageLoadingOverlay.hidden = true;
             console.error('[API] - USER LOGIN ERROR', err);
-            popupMessage('error', `⚠️ API USER LOGIN error: ${err.message}`);
+            popupMessage('error', getApiErrorMessage(err));
+        });
+}
+
+function signUp(data) {
+    rememberIdentity(data);
+    pageLoadingOverlay.hidden = false;
+    userSignup(data)
+        .then((res) => {
+            console.log('[API] - USER SIGNUP RESPONSE', { pending: res.pending });
+            if (res.pending) {
+                pageLoadingOverlay.hidden = true;
+                showPendingConfirmation(data);
+                return;
+            }
+            if (res.token) {
+                completeSignIn(res);
+                return;
+            }
+            pageLoadingOverlay.hidden = true;
+            popupMessage('warning', res.message || 'Unable to create your account. Please try again.');
+        })
+        .catch((err) => {
+            pageLoadingOverlay.hidden = true;
+            console.error('[API] - USER SIGNUP ERROR', err);
+            const body = err?.response?.data;
+            if (body?.code === 'EMAIL_EXISTS') {
+                setFieldError(signupEmailIdInput, body.message);
+                signupEmailIdInput.focus();
+                return;
+            }
+            popupMessage(err?.response?.status >= 500 ? 'error' : 'warning', getApiErrorMessage(err));
         });
 }
 

@@ -10,6 +10,7 @@ const nodemailer = require('../lib/nodemailer');
 const stripeLib = require('../lib/stripe');
 const utils = require('../common/utils');
 const logs = require('../common/logs');
+const config = require('../config');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { setAuthCookie } = require('../common/authCookie');
@@ -45,6 +46,17 @@ const USER_DEMO = {
     email: process.env.USER_DEMO_EMAIL,
 };
 
+const INVALID_CREDENTIALS_MESSAGE = '⚠️ Invalid credentials. <br/> Please check your email, username and password.';
+const EMAIL_EXISTS_RESPONSE = {
+    code: 'EMAIL_EXISTS',
+    message: 'An account with this email already exists. Sign in or reset your password.',
+};
+const REGISTRATION_DISABLED_RESPONSE = {
+    code: 'REGISTRATION_DISABLED',
+    message: 'New account registration is disabled. Please contact the administrator for access.',
+};
+const SIGNUP_PLANS = ['monthly', 'yearly', 'lifetime'];
+
 function getLegalConsent(body) {
     if (body.legalConsent !== true || body.legalVersion !== LEGAL_POLICY_VERSION) return null;
     return {
@@ -54,58 +66,94 @@ function getLegalConsent(body) {
     };
 }
 
+// Plan picked on the pricing page before signing up; carried through the confirmation link.
+function getSignupPlan(plan) {
+    return SIGNUP_PLANS.includes(plan) ? plan : null;
+}
+
+function getConfirmationCode(token, plan) {
+    return plan ? `?token=${token}&plan=${plan}` : `?token=${token}`;
+}
+
+async function createActiveUser({ email, username, password, legalConsent }) {
+    const isUserAdmin = await utils.isAdmin(email, username, password);
+    const encryptedPassword = await bcrypt.hash(password, 10);
+    const userData = new User({
+        email,
+        username,
+        password: encryptedPassword,
+        role: isUserAdmin ? 'admin' : 'guest',
+        active: true,
+        ...legalConsent,
+        createdAt: new Date().toISOString(),
+    });
+    return userData.save();
+}
+
+// Issue the same session token as a regular login so new users land signed in.
+async function signInNewUser(res, user, password) {
+    const loginToken = utils.tokenEncode({
+        userId: String(user._id),
+        email: user.email,
+        username: user.username,
+        password,
+    });
+    user.token = loginToken;
+    const savedUser = await user.save();
+    setAuthCookie(res, loginToken);
+    const safeUser = savedUser.toObject();
+    delete safeUser.password;
+    delete safeUser.resetPasswordToken;
+    delete safeUser.resetPasswordExpires;
+    delete safeUser.stripeCustomerId;
+    delete safeUser.stripeSubscriptionId;
+    // Self-hosted deployments show their purchase message once on the first dashboard visit.
+    if (!config?.SAAS?.enabled) {
+        safeUser.welcomeMessage = `<div class="account-created">
+            <h3>Welcome aboard!</h3>
+            <p>Your account is ready.</p>
+            ${nodemailer.getUpgradeMessage('/pricing')}
+        </div>`;
+    }
+    return safeUser;
+}
+
 async function userCreate(req, res) {
     try {
+        if (USER_REGISTRATION_MODE != true) {
+            return res.status(403).json(REGISTRATION_DISABLED_RESPONSE);
+        }
         const { email, username, password } = req.body;
         const legalConsent = getLegalConsent(req.body);
         if (!legalConsent) {
             return res.status(400).json({ message: 'Current Terms of Service and Privacy Policy must be accepted' });
         }
-        const userFindOne = await User.findOne({ email: email, username: username });
-        log.debug('No user found in the storage');
-        if (Object.is(userFindOne, null) || Object.keys(userFindOne).length === 0) {
-            const payload = { username: username, email: email, password: password, ...legalConsent };
-            const token = utils.tokenEncode(payload);
-
-            if (nodemailer.EMAIL_VERIFICATION) {
-                log.debug('New user, send email confirmation');
-                const confirmationCode = `?token=${token}`;
-                await nodemailer.sendConfirmationEmail(username, email, confirmationCode);
-                log.debug('New user, sent email confirmation');
-                return res.status(201).send({
-                    pending: true,
-                    message: 'Check your inbox to confirm your account.',
-                });
-            } else {
-                log.debug('New user, no email verification needed, going to add it the storage');
-                const isUserAdmin = await utils.isAdmin(email, username, password);
-                const encryptedPassword = await bcrypt.hash(password, 10);
-                const userData = new User({
-                    email: email,
-                    username: username,
-                    password: encryptedPassword,
-                    role: isUserAdmin ? 'admin' : 'guest',
-                    token: token,
-                    active: true,
-                    ...legalConsent,
-                    createdAt: new Date().toISOString(),
-                });
-                const userSaveData = await userData.save();
-                log.debug('User create OK', userSaveData);
-                const safeUser = userSaveData.toObject();
-                delete safeUser.password;
-                delete safeUser.token;
-                delete safeUser.resetPasswordToken;
-                delete safeUser.resetPasswordExpires;
-                delete safeUser.stripeCustomerId;
-                delete safeUser.stripeSubscriptionId;
-                res.status(201).json(safeUser);
-            }
-        } else {
-            log.debug('User already exist');
-            res.status(409).json({ message: 'User already exist!' });
+        if (!email || !username || !password) {
+            return res.status(400).json({ message: 'Username, email and password are required.' });
         }
+        if (await User.findOne({ email })) {
+            log.debug('User already exist');
+            return res.status(409).json(EMAIL_EXISTS_RESPONSE);
+        }
+
+        if (nodemailer.EMAIL_VERIFICATION) {
+            log.debug('New user, send email confirmation');
+            const token = utils.tokenEncode({ username, email, password, ...legalConsent });
+            const confirmationCode = getConfirmationCode(token, getSignupPlan(req.body.plan));
+            await nodemailer.sendConfirmationEmail(username, email, confirmationCode);
+            log.debug('New user, sent email confirmation');
+            return res.status(201).send({
+                pending: true,
+                message: 'Check your inbox to confirm your account.',
+            });
+        }
+
+        log.debug('New user, no email verification needed, going to add it the storage');
+        const userSaveData = await createActiveUser({ email, username, password, legalConsent });
+        log.debug('User create OK', { email });
+        res.status(201).json(await signInNewUser(res, userSaveData, password));
     } catch (error) {
+        if (error.code === 11000) return res.status(409).json(EMAIL_EXISTS_RESPONSE);
         log.error('User', error);
         res.status(400).json({ message: error.message });
     }
@@ -144,9 +192,6 @@ async function userLogin(req, res) {
             email === USER_DEMO.email &&
             username === USER_DEMO.username &&
             password === USER_DEMO.password;
-
-        const payload = { username: username, email: email, password: password };
-        const token = utils.tokenEncode(payload);
 
         const userFindOne = await User.findOne({ email, username });
 
@@ -202,15 +247,22 @@ async function userLogin(req, res) {
             }
             if (USER_REGISTRATION_MODE != true) {
                 log.error('USER REGISTRATION MODE DISABLED, user not found!');
-                return res
-                    .status(201)
-                    .json({ message: '⚠️ Invalid credentials. <br/> Please check your email, username and password.' });
+                return res.status(201).json({ message: INVALID_CREDENTIALS_MESSAGE });
+            }
+            // Sign-in requests never carry legal consent: an unknown account is a typo, not a sign-up.
+            if (!isUserDemo && req.body.legalConsent === undefined) {
+                log.debug('User not found on sign in');
+                return res.status(201).json({ message: INVALID_CREDENTIALS_MESSAGE });
             }
             const legalConsent = isUserDemo ? {} : getLegalConsent(req.body);
             if (!isUserDemo && !legalConsent) {
                 return res
                     .status(400)
                     .json({ message: 'Current Terms of Service and Privacy Policy must be accepted' });
+            }
+            if (!isUserDemo && (await User.findOne({ email }))) {
+                log.debug('User login, email already registered with another username');
+                return res.status(409).json(EMAIL_EXISTS_RESPONSE);
             }
             log.debug(`User demo: ${isUserDemo}`);
             if (!isUserDemo && nodemailer.EMAIL_VERIFICATION) {
@@ -221,7 +273,7 @@ async function userLogin(req, res) {
                     ...legalConsent,
                 });
                 log.debug('New user, send email confirmation');
-                const confirmationCode = `?token=${confirmationToken}`;
+                const confirmationCode = getConfirmationCode(confirmationToken, getSignupPlan(req.body.plan));
                 await nodemailer.sendConfirmationEmail(username, email, confirmationCode);
                 log.debug('User login, sent email confirmation');
                 return res.status(201).send({
@@ -230,31 +282,13 @@ async function userLogin(req, res) {
                 });
             } else {
                 log.debug('No email verification, add user to storage...');
-                const isUserAdmin = await utils.isAdmin(email, username, password);
-                const encryptedPassword = await bcrypt.hash(password, 10);
-                const userData = new User({
-                    email: email,
-                    username: username,
-                    password: encryptedPassword,
-                    role: isUserAdmin ? 'admin' : 'guest',
-                    token: token,
-                    active: true,
-                    ...legalConsent,
-                    createdAt: new Date().toISOString(),
-                });
-                const userSaveData = await userData.save();
-                log.debug('User create OK', userSaveData);
-                return res.status(201).send({
-                    success: true,
-                    message: `<div class="account-created">
-                        <h3>Account created!</h3>
-                        <p>You can now sign in to your workspace.</p>
-                        ${nodemailer.getUpgradeMessage('/pricing')}
-                    </div>`,
-                });
+                const userSaveData = await createActiveUser({ email, username, password, legalConsent });
+                log.debug('User create OK', { email });
+                return res.status(201).json(await signInNewUser(res, userSaveData, password));
             }
         }
     } catch (error) {
+        if (error.code === 11000) return res.status(409).json(EMAIL_EXISTS_RESPONSE);
         log.error('login', error);
         res.status(400).json({ message: error.message });
     }
@@ -348,58 +382,63 @@ async function userRoomsAllowed(req, res) {
     }
 }
 
+function getConfirmationRedirect(status, plan) {
+    return plan ? `/confirmation?status=${status}&plan=${plan}` : `/confirmation?status=${status}`;
+}
+
 async function userConfirmation(req, res) {
+    const plan = getSignupPlan(req.query?.plan);
     try {
         log.debug('userConfirmation query', req.query);
         const { token } = req.query;
         const decoded = utils.tokenDecode(token);
-        if (!decoded) return res.redirect('/confirmation?status=invalid');
+        if (!decoded) return res.redirect(getConfirmationRedirect('invalid', plan));
         log.debug('User confirmation token decoded', decoded);
-        const userFindOne = await User.findOne({ email: decoded.email, username: decoded.username });
+        const userFindOne = await User.findOne({ email: decoded.email });
         if (!userFindOne || Object.keys(userFindOne).length === 0) {
             log.debug('User confirmed by email, going to add it the storage');
-            const isUserAdmin = await utils.isAdmin(decoded.email, decoded.username, decoded.password);
-            const encryptedPassword = await bcrypt.hash(decoded.password, 10);
-            const userData = new User({
+            const userData = await createActiveUser({
                 email: decoded.email,
                 username: decoded.username,
-                password: encryptedPassword,
-                role: isUserAdmin ? 'admin' : 'guest',
-                token: token,
-                active: true,
-                termsAcceptedAt: decoded.termsAcceptedAt || null,
-                termsVersion: decoded.termsVersion || null,
-                privacyPolicyVersion: decoded.privacyPolicyVersion || null,
-                createdAt: new Date().toISOString(),
+                password: decoded.password,
+                legalConsent: {
+                    termsAcceptedAt: decoded.termsAcceptedAt || null,
+                    termsVersion: decoded.termsVersion || null,
+                    privacyPolicyVersion: decoded.privacyPolicyVersion || null,
+                },
             });
-            const userSaveData = await userData.save();
-            log.debug('User create OK', userSaveData);
-            res.redirect('/confirmation?status=success');
+            log.debug('User create OK', { email: userData.email });
+            // The first confirmation proves email ownership, so sign the user in right away.
+            await signInNewUser(res, userData, decoded.password);
+            res.redirect(getConfirmationRedirect('success', plan));
             if (nodemailer.EMAIL_VERIFICATION) {
                 log.debug('Send email to the user');
-                nodemailer.sendConfirmationOkEmail(userSaveData.username, userSaveData.email);
+                nodemailer.sendConfirmationOkEmail(userData.username, userData.email);
             }
         } else {
             log.debug('User already confirmed');
-            res.redirect('/confirmation?status=already');
+            res.redirect(getConfirmationRedirect('already', plan));
         }
     } catch (error) {
         // Duplicate email: the account was already created (double click / link prefetch race, or email taken)
         if (error.code === 11000) {
             log.warn('confirmationUser duplicate email, already confirmed');
-            return res.redirect('/confirmation?status=already');
+            return res.redirect(getConfirmationRedirect('already', plan));
         }
         log.error('confirmationUser', error);
-        if (error.name === 'TokenExpiredError') return res.redirect('/confirmation?status=expired');
+        if (error.name === 'TokenExpiredError') return res.redirect(getConfirmationRedirect('expired', plan));
         if (error.name === 'JsonWebTokenError' || error.name === 'SyntaxError') {
-            return res.redirect('/confirmation?status=invalid');
+            return res.redirect(getConfirmationRedirect('invalid', plan));
         }
-        res.redirect('/confirmation?status=error');
+        res.redirect(getConfirmationRedirect('error', plan));
     }
 }
 
 async function userResendConfirmation(req, res) {
     try {
+        if (USER_REGISTRATION_MODE != true) {
+            return res.status(403).json(REGISTRATION_DISABLED_RESPONSE);
+        }
         if (!nodemailer.EMAIL_VERIFICATION) {
             return res.status(400).json({ message: 'Email confirmation is not required.' });
         }
@@ -410,13 +449,17 @@ async function userResendConfirmation(req, res) {
             return res.status(400).json({ message: 'Valid registration details and consent are required.' });
         }
 
-        const userFindOne = await User.findOne({ email, username });
+        const userFindOne = await User.findOne({ email });
         if (userFindOne && Object.keys(userFindOne).length > 0) {
             return res.status(409).json({ confirmed: true, message: 'This account is already confirmed.' });
         }
 
         const token = utils.tokenEncode({ username, email, password, ...legalConsent });
-        await nodemailer.sendConfirmationEmail(username, email, `?token=${token}`);
+        await nodemailer.sendConfirmationEmail(
+            username,
+            email,
+            getConfirmationCode(token, getSignupPlan(req.body.plan))
+        );
         return res.status(200).json({
             pending: true,
             message: 'A new confirmation link has been sent.',

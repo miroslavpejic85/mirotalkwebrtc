@@ -15,7 +15,8 @@ When `SAAS=true`, **demo and admin accounts are always exempt** from payment che
 
 1. A logged-in user without an active subscription is redirected to **`/pricing`**, which shows their account status and
    the remaining steps. A visitor who picks a plan before having an account keeps that plan through sign-up, email
-   confirmation and sign-in, and lands on `/pricing?plan=...` with it preselected.
+   confirmation (which signs them in, even on another device) and sign-in, and lands on `/pricing?plan=...` with it
+   preselected.
 2. They choose a plan and are sent to **Stripe Checkout**.
 3. After payment they return to the app, the subscription is activated, and they land directly in the dashboard (`/client`).
 4. Renewals and cancellations are kept in sync through **Stripe webhooks**.

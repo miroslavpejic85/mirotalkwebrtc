@@ -20,6 +20,14 @@ function userAdminCreate(data) {
     }).then((response) => response.data);
 }
 
+function userSignup(data) {
+    return axios({
+        method: 'POST',
+        url: `${apiPath}/user`,
+        data: data,
+    }).then((response) => response.data);
+}
+
 function userLogin(data) {
     return axios({
         method: 'POST',

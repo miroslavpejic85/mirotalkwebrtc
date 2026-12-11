@@ -1,6 +1,6 @@
 {
     "name": "mirotalkwebrtc",
-    "version": "1.8.94",
+    "version": "1.9.10",
     "description": "MiroTalk WebRTC admin",
     "main": "server.js",
     "scripts": {

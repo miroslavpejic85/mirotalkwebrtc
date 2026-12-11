@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.8.94
+ * @version 1.9.10
  */
 
 const userAgent = navigator.userAgent;
@@ -447,8 +447,8 @@ function getEnabledUrl(item) {
 }
 
 $(document).ready(async function () {
-    // Strip token from URL to prevent leakage via browser history/referrer
-    if (window.location.search.includes('token=')) {
+    // Strip token (and a forwarded plan) from URL to prevent leakage via browser history/referrer
+    if (window.location.search.includes('token=') || window.location.search.includes('plan=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
     }
 
@@ -511,6 +511,7 @@ $(document).ready(async function () {
             loadToolTip(toolTips);
             handleTokens(cfg);
             handleUserRoles();
+            showWelcomeMessage();
             loadDashboardStats();
             initFlatpickr();
         })
@@ -612,6 +613,14 @@ function resolvePaidFeatureEligibility(role) {
         .catch(() => {
             user.canUsePaidFeatures = false;
         });
+}
+
+// One-time message set by the home page right after a self-hosted sign-up.
+function showWelcomeMessage() {
+    const message = window.sessionStorage.getItem('welcomeMessage');
+    if (!message) return;
+    window.sessionStorage.removeItem('welcomeMessage');
+    popupMessage('success', message);
 }
 
 function showDemoAccountPrompt(currentUser) {

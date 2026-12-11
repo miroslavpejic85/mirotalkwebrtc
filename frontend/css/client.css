@@ -6961,3 +6961,39 @@ body.dark .dash-content .boxes .box:hover {
         font-size: 15px;
     }
 }
+
+/* Welcome popup shown once after sign-up (same markup as the former home page message) */
+.account-created h3 {
+    margin: 0 0 8px;
+    color: var(--text-color);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.account-created p {
+    margin: 0 0 10px;
+    color: var(--black-light-color);
+    line-height: 1.55;
+}
+
+.account-created a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-top: 6px;
+    padding: 8px 18px;
+    border: 1px solid var(--accent-color);
+    border-radius: var(--radius-md);
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.account-created a:hover {
+    background-color: var(--hover-bg-strong);
+}
+
+.account-created br {
+    display: none;
+}

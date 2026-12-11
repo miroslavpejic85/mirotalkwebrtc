@@ -210,7 +210,7 @@ test('userAdminCreate defaults to no subscription', async (t) => {
 });
 
 test('userCreate requires the current legal consent version', async (t) => {
-    const harness = loadController();
+    const harness = loadController({ userRegistrationMode: true });
     t.after(harness.cleanup);
     const res = createResponse();
 
@@ -222,7 +222,7 @@ test('userCreate requires the current legal consent version', async (t) => {
 });
 
 test('userCreate persists server-timestamped legal consent', async (t) => {
-    const harness = loadController();
+    const harness = loadController({ userRegistrationMode: true });
     t.after(harness.cleanup);
     const res = createResponse();
 
@@ -237,6 +237,7 @@ test('userCreate persists server-timestamped legal consent', async (t) => {
 test('userCreate returns a clear pending state when email confirmation is required', async (t) => {
     let confirmation;
     const harness = loadController({
+        userRegistrationMode: true,
         nodemailer: {
             EMAIL_VERIFICATION: true,
             sendConfirmationEmail(username, email, code) {
@@ -264,6 +265,7 @@ test('userCreate returns a clear pending state when email confirmation is requir
 test('userResendConfirmation sends a fresh confirmation link', async (t) => {
     let confirmation;
     const harness = loadController({
+        userRegistrationMode: true,
         nodemailer: {
             EMAIL_VERIFICATION: true,
             async sendConfirmationEmail(username, email, code) {
@@ -291,6 +293,7 @@ test('userResendConfirmation sends a fresh confirmation link', async (t) => {
 test('userResendConfirmation directs confirmed users to sign in', async (t) => {
     let emailSent = false;
     const harness = loadController({
+        userRegistrationMode: true,
         userFindOne: async () => ({ _id: 'existing-user' }),
         nodemailer: {
             EMAIL_VERIFICATION: true,
@@ -336,6 +339,127 @@ test('userConfirmation redirects malformed links to invalid guidance', async (t)
     await harness.controller.userConfirmation({ query: { token: 'invalid-token' } }, res);
 
     assert.equal(res.redirectUrl, '/confirmation?status=invalid');
+});
+
+test('userCreate is rejected when registration is disabled', async (t) => {
+    const harness = loadController({ userRegistrationMode: false });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userCreate(createRequest(), res);
+
+    assert.equal(res.statusCode, 403);
+    assert.equal(res.body.code, 'REGISTRATION_DISABLED');
+    assert.equal(harness.createdUsers.length, 0);
+});
+
+test('userCreate reports an already registered email without creating or emailing', async (t) => {
+    let emailSent = false;
+    const harness = loadController({
+        userRegistrationMode: true,
+        userFindOne: async (identity) => {
+            assert.deepEqual(identity, { email: 'new@example.com' });
+            return { _id: 'existing-user', username: 'someone-else' };
+        },
+        nodemailer: {
+            EMAIL_VERIFICATION: true,
+            async sendConfirmationEmail() {
+                emailSent = true;
+            },
+        },
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userCreate(createRequest(), res);
+
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.code, 'EMAIL_EXISTS');
+    assert.equal(emailSent, false);
+    assert.equal(harness.createdUsers.length, 0);
+});
+
+test('userCreate signs the new user in when email verification is off', async (t) => {
+    let cookieToken;
+    const harness = loadController({
+        userRegistrationMode: true,
+        tokenEncode: (identity) => `session-for-${identity.userId}`,
+        setAuthCookie: (res, token) => {
+            cookieToken = token;
+        },
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userCreate(createRequest(), res);
+
+    assert.equal(res.statusCode, 201);
+    assert.equal(cookieToken, 'session-for-user_new');
+    assert.equal(res.body.token, 'session-for-user_new');
+    assert.equal(res.body.password, undefined);
+});
+
+for (const [plan, expectedCode] of [
+    ['yearly', '?token=token&plan=yearly'],
+    ['bogus', '?token=token'],
+]) {
+    test(`userCreate carries a valid chosen plan in the confirmation link (${plan})`, async (t) => {
+        let code;
+        const harness = loadController({
+            userRegistrationMode: true,
+            nodemailer: {
+                EMAIL_VERIFICATION: true,
+                async sendConfirmationEmail(username, email, confirmationCode) {
+                    code = confirmationCode;
+                },
+            },
+        });
+        t.after(harness.cleanup);
+
+        await harness.controller.userCreate(createRequest({ plan }), createResponse());
+
+        assert.equal(code, expectedCode);
+    });
+}
+
+test('userConfirmation creates the account, signs it in and keeps the chosen plan', async (t) => {
+    let cookieToken;
+    const harness = loadController({
+        tokenDecode: () => ({ email: 'new@example.com', username: 'new-user', password: 'SecurePassword123!' }),
+        tokenEncode: (identity) => `session-for-${identity.userId}`,
+        setAuthCookie: (res, token) => {
+            cookieToken = token;
+        },
+        nodemailer: { EMAIL_VERIFICATION: false, getUpgradeMessage: () => '' },
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userConfirmation({ query: { token: 'confirmation-token', plan: 'lifetime' } }, res);
+
+    assert.equal(harness.createdUsers.length, 1);
+    assert.equal(harness.createdUsers[0].password, 'hashed-password');
+    assert.equal(cookieToken, 'session-for-user_new');
+    assert.equal(res.redirectUrl, '/confirmation?status=success&plan=lifetime');
+});
+
+test('userConfirmation does not sign in again for an already confirmed email', async (t) => {
+    let cookieSet = false;
+    const harness = loadController({
+        tokenDecode: () => ({ email: 'new@example.com', username: 'other-name', password: 'SecurePassword123!' }),
+        userFindOne: async () => ({ _id: 'existing-user' }),
+        setAuthCookie: () => {
+            cookieSet = true;
+        },
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userConfirmation({ query: { token: 'confirmation-token', plan: 'yearly' } }, res);
+
+    assert.equal(cookieSet, false);
+    assert.equal(harness.createdUsers.length, 0);
+    assert.equal(res.redirectUrl, '/confirmation?status=already&plan=yearly');
 });
 
 test('sendInvitation creates a hashed one-time password setup token', async (t) => {
@@ -538,6 +662,32 @@ test('userLogin rejects auto-registration without current legal consent', async 
 
     assert.equal(res.statusCode, 400);
     assert.equal(res.body.message, 'Current Terms of Service and Privacy Policy must be accepted');
+    assert.equal(harness.createdUsers.length, 0);
+});
+
+test('userLogin never registers an unknown account from a sign-in request', async (t) => {
+    let emailSent = false;
+    const harness = loadController({
+        userRegistrationMode: true,
+        nodemailer: {
+            EMAIL_VERIFICATION: true,
+            async sendConfirmationEmail() {
+                emailSent = true;
+            },
+        },
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userLogin(
+        { body: { email: 'typo@example.com', username: 'new-user', password: 'SecurePassword123!' } },
+        res
+    );
+
+    assert.equal(res.statusCode, 201);
+    assert.match(res.body.message, /Invalid credentials/);
+    assert.equal(res.body.token, undefined);
+    assert.equal(emailSent, false);
     assert.equal(harness.createdUsers.length, 0);
 });
 
