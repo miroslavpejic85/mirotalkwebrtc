@@ -77,3 +77,90 @@ test('canceling annual upgrade does not change the plan or redirect', async () =
     assert.equal(context.window.location.href, '/pricing');
     assert.deepEqual(calls, []);
 });
+
+function createElement() {
+    const classes = new Set(['hidden']);
+    return {
+        textContent: '',
+        classList: {
+            toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
+            contains: (name) => classes.has(name),
+        },
+    };
+}
+
+function loadPromoPricing() {
+    const elements = {};
+    const { context } = loadPricing();
+    context.document.getElementById = (id) => (elements[id] ||= createElement());
+    return { context, elements };
+}
+
+const STRIPE_PLANS = {
+    monthly: { unitAmount: 900, currency: 'usd' },
+    yearly: { unitAmount: 7900, currency: 'usd' },
+    lifetime: { unitAmount: 19900, currency: 'usd' },
+};
+
+test('promo hides regular prices and badge when they are not higher than Stripe prices', () => {
+    const { context, elements } = loadPromoPricing();
+    context.loadPricingAppConfig({
+        saas: { promo: { active: true, text: 'Save 50%', regularPrices: { monthly: '$9', yearly: '$79' } } },
+    });
+    vm.runInContext(`stripePlans = ${JSON.stringify(STRIPE_PLANS)}; renderPromoPrices();`, context);
+
+    assert.equal(elements.monthlyRegularPrice.classList.contains('hidden'), true);
+    assert.equal(elements.yearlyRegularPrice.textContent, '');
+    assert.equal(elements.pricingPromo.classList.contains('hidden'), true);
+});
+
+test('promo shows only genuinely discounted regular prices in the Stripe format', () => {
+    const { context, elements } = loadPromoPricing();
+    context.loadPricingAppConfig({
+        saas: {
+            promo: {
+                active: true,
+                text: 'Save 50%',
+                regularPrices: { monthly: '$18', yearly: '$79', lifetime: '$1,299.50' },
+            },
+        },
+    });
+    // Before Stripe prices load, nothing can be compared yet.
+    assert.equal(elements.pricingPromo.classList.contains('hidden'), true);
+
+    vm.runInContext(`stripePlans = ${JSON.stringify(STRIPE_PLANS)}; renderPromoPrices();`, context);
+
+    assert.equal(elements.monthlyRegularPrice.textContent, '$18');
+    assert.equal(elements.yearlyRegularPrice.classList.contains('hidden'), true);
+    assert.equal(elements.lifetimeRegularPrice.textContent, '$1,299.50');
+    assert.equal(elements.pricingPromo.classList.contains('hidden'), false);
+    assert.equal(elements.pricingPromoText.textContent, 'Save 50%');
+});
+
+test('promo badge without configured regular prices keeps showing', () => {
+    const { context, elements } = loadPromoPricing();
+    context.loadPricingAppConfig({ saas: { promo: { active: true, text: 'Launch offer', regularPrices: {} } } });
+    assert.equal(elements.pricingPromo.classList.contains('hidden'), false);
+});
+
+test('price amounts parse thousands and decimal separators', () => {
+    const { context } = loadPricing();
+    assert.equal(context.parsePriceAmount('$1,299'), 1299);
+    assert.equal(context.parsePriceAmount('€79,50'), 79.5);
+    assert.equal(context.parsePriceAmount('1.299,00 kr'), 1299);
+    assert.equal(context.parsePriceAmount('free'), null);
+    assert.equal(context.formatStripePrice({ unitAmount: 900, currency: 'usd' }), '$9');
+    assert.equal(context.formatStripePrice({ unitAmount: 950, currency: 'usd' }), '$9.50');
+});
+
+for (const [result, expectedUrl] of [
+    [{ isConfirmed: true }, '/?plan=yearly'],
+    [{ isDenied: true }, '/?signup=1&plan=yearly'],
+]) {
+    test(`sign-in prompt keeps the chosen plan (${expectedUrl})`, async () => {
+        const { context } = loadPricing();
+        context.Swal.fire = async () => result;
+        await context.showAccountRequiredModal({ icon: 'info', title: 'Sign in', html: '', plan: 'yearly' });
+        assert.equal(context.window.location.href, expectedUrl);
+    });
+}

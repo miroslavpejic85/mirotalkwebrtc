@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.8.93
+ * @version 1.8.94
  */
 
 const userAgent = navigator.userAgent;
@@ -638,7 +638,7 @@ function showDemoAccountPrompt(currentUser) {
                     <p>This live demo is open to everyone, so rooms and changes may be visible to other visitors or reset at any time.</p>
                     <p><strong>Create your own account for a private dashboard, persistent rooms and a workspace that is entirely yours.</strong></p>
                 `,
-                confirmButtonText: 'Create my free account',
+                confirmButtonText: config?.SAAS?.enabled ? 'Create my account' : 'Create my free account',
                 cancelButtonText: 'Continue exploring',
                 showCancelButton: true,
                 reverseButtons: true,

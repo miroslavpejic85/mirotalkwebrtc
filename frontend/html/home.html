@@ -80,7 +80,7 @@
                     <i class="uil uil-sun"></i>
                 </button>
                 <button id="navSignInBtn" type="button" class="nav-signin">Sign in</button>
-                <button id="navSignUpBtn" type="button" class="nav-cta">Start free</button>
+                <button id="navSignUpBtn" type="button" class="nav-cta">{{APP_SIGNUP_CTA}}</button>
             </nav>
         </header>
         <div class="landing-grid">
@@ -110,7 +110,7 @@
                         <i class="uil uil-play-circle"></i> Try live demo
                     </button>
                     <button id="heroSignUpBtn" type="button" class="hero-cta-primary">
-                        <i class="uil uil-rocket"></i> Start free
+                        <i class="uil uil-rocket"></i> {{APP_SIGNUP_CTA}}
                     </button>
                     <a id="heroPricingBtn" href="/pricing" class="hero-cta-secondary"
                         ><i class="uil uil-tag-alt"></i> View pricing</a
@@ -140,7 +140,7 @@
                 <div class="auth-intro">
                     <span class="auth-kicker">Your meeting workspace</span>
                     <h2>Ready when you are</h2>
-                    <p>Create an account or sign in to manage your rooms.</p>
+                    <p id="authIntroText">Create an account or sign in to manage your rooms.</p>
                 </div>
 
                 <div class="tab-header" role="tablist" aria-label="Account access">
@@ -340,7 +340,7 @@
                 <div class="auth-badges">
                     <span><i class="uil uil-shield-check"></i> Encrypted</span>
                     <span><i class="uil uil-bolt"></i> No install</span>
-                    <span><i class="uil uil-check-circle"></i> Free to start</span>
+                    <span><i class="uil uil-check-circle"></i> {{APP_SIGNUP_BADGE}}</span>
                 </div>
             </div>
         </div>
@@ -379,7 +379,7 @@
                 <h2>Your workspace is only a minute away.</h2>
             </div>
             <button type="button" class="closing-cta-button" onclick="document.getElementById('heroSignUpBtn').click()">
-                Start free <i class="uil uil-arrow-right"></i>
+                {{APP_SIGNUP_CTA}} <i class="uil uil-arrow-right"></i>
             </button>
         </section>
 

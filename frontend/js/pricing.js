@@ -27,6 +27,10 @@ initCursorLight();
 let currentBilling = null;
 let activationSessionId = null;
 let requestedPlan = null;
+let pricingPromo = null;
+let stripePlans = null;
+
+const PRICING_PLANS = ['monthly', 'yearly', 'lifetime'];
 
 function loadPricingAppConfig(config) {
     if (config?.app?.Name) {
@@ -35,18 +39,48 @@ function loadPricingAppConfig(config) {
         });
     }
 
-    const promoText = config?.saas?.promo?.text?.trim();
-    const promo = document.getElementById('pricingPromo');
-    const showPromo = config?.saas?.promo?.active === true && Boolean(promoText);
-    document.getElementById('pricingPromoText').textContent = showPromo ? promoText : '';
-    promo.classList.toggle('hidden', !showPromo);
+    pricingPromo = config?.saas?.promo || null;
+    renderPromoPrices();
+}
 
-    ['monthly', 'yearly', 'lifetime'].forEach((plan) => {
-        const regularPrice = config?.saas?.promo?.regularPrices?.[plan]?.trim();
+// Regular prices are display-only config values. Only show them (and the promo badge)
+// when they are actually higher than the live Stripe price, so a "save" claim is never false.
+function renderPromoPrices() {
+    const promoText = pricingPromo?.text?.trim();
+    const promoActive = pricingPromo?.active === true && Boolean(promoText);
+    let hasRegularPrices = false;
+    let hasDiscount = false;
+
+    PRICING_PLANS.forEach((plan) => {
         const element = document.getElementById(`${plan}RegularPrice`);
-        element.textContent = showPromo && regularPrice ? regularPrice : '';
-        element.classList.toggle('hidden', !showPromo || !regularPrice);
+        const regularAmount = promoActive ? parsePriceAmount(pricingPromo?.regularPrices?.[plan]) : null;
+        const price = stripePlans?.[plan];
+        const amount = price ? getPriceAmount(price) : null;
+        const isDiscounted = regularAmount !== null && amount !== null && regularAmount > amount;
+        if (regularAmount !== null) hasRegularPrices = true;
+        if (isDiscounted) hasDiscount = true;
+        element.textContent = isDiscounted ? formatCurrencyAmount(regularAmount, price.currency) : '';
+        element.classList.toggle('hidden', !isDiscounted);
     });
+
+    const showPromo = promoActive && (!hasRegularPrices || hasDiscount);
+    document.getElementById('pricingPromoText').textContent = showPromo ? promoText : '';
+    document.getElementById('pricingPromo').classList.toggle('hidden', !showPromo);
+}
+
+function parsePriceAmount(value) {
+    if (typeof value !== 'string') return null;
+    let digits = value.replace(/[^\d.,]/g, '');
+    if (!/\d/.test(digits)) return null;
+    const separatorIndex = Math.max(digits.lastIndexOf('.'), digits.lastIndexOf(','));
+    // A trailing group of exactly three digits is a thousands separator ($1,299); otherwise decimal (€79,50).
+    if (separatorIndex !== -1 && digits.length - separatorIndex - 1 !== 3) {
+        digits = `${digits.slice(0, separatorIndex).replace(/[.,]/g, '')}.${digits.slice(separatorIndex + 1)}`;
+    } else {
+        digits = digits.replace(/[.,]/g, '');
+    }
+    const amount = Number(digits);
+    return Number.isFinite(amount) ? amount : null;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -79,8 +113,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (requestedPlan) {
         if (status !== 'cancel') {
             showPricingNotice(
-                'Welcome back',
-                `Review the ${formatPlanName(requestedPlan)} plan and continue when ready.`
+                'Almost there',
+                `Continue with the ${formatPlanName(requestedPlan)} plan to open your dashboard.`
             );
         }
         highlightPlan(requestedPlan);
@@ -88,11 +122,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     getStripePlans()
         .then((plans) => {
+            stripePlans = plans;
             document.getElementById('monthlyPrice').textContent = formatStripePrice(plans.monthly);
             document.getElementById('yearlyPrice').textContent = formatStripePrice(plans.yearly);
             document.getElementById('lifetimePrice').textContent = formatStripePrice(plans.lifetime);
+            renderPromoPrices();
         })
         .catch(() => {
+            stripePlans = null;
+            renderPromoPrices();
             document.getElementById('monthlyPrice').textContent = 'Unavailable';
             document.getElementById('yearlyPrice').textContent = 'Unavailable';
             document.getElementById('lifetimePrice').textContent = 'Unavailable';
@@ -114,31 +152,72 @@ document.addEventListener('DOMContentLoaded', () => {
     subscribeYearly.addEventListener('click', () => startCheckout('yearly', subscribeYearly));
     buyLifetime.addEventListener('click', () => startCheckout('lifetime', buyLifetime));
     document.getElementById('pricingManageBilling').addEventListener('click', openBillingPortal);
+    document.getElementById('pricingLogoutLink').addEventListener('click', () => {
+        // /logout clears the cookie; also drop the header token api.js would keep sending.
+        window.sessionStorage.removeItem('userToken');
+        window.sessionStorage.removeItem('userId');
+    });
     document.getElementById('retryActivation').addEventListener('click', () => {
         waitForActivationThenRedirect(activationSessionId);
     });
 });
 
-function formatStripePrice(price) {
-    const currency = price.currency.toUpperCase();
-    const locale = currency === 'USD' ? 'en-US' : undefined;
-    const formatter = new Intl.NumberFormat(locale, {
+function getPriceAmount(price) {
+    const fractionDigits = new Intl.NumberFormat('en-US', {
         style: 'currency',
-        currency,
-    });
-    const fractionDigits = formatter.resolvedOptions().maximumFractionDigits;
-    return formatter.format(price.unitAmount / 10 ** fractionDigits);
+        currency: price.currency.toUpperCase(),
+    }).resolvedOptions().maximumFractionDigits;
+    return price.unitAmount / 10 ** fractionDigits;
+}
+
+function formatCurrencyAmount(amount, currency) {
+    const currencyCode = currency.toUpperCase();
+    const locale = currencyCode === 'USD' ? 'en-US' : undefined;
+    const options = { style: 'currency', currency: currencyCode };
+    if (Number.isInteger(amount)) {
+        options.minimumFractionDigits = 0;
+        options.maximumFractionDigits = 0;
+    }
+    return new Intl.NumberFormat(locale, options).format(amount);
+}
+
+function formatStripePrice(price) {
+    return formatCurrencyAmount(getPriceAmount(price), price.currency);
 }
 
 function loadPricingBilling() {
     getBilling()
         .then((billing) => {
             currentBilling = billing;
+            renderSignedInState(billing);
             renderPricingBilling(billing);
         })
         .catch(() => {
             currentBilling = null;
         });
+}
+
+// Billing only loads for authenticated users: swap the visitor CTAs for account actions.
+function renderSignedInState(billing) {
+    const hasActivePlan = billing?.active === true;
+    ['pricingSignInLink', 'pricingSignUpLink'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('pricingLogoutLink').classList.remove('hidden');
+    document.getElementById('pricingDashboardLink').classList.toggle('hidden', !hasActivePlan);
+    document.getElementById('pricingFooter').classList.add('hidden');
+    document.getElementById('pricingSteps').classList.toggle('hidden', hasActivePlan);
+
+    const accountStep = document.getElementById('pricingStepAccount');
+    accountStep.classList.add('is-done');
+    accountStep.querySelector('span').innerHTML = '<i class="uil uil-check" aria-hidden="true"></i>';
+    accountStep.querySelector('strong').textContent = 'Account created';
+
+    userGetMe()
+        .then((me) => {
+            if (me?.username) {
+                document.getElementById('pricingAccountLabel').textContent = `Signed in as ${me.username}`;
+            }
+        })
+        .catch(() => {});
 }
 
 function renderPricingBilling(billing) {
@@ -157,9 +236,9 @@ function renderPricingBilling(billing) {
 
     if (!billing.subscriptionType) {
         const selectedPlan = requestedPlan;
-        plan.textContent = selectedPlan ? `${formatPlanName(selectedPlan)} checkout not completed` : 'No active plan';
+        plan.textContent = selectedPlan ? `${formatPlanName(selectedPlan)} plan selected` : 'Your account is ready';
         detail.textContent = selectedPlan
-            ? 'Continue below. Stripe will show the final price before you confirm.'
+            ? 'Continue below to open your dashboard. Stripe shows the final price before you confirm.'
             : 'Choose a plan below to open your dashboard.';
         if (selectedPlan) highlightPlan(selectedPlan);
         return;
@@ -312,7 +391,11 @@ function pollBilling(onDone) {
     poll();
 }
 
-function showAccountRequiredModal({ icon, title, html, requireFullAccount = false }) {
+function showAccountRequiredModal({ icon, title, html, plan = null, requireFullAccount = false }) {
+    // Carry the chosen plan through sign-in/sign-up so the user does not have to pick it again.
+    const planQuery = PRICING_PLANS.includes(plan) ? `plan=${plan}` : '';
+    const signInUrl = planQuery ? `/?${planQuery}` : '/';
+    const signUpUrl = planQuery ? `/?signup=1&${planQuery}` : '/?signup=1';
     return Swal.fire({
         position: 'top',
         icon,
@@ -338,9 +421,9 @@ function showAccountRequiredModal({ icon, title, html, requireFullAccount = fals
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (result.isConfirmed) {
-            window.location.href = requireFullAccount ? '/?signup=1' : '/';
+            window.location.href = requireFullAccount ? signUpUrl : signInUrl;
         } else if (result.isDenied) {
-            window.location.href = '/?signup=1';
+            window.location.href = signUpUrl;
         }
     });
 }
@@ -412,6 +495,7 @@ async function startCheckout(plan, button) {
                     html: isDemoAccount
                         ? 'Demo accounts cannot purchase plans.<br/>Create your own account to continue to checkout.'
                         : 'Sign in to connect the purchase to your account, or create an account if you are new.',
+                    plan,
                     requireFullAccount: isDemoAccount,
                 });
             }

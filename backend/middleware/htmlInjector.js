@@ -37,9 +37,13 @@ class HtmlInjector {
     getInjectData() {
         const legal = this.config?.LEGAL || {};
         const analytics = this.config?.ANALYTICS || {};
+        // Paid SaaS deployments have no free tier, so signup CTAs must not promise one.
+        const saasEnabled = this.config?.SAAS?.enabled === true;
         return {
             APP_NAME: escapeHtml(this.config?.App?.Name || 'MiroTalk WEB'),
             APP_VERSION: this.config?.App?.ShowVersion === false ? '' : escapeHtml(`v${packageJson.version}`),
+            APP_SIGNUP_CTA: saasEnabled ? 'Get started' : 'Start free',
+            APP_SIGNUP_BADGE: saasEnabled ? 'Cancel anytime' : 'Free to start',
             OG_TYPE: this.config?.OG?.type || 'app-webrtc',
             OG_SITE_NAME: this.config?.OG?.siteName || 'MiroTalk WEB',
             OG_TITLE: this.config?.OG?.title || 'MiroTalk WEB - Open Source WebRTC Video SaaS Platform',

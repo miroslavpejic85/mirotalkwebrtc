@@ -45,6 +45,12 @@ body.pricing-page {
     background: var(--hover-color);
 }
 
+.pricing-page .nav-links > a.hidden,
+.pricing-steps.hidden,
+.pricing-footer.hidden {
+    display: none !important;
+}
+
 .pricing-account-modal .pricing-account-actions,
 .pricing-confirm-modal .pricing-modal-actions {
     display: grid !important;
@@ -308,6 +314,14 @@ body.pricing-page {
 
 .pricing-steps strong {
     white-space: nowrap;
+}
+
+.pricing-steps li.is-done span {
+    background: #16a36f;
+}
+
+.pricing-steps li.is-done strong {
+    color: var(--text-color);
 }
 
 .pricing-eyebrow,
@@ -667,6 +681,10 @@ html[data-theme='light'] .pricing-faq-list details {
     }
 
     .pricing-page .nav-links > a.pricing-nav-cta {
+        display: inline-flex;
+    }
+
+    .pricing-page .nav-links > a#pricingLogoutLink:not(.hidden) {
         display: inline-flex;
     }
 

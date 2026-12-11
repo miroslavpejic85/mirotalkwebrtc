@@ -83,3 +83,24 @@ test('home page snow follows HTML.snow (on unless SHOW_SNOW=false)', () => {
         assert.ok(html.includes('js/home.js'));
     }
 });
+
+test('signup CTAs only promise a free start when SaaS billing is disabled', () => {
+    const render = (config) => {
+        const injector = Object.create(HtmlInjector.prototype);
+        injector.config = config;
+        injector.injectData = injector.getInjectData();
+        injector.cache = { home: '{{APP_SIGNUP_CTA}}|{{APP_SIGNUP_BADGE}}' };
+        let body;
+        injector.injectHtml('home', {
+            headersSent: false,
+            send(value) {
+                body = value;
+            },
+        });
+        return body;
+    };
+
+    assert.equal(render({ SAAS: { enabled: true } }), 'Get started|Cancel anytime');
+    assert.equal(render({ SAAS: { enabled: false } }), 'Start free|Free to start');
+    assert.equal(render({}), 'Start free|Free to start');
+});

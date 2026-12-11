@@ -8,6 +8,7 @@ const User = require('../models/users');
 const log = new logs('SaaS');
 
 const SAAS_ENABLED = config.SAAS.enabled;
+const PLANS = ['monthly', 'yearly', 'lifetime'];
 
 const USER_DEMO = {
     enabled: process.env.USER_DEMO_MODE == 'true',
@@ -72,7 +73,9 @@ const requireSubscription = async (req, res, next) => {
         log.debug('Subscription required', { email });
 
         if (req.accepts('html')) {
-            return res.redirect('/pricing');
+            // Keep the plan chosen before sign-up/sign-in so pricing can preselect it.
+            const plan = req.query?.plan;
+            return res.redirect(PLANS.includes(plan) ? `/pricing?plan=${plan}` : '/pricing');
         }
         return res.status(403).json({ message: 'An active subscription is required to access this resource.' });
     } catch (error) {

@@ -56,8 +56,14 @@
                 <button type="button" class="nav-theme" data-theme-toggle aria-label="Switch to light mode">
                     <i class="uil uil-sun"></i>
                 </button>
-                <a class="pricing-signin" href="/"><i class="uil uil-sign-in-alt"></i> Sign in</a>
-                <a class="pricing-nav-cta" href="/?signup=1">Create account</a>
+                <a id="pricingSignInLink" class="pricing-signin" href="/"
+                    ><i class="uil uil-sign-in-alt"></i> Sign in</a
+                >
+                <a id="pricingSignUpLink" class="pricing-nav-cta" href="/?signup=1">Create account</a>
+                <a id="pricingLogoutLink" class="pricing-signin hidden" href="/logout"
+                    ><i class="uil uil-signout"></i> Log out</a
+                >
+                <a id="pricingDashboardLink" class="pricing-nav-cta hidden" href="/client">Open dashboard</a>
             </nav>
         </header>
 
@@ -95,7 +101,7 @@
 
             <section id="pricingAccountStatus" class="pricing-account-status hidden" aria-live="polite">
                 <div>
-                    <span>Your account</span>
+                    <span id="pricingAccountLabel">Your account</span>
                     <strong id="pricingAccountPlan"></strong>
                     <small id="pricingAccountDetail"></small>
                 </div>
@@ -104,8 +110,8 @@
                 </button>
             </section>
 
-            <ol class="pricing-steps" aria-label="How subscribing works">
-                <li><span>1</span><strong>Create your account</strong></li>
+            <ol id="pricingSteps" class="pricing-steps" aria-label="How subscribing works">
+                <li id="pricingStepAccount"><span>1</span><strong>Create your account</strong></li>
                 <li><span>2</span><strong>Pay securely with Stripe</strong></li>
                 <li><span>3</span><strong>Open your dashboard</strong></li>
             </ol>
@@ -227,7 +233,7 @@
                 </div>
             </section>
 
-            <footer class="pricing-footer">
+            <footer id="pricingFooter" class="pricing-footer">
                 <p>Choose later from the same account.</p>
                 <a href="/?signup=1">Create your account <i class="uil uil-arrow-right"></i></a>
             </footer>

@@ -13,10 +13,14 @@ When `SAAS=true`, **demo and admin accounts are always exempt** from payment che
 
 ## 🧩 How it works
 
-1. A logged-in user without an active subscription is redirected to **`/pricing`**.
+1. A logged-in user without an active subscription is redirected to **`/pricing`**, which shows their account status and
+   the remaining steps. A visitor who picks a plan before having an account keeps that plan through sign-up, email
+   confirmation and sign-in, and lands on `/pricing?plan=...` with it preselected.
 2. They choose a plan and are sent to **Stripe Checkout**.
 3. After payment they return to the app, the subscription is activated, and they land directly in the dashboard (`/client`).
 4. Renewals and cancellations are kept in sync through **Stripe webhooks**.
+
+With `SAAS=true`, the home page signup buttons read **Get started** instead of **Start free**, because there is no free tier.
 
 The pricing page reads the amount and currency from the configured Stripe Price objects. Active customers see their
 current plan instead of another purchase prompt, and duplicate subscriptions are rejected server-side.
@@ -87,7 +91,9 @@ STRIPE_PROMO_TEXT=Save 20%         # Text displayed inside the promotion badge
 ```
 
 The regular comparison prices are configured in `SAAS.promo.regularPrices` in `backend/config.js`. They are display
-only; the active Stripe Price IDs remain the source of truth for the promotional amounts charged at checkout.
+only; the active Stripe Price IDs remain the source of truth for the promotional amounts charged at checkout. A regular
+price is shown (struck through) only when it is higher than the live Stripe price, and the promotion badge is hidden when
+regular prices are configured but none of them is higher, so the page never advertises a saving that does not exist.
 
 > ⚠️ Only `STRIPE_PUBLISHABLE_KEY`, the price IDs, and promotion settings are exposed to the frontend. The **secret key** and **webhook secret** are read server-side only and are never sent to the browser.
 

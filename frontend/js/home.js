@@ -122,13 +122,57 @@ navSignUpBtn?.addEventListener('click', () => focusAuthCard('signup'));
 navSignInBtn?.addEventListener('click', () => focusAuthCard('login'));
 switchToLoginLink?.addEventListener('click', () => switchTab('login'));
 
-// Deep-link: /?signup=1 (e.g. coming from the pricing page) focuses the Sign up card.
-(function handleSignupDeepLink() {
+// Deep-links from the pricing page:
+// /?signup=1 focuses Sign up, /?plan=<plan> focuses Sign in, and the plan is remembered
+// (across email confirmation) so the user lands on that plan after signing in.
+const PENDING_PLAN_KEY = 'pendingPlan';
+const PENDING_PLAN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const PLAN_NAMES = { monthly: 'Monthly', yearly: 'Annual', lifetime: 'Lifetime' };
+
+function savePendingPlan(plan) {
+    try {
+        window.localStorage.setItem(PENDING_PLAN_KEY, JSON.stringify({ plan, savedAt: Date.now() }));
+    } catch {}
+}
+
+function clearPendingPlan() {
+    try {
+        window.localStorage.removeItem(PENDING_PLAN_KEY);
+    } catch {}
+}
+
+function getPendingPlan() {
+    try {
+        const stored = JSON.parse(window.localStorage.getItem(PENDING_PLAN_KEY) || 'null');
+        if (stored && PLAN_NAMES[stored.plan] && Date.now() - stored.savedAt < PENDING_PLAN_MAX_AGE_MS) {
+            return stored.plan;
+        }
+    } catch {}
+    clearPendingPlan();
+    return null;
+}
+
+function showPendingPlanHint() {
+    const plan = getPendingPlan();
+    const authIntroText = document.getElementById('authIntroText');
+    if (plan && authIntroText) {
+        authIntroText.textContent = `Create an account or sign in to continue with the ${PLAN_NAMES[plan]} plan.`;
+    }
+}
+
+(function handleAuthDeepLink() {
     const params = new URLSearchParams(window.location.search);
+    const plan = params.get('plan');
+    if (PLAN_NAMES[plan]) savePendingPlan(plan);
     if (params.get('signup') === '1') {
         focusAuthCard('signup');
+    } else if (PLAN_NAMES[plan]) {
+        focusAuthCard('login');
+    }
+    if (params.has('signup') || params.has('plan')) {
         window.history.replaceState({}, document.title, '/');
     }
+    showPendingPlanHint();
 })();
 
 // Demo account: if the server has demo mode enabled, show a one-click
@@ -137,11 +181,14 @@ let demoCredentials = null;
 
 function loginAsDemo() {
     if (!demoCredentials) return focusAuthCard('login');
-    signupOrLogin({
-        username: demoCredentials.username,
-        email: (demoCredentials.email || '').toLowerCase().trim(),
-        password: demoCredentials.password,
-    });
+    signupOrLogin(
+        {
+            username: demoCredentials.username,
+            email: (demoCredentials.email || '').toLowerCase().trim(),
+            password: demoCredentials.password,
+        },
+        { keepPendingPlan: true }
+    );
 }
 
 (function initDemoMode() {
@@ -372,7 +419,7 @@ signupPasswordIdInput.addEventListener('input', () => {
 });
 signupConsentInput.addEventListener('change', validateConsent);
 
-function signupOrLogin(data) {
+function signupOrLogin(data, { keepPendingPlan = false } = {}) {
     window.localStorage.name = data.username;
     window.localStorage.email = data.email;
     pageLoadingOverlay.hidden = false;
@@ -393,7 +440,11 @@ function signupOrLogin(data) {
             } else {
                 window.sessionStorage.userId = res._id;
                 window.sessionStorage.userToken = res.token;
-                window.location.href = `/client/?token=${res.token}`;
+                // Demo accounts skip billing, so keep the chosen plan for the user's own account.
+                const pendingPlan = keepPendingPlan ? null : getPendingPlan();
+                if (!keepPendingPlan) clearPendingPlan();
+                const planParam = pendingPlan ? `&plan=${pendingPlan}` : '';
+                window.location.href = `/client/?token=${res.token}${planParam}`;
                 // Token will be stripped from URL by client.js after reading
             }
         })
