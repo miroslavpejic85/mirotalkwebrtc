@@ -88,6 +88,57 @@ paths:
                 '200': { description: Updated booking profile }
                 '409': { description: Public slug is already used }
 
+    /booking/calendars:
+        get:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: List Google / Outlook calendar sync providers and the organizer's connections
+            responses:
+                '200': { description: Calendar providers with connection state }
+
+    /booking/calendars/{provider}:
+        parameters:
+            - name: provider
+              in: path
+              required: true
+              schema: { type: string, enum: [google, microsoft] }
+        patch:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: Update calendar sync settings
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            properties:
+                                checkConflicts: { type: boolean }
+                                addBookings: { type: boolean }
+            responses:
+                '200': { description: Updated calendar connection }
+                '404': { description: Calendar is not connected }
+        delete:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: Disconnect a calendar
+            responses:
+                '200': { description: Calendar disconnected }
+                '404': { description: Calendar is not connected }
+
+    /booking/calendars/{provider}/connect:
+        post:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: Start the OAuth authorization for a calendar provider
+            parameters:
+                - name: provider
+                  in: path
+                  required: true
+                  schema: { type: string, enum: [google, microsoft] }
+            responses:
+                '200': { description: Authorization URL to open in the browser }
+                '400': { description: Provider is not configured on the server }
+
     /booking/cancel/{token}:
         get:
             tags: [booking]

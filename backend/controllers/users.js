@@ -8,6 +8,7 @@ const Event = require('../models/event');
 const EmailInvitation = require('../models/emailInvitation');
 const nodemailer = require('../lib/nodemailer');
 const stripeLib = require('../lib/stripe');
+const calendarSync = require('../lib/calendarSync');
 const utils = require('../common/utils');
 const logs = require('../common/logs');
 const config = require('../config');
@@ -611,6 +612,7 @@ async function userDelete(req, res) {
             Event.deleteMany({ userId }),
             EmailInvitation.deleteMany({ userId }),
         ]);
+        await calendarSync.removeUserConnections([userId]);
         await stripeLib.cleanupUserBilling(dataUser);
         await User.findByIdAndDelete(id);
 
@@ -665,6 +667,7 @@ async function userDeleteRegularUsers(req, res) {
             BookingProfile.deleteMany({ userId: { $in: userIds } }),
             Event.deleteMany({ userId: { $in: userIds } }),
             EmailInvitation.deleteMany({ userId: { $in: userIds } }),
+            calendarSync.removeUserConnections(userIds),
         ]);
         const result = await User.deleteMany({ _id: { $in: users.map((user) => user._id) } });
 

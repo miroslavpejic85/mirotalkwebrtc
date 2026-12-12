@@ -8,6 +8,7 @@ const Room = require('../models/room');
 const User = require('../models/users');
 const emailQueue = require('../lib/emailQueue');
 const { queueCalendarLifecycle } = require('../lib/calendarLifecycle');
+const calendarSync = require('../lib/calendarSync');
 const { buildOccupiedStarts, generateAvailableSlots } = require('../common/availability');
 const { getZonedParts, normalizeTimezone } = require('../common/schedule');
 const emailUtils = require('../common/emailUtils');
@@ -77,6 +78,12 @@ function roomsAsBusy(rooms) {
             endAt: new Date(startAt.getTime() + (Number(room.duration) || 30) * 60000),
         };
     });
+}
+
+function removeFromCalendars(booking) {
+    calendarSync
+        .removeBookingFromCalendars(booking)
+        .catch((error) => log.warn('Calendar sync for canceled booking failed', error.message));
 }
 
 function validTime(value) {
@@ -274,7 +281,14 @@ async function getPublicSlots(req, res) {
         })
             .select('startAt duration')
             .lean();
-        const slots = generateAvailableSlots(profile, from, to, [...bookings, ...roomsAsBusy(rooms)]);
+        // Pad the lookup so external events that only overlap a slot's buffers are still found.
+        const padMs = (profile.durationMinutes + profile.bufferBeforeMinutes + profile.bufferAfterMinutes) * 60000;
+        const calendarBusy = await calendarSync.getBusyIntervals(
+            profile.userId,
+            new Date(from.getTime() - padMs),
+            new Date(to.getTime() + padMs)
+        );
+        const slots = generateAvailableSlots(profile, from, to, [...bookings, ...roomsAsBusy(rooms), ...calendarBusy]);
         return res.status(200).json({ profile: publicProfile(profile), slots });
     } catch (error) {
         return res.status(400).json({ message: error.message });
@@ -320,11 +334,17 @@ async function createBooking(req, res) {
         })
             .select('startAt duration')
             .lean();
+        const calendarBusy = await calendarSync.getBusyIntervals(
+            profile.userId,
+            new Date(startAt.getTime() - profile.bufferBeforeMinutes * 60000),
+            new Date(startAt.getTime() + (profile.durationMinutes + profile.bufferAfterMinutes) * 60000),
+            { fresh: true }
+        );
         const requested = generateAvailableSlots(
             profile,
             new Date(startAt.getTime() - 60000),
             new Date(startAt.getTime() + profile.durationMinutes * 60000 + 60000),
-            [...existing, ...roomsAsBusy(existingRooms)]
+            [...existing, ...roomsAsBusy(existingRooms), ...calendarBusy]
         ).some((slot) => slot.getTime() === startAt.getTime());
         if (!requested) return res.status(409).json({ message: 'That time is no longer available' });
 
@@ -404,6 +424,20 @@ async function createBooking(req, res) {
             });
         }
         await emailQueue.enqueue(jobs);
+        // Runs in the background so a slow calendar provider never delays the guest's confirmation.
+        calendarSync
+            .addBookingToCalendars(booking, {
+                title: `${profile.title} with ${guestName}`,
+                description: [
+                    `Guest: ${guestName} (${guestEmail})`,
+                    booking.guestNotes ? `Notes: ${booking.guestNotes}` : '',
+                    `Join: ${roomUrl(room)}`,
+                ]
+                    .filter(Boolean)
+                    .join('\n'),
+                location: roomUrl(room),
+            })
+            .catch((error) => log.warn('Calendar sync for new booking failed', error.message));
         return res.status(201).json({
             id: String(booking._id),
             startAt: booking.startAt,
@@ -446,6 +480,7 @@ async function cancelBooking(req, res) {
             await queueCalendarLifecycle(room, 'cancellation');
             await Room.deleteOne({ _id: room._id });
         }
+        removeFromCalendars(booking);
         return res.status(200).json({ message: 'Booking canceled' });
     } catch (error) {
         return res.status(400).json({ message: error.message });
@@ -476,6 +511,7 @@ async function deleteManagedBooking(req, res) {
             await queueCalendarLifecycle(room, 'cancellation', reason ? `Cancellation reason: ${reason}` : undefined);
             await Room.deleteOne({ _id: room._id });
         }
+        removeFromCalendars(booking);
         return res.status(200).json({ message: 'Booking deleted' });
     } catch (error) {
         return res.status(400).json({ message: error.message });

@@ -736,6 +736,86 @@ button:focus-visible,
     background: var(--panel-color);
 }
 
+.availability-secondary:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.calendar-connections {
+    display: grid;
+    gap: 12px;
+}
+
+.calendar-connection {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+.calendar-connection-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.calendar-connection-head > i {
+    color: var(--black-light-color);
+    font-size: 24px;
+}
+
+.calendar-connection.is-connected .calendar-connection-head > i {
+    color: var(--accent-color);
+}
+
+.calendar-connection-head > div {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.calendar-connection-head strong {
+    color: var(--text-color);
+    font-size: 14px;
+}
+
+.calendar-connection-head span {
+    overflow: hidden;
+    color: var(--black-light-color);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-connection-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.calendar-connection-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-color);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.calendar-connection-options input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-color);
+}
+
+.availability-section p.calendar-connection-error {
+    margin-top: 10px;
+    color: var(--danger-color);
+    font-size: 12px;
+}
+
 .booking-share-dialog {
     display: grid;
     justify-items: center;
@@ -972,6 +1052,12 @@ button:focus-visible,
     }
     .availability-url-field > span {
         display: none;
+    }
+    .calendar-connection-head {
+        flex-wrap: wrap;
+    }
+    .calendar-connection-head button {
+        width: 100%;
     }
     .weekly-row {
         grid-template-columns: 1fr;

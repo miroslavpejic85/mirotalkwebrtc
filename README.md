@@ -138,6 +138,20 @@ For full setup, environment variables, Stripe configuration, webhooks, and local
 
 </details>
 
+<details open>
+<summary>📅 Calendar Sync (Google & Outlook)</summary>
+
+<br/>
+
+Hosts can connect **Google Calendar** and **Outlook (Microsoft 365)** from **Availability > Calendar sync**:
+
+- **Check for conflicts:** busy times in the connected calendar are hidden from the public booking page.
+- **Add new bookings:** every confirmed booking is added to the connected calendar and removed again when it is canceled.
+
+It is optional and enabled per provider through `CALENDAR_SYNC_*` in your `.env`. See **[docs/calendar-sync.md](docs/calendar-sync.md)** for setup.
+
+</details>
+
 > [!WARNING]
 > **Commercial license required**
 >

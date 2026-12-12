@@ -5,11 +5,17 @@ const auth = require('../middleware/auth');
 const { requirePaidSubscription } = require('../middleware/saas');
 const { publicBookingLimiter } = require('../middleware/rateLimiter');
 const controllers = require('../controllers/bookings');
+const calendars = require('../controllers/calendarSync');
 
 const router = express.Router();
 
 router.get('/booking/profile', auth, controllers.getProfile);
 router.patch('/booking/profile', auth, requirePaidSubscription, controllers.updateProfile);
+router.get('/booking/calendars', auth, calendars.listCalendars);
+router.post('/booking/calendars/:provider/connect', auth, requirePaidSubscription, calendars.connectCalendar);
+router.get('/booking/calendars/:provider/callback', publicBookingLimiter, calendars.calendarCallback);
+router.patch('/booking/calendars/:provider', auth, calendars.updateCalendar);
+router.delete('/booking/calendars/:provider', auth, calendars.disconnectCalendar);
 router.get('/booking/manage', auth, controllers.listBookings);
 router.delete('/booking/manage/:id', auth, controllers.deleteManagedBooking);
 router.get('/booking/public/:slug', publicBookingLimiter, controllers.getPublicProfile);

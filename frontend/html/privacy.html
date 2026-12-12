@@ -130,15 +130,49 @@
             </section>
 
             <section class="legal-section">
+                <h2>Connected calendars</h2>
+                <p>
+                    When you choose to connect Google Calendar or Microsoft Outlook to your booking page, {{APP_NAME}}
+                    receives your calendar account email address and access to your calendar's free/busy times and
+                    events. This access is used only to hide times when you are busy from your public booking page, and
+                    to add confirmed bookings to your calendar and remove them when a booking is canceled. {{APP_NAME}}
+                    does not read event titles, descriptions, or attendees, does not store your calendar events, and
+                    does not use calendar data for advertising, profiling, or training AI models.
+                </p>
+                <p>
+                    OAuth access tokens are stored encrypted and are used only for these features. You can disconnect a
+                    calendar at any time from Availability, which deletes the stored tokens and revokes Google access.
+                    Deleting your account does the same. You can also remove access from your
+                    <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Google Account</a>
+                    or
+                    <a href="https://account.live.com/consent/Manage" target="_blank" rel="noopener"
+                        >Microsoft account</a
+                    >
+                    settings.
+                </p>
+                <p>
+                    {{APP_NAME}}'s use and transfer to any other app of information received from Google APIs will
+                    adhere to the
+                    <a
+                        href="https://developers.google.com/terms/api-services-user-data-policy"
+                        target="_blank"
+                        rel="noopener"
+                        >Google API Services User Data Policy</a
+                    >, including the Limited Use requirements.
+                </p>
+            </section>
+
+            <section class="legal-section">
                 <h2>Storage, retention, and security</h2>
                 <p>
                     The service does not impose one universal retention period. The deployment operator controls
                     retention for account data, scheduling data, delivery history, logs, and backups according to its
                     operational and legal requirements. Deleting an account removes the active account, rooms, events,
-                    bookings, booking profile, invitation queue/history, and configured Stripe customer and subscription
-                    from this deployment and requests cleanup from configured billing services. Limited information may
-                    remain temporarily in backups, logs, or third-party provider records where required for security,
-                    billing, fraud prevention, or legal compliance. No internet service can guarantee absolute security.
+                    bookings, booking profile, connected calendars, invitation queue/history, and configured Stripe
+                    customer and subscription from this deployment and requests cleanup from configured billing
+                    services. Limited information may remain temporarily in backups, logs, or third-party provider
+                    records where required for security, billing, fraud prevention, or legal compliance. No internet
+                    service can guarantee absolute security.
                 </p>
             </section>
 

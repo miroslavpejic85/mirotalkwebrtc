@@ -13,6 +13,7 @@ const EVENT_PATH = path.resolve(__dirname, '../backend/models/event.js');
 const EMAIL_INVITATION_PATH = path.resolve(__dirname, '../backend/models/emailInvitation.js');
 const NODEMAILER_PATH = path.resolve(__dirname, '../backend/lib/nodemailer.js');
 const STRIPE_PATH = path.resolve(__dirname, '../backend/lib/stripe.js');
+const CALENDAR_SYNC_PATH = path.resolve(__dirname, '../backend/lib/calendarSync.js');
 const UTILS_PATH = path.resolve(__dirname, '../backend/common/utils.js');
 const LOGS_PATH = path.resolve(__dirname, '../backend/common/logs.js');
 const AUTH_COOKIE_PATH = path.resolve(__dirname, '../backend/common/authCookie.js');
@@ -63,6 +64,7 @@ function loadController(overrides = {}) {
         [EVENT_PATH, Event],
         [EMAIL_INVITATION_PATH, EmailInvitation],
         [NODEMAILER_PATH, overrides.nodemailer || { getUpgradeMessage: () => '' }],
+        [CALENDAR_SYNC_PATH, overrides.calendarSync || { removeUserConnections: async () => 0 }],
         [
             STRIPE_PATH,
             overrides.stripeLib || {
@@ -781,6 +783,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
         },
     });
     let billingUser;
+    let calendarUserIds;
     const deletedUser = { _id: 'user_123', email: 'owner@example.com' };
     const harness = loadController({
         isAdmin: async () => true,
@@ -796,6 +799,12 @@ test('userDelete removes every user-owned collection and billing data', async (t
                 billingUser = user;
             },
         },
+        calendarSync: {
+            removeUserConnections: async (userIds) => {
+                calendarUserIds = userIds;
+                return 1;
+            },
+        },
     });
     t.after(harness.cleanup);
     const res = createResponse();
@@ -807,6 +816,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
 
     assert.equal(res.statusCode, 200);
     assert.equal(billingUser, deletedUser);
+    assert.deepEqual(calendarUserIds, ['user_123']);
     assert.deepEqual(deletedQueries, [
         { name: 'rooms', query: { userId: 'user_123' } },
         { name: 'bookings', query: { userId: 'user_123' } },

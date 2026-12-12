@@ -19,6 +19,16 @@ const bookingSchema = new mongoose.Schema(
         status: { type: String, enum: ['confirmed', 'canceled'], default: 'confirmed', index: true },
         cancelTokenHash: { type: String, required: true, unique: true, select: false },
         canceledAt: { type: Date },
+        externalEvents: [
+            new mongoose.Schema(
+                {
+                    provider: { type: String, enum: ['google', 'microsoft'], required: true },
+                    connectionId: { type: mongoose.Schema.Types.ObjectId, required: true },
+                    eventId: { type: String, required: true },
+                },
+                { _id: false }
+            ),
+        ],
     },
     { timestamps: true }
 );

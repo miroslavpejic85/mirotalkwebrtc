@@ -251,6 +251,28 @@ function bookingDelete(id, reason) {
     );
 }
 
+function bookingCalendarList() {
+    return axios({ method: 'GET', url: `${apiPath}/booking/calendars`, headers }).then((response) => response.data);
+}
+
+function bookingCalendarConnect(provider) {
+    return axios({ method: 'POST', url: `${apiPath}/booking/calendars/${provider}/connect`, headers }).then(
+        (response) => response.data
+    );
+}
+
+function bookingCalendarUpdate(provider, data) {
+    return axios({ method: 'PATCH', url: `${apiPath}/booking/calendars/${provider}`, headers, data }).then(
+        (response) => response.data
+    );
+}
+
+function bookingCalendarDisconnect(provider) {
+    return axios({ method: 'DELETE', url: `${apiPath}/booking/calendars/${provider}`, headers }).then(
+        (response) => response.data
+    );
+}
+
 // API EVENTS
 
 function eventList() {

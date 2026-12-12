@@ -200,6 +200,72 @@ function renderBookingList(bookings) {
         .join('');
 }
 
+const calendarIcons = { google: 'uil-google', microsoft: 'uil-microsoft' };
+const calendarRedirectMessages = {
+    denied: 'Calendar access was not granted',
+    expired: 'The calendar connection request expired. Please try again.',
+    failed: 'Unable to connect the calendar. Please try again.',
+};
+
+function renderCalendarConnections(connections) {
+    const available = connections.filter((connection) => connection.available || connection.connected);
+    document.getElementById('booking-calendars-section').hidden = !available.length;
+    document.getElementById('booking-calendars').innerHTML = available
+        .map((connection) => {
+            const provider = escapeHtml(connection.provider);
+            const label = escapeHtml(connection.label);
+            const account = connection.connected
+                ? escapeHtml(connection.accountEmail || 'Connected')
+                : connection.available
+                  ? 'Not connected'
+                  : 'Not configured on this server';
+            const connectButton = (text) =>
+                `<button type="button" class="availability-secondary calendar-connect" ${connection.available ? '' : 'disabled'}><i class="uil uil-link-add"></i> ${text}</button>`;
+            const disconnectButton = `<button type="button" class="availability-secondary calendar-disconnect"><i class="uil uil-link-broken"></i> Disconnect</button>`;
+            const hasError = connection.connected && connection.status === 'error';
+            const action = connection.connected
+                ? `${hasError ? connectButton('Reconnect') : ''}${disconnectButton}`
+                : connectButton('Connect');
+            const options = connection.connected
+                ? `<div class="calendar-connection-options">
+                    <label><input type="checkbox" data-setting="checkConflicts" ${connection.checkConflicts ? 'checked' : ''} /><span>Check for conflicts</span></label>
+                    <label><input type="checkbox" data-setting="addBookings" ${connection.addBookings ? 'checked' : ''} /><span>Add new bookings to this calendar</span></label>
+                </div>`
+                : '';
+            const error = hasError
+                ? `<p class="calendar-connection-error"><i class="uil uil-exclamation-triangle"></i> ${escapeHtml(connection.lastError || 'Calendar sync failed')}</p>`
+                : '';
+            return `<article class="calendar-connection ${connection.connected ? 'is-connected' : ''}" data-provider="${provider}">
+                <div class="calendar-connection-head">
+                    <i class="uil ${calendarIcons[connection.provider] || 'uil-calendar-alt'}"></i>
+                    <div><strong>${label}</strong><span>${account}</span></div>
+                    ${action}
+                </div>${options}${error}
+            </article>`;
+        })
+        .join('');
+}
+
+async function loadCalendarConnections() {
+    try {
+        renderCalendarConnections(await bookingCalendarList());
+    } catch (error) {
+        console.error('[API] - BOOKING CALENDARS ERROR', error);
+    }
+}
+
+// Shows the result of the OAuth round-trip (/client?calendar=connected|error&provider=...) on the Availability page.
+window.handleCalendarRedirect = function () {
+    const params = new URLSearchParams(window.location.search);
+    const outcome = params.get('calendar');
+    if (!outcome) return;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    navAvailability.click();
+    const label = params.get('provider') === 'microsoft' ? 'Outlook Calendar' : 'Google Calendar';
+    if (outcome === 'connected') return popupMessage('toast', `${label} connected`);
+    popupMessage('warning', calendarRedirectMessages[params.get('reason')] || calendarRedirectMessages.failed);
+};
+
 async function loadManagedBookings() {
     try {
         renderBookingList(await bookingList());
@@ -216,7 +282,7 @@ window.loadBookingAvailability = async function () {
         applyBookingPlanAccess(await resolveBookingPlanAccess());
         bookingProfileLoaded = true;
         document.getElementById('availability-content').hidden = false;
-        await loadManagedBookings();
+        await Promise.all([loadManagedBookings(), loadCalendarConnections()]);
     } catch (error) {
         popupMessage('error', error.response?.data?.message || 'Unable to load booking availability');
     } finally {
@@ -322,5 +388,69 @@ document.getElementById('booking-list').addEventListener('click', async (event) 
     } catch (error) {
         deleteButton.disabled = false;
         popupMessage('error', error.response?.data?.message || 'Unable to delete booking');
+    }
+});
+
+document.getElementById('booking-calendars').addEventListener('click', async (event) => {
+    const button = event.target.closest('.calendar-connect, .calendar-disconnect');
+    if (!button) return;
+    const card = button.closest('.calendar-connection');
+    const provider = card.dataset.provider;
+    const label = card.querySelector('strong').textContent;
+
+    if (button.classList.contains('calendar-connect')) {
+        if (!bookingCanPublish) {
+            requirePaidPlan('Calendar sync requires a paid plan.');
+            return;
+        }
+        button.disabled = true;
+        try {
+            const { url } = await bookingCalendarConnect(provider);
+            window.location.assign(url);
+        } catch (error) {
+            button.disabled = false;
+            popupMessage('error', error.response?.data?.message || 'Unable to connect the calendar');
+        }
+        return;
+    }
+
+    const result = await Swal.fire({
+        position: 'top',
+        icon: 'warning',
+        title: `Disconnect ${label}?`,
+        text: 'Busy times will no longer be checked and new bookings will not be added. Existing calendar events are kept.',
+        showCancelButton: true,
+        focusCancel: true,
+        customClass: { confirmButton: 'swal-action-danger' },
+        confirmButtonText: '<i class="uil uil-link-broken"></i> Disconnect',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true,
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    });
+    if (!result.isConfirmed) return;
+    button.disabled = true;
+    try {
+        await bookingCalendarDisconnect(provider);
+        await loadCalendarConnections();
+        popupMessage('toast', `${label} disconnected`);
+    } catch (error) {
+        button.disabled = false;
+        popupMessage('error', error.response?.data?.message || 'Unable to disconnect the calendar');
+    }
+});
+document.getElementById('booking-calendars').addEventListener('change', async (event) => {
+    const checkbox = event.target.closest('input[data-setting]');
+    if (!checkbox) return;
+    const provider = checkbox.closest('.calendar-connection').dataset.provider;
+    checkbox.disabled = true;
+    try {
+        await bookingCalendarUpdate(provider, { [checkbox.dataset.setting]: checkbox.checked });
+        popupMessage('toast', 'Calendar sync updated');
+    } catch (error) {
+        checkbox.checked = !checkbox.checked;
+        popupMessage('error', error.response?.data?.message || 'Unable to update calendar sync');
+    } finally {
+        checkbox.disabled = false;
     }
 });
