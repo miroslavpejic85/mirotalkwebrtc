@@ -95,6 +95,7 @@ body.dark {
 
 ::-webkit-scrollbar {
     width: 8px;
+    height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -273,6 +274,7 @@ button:focus-visible,
     border-radius: 6px;
     color: var(--black-light-color);
     background: var(--panel-color);
+    font-size: 14px;
     cursor: pointer;
 }
 
@@ -485,6 +487,7 @@ button:focus-visible,
     padding: 0 14px;
     color: #b66b19;
     background: var(--panel-color);
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
 }
@@ -691,6 +694,12 @@ button:focus-visible,
     display: none;
 }
 
+/* Safari sizes native date/time segments by the widest digit; proportional digits leave gaps ("17 :00") */
+input[type='time'],
+input[type='date'] {
+    font-variant-numeric: tabular-nums;
+}
+
 .weekly-unavailable {
     grid-column: 2;
     width: max-content;
@@ -722,6 +731,7 @@ button:focus-visible,
     border: 1px solid var(--border-color);
     border-radius: 6px;
     padding: 0 16px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -998,6 +1008,7 @@ button:focus-visible,
     border-radius: 6px;
     color: var(--text-color);
     background: var(--panel-color);
+    font-size: 14px;
     cursor: pointer;
 }
 
@@ -1174,6 +1185,12 @@ button:focus-visible,
     .event-types-heading,
     .event-type-card {
         flex-wrap: wrap;
+    }
+    .event-types-heading > div {
+        flex-basis: calc(100% - 46px);
+    }
+    .event-types-heading > button {
+        width: 100%;
     }
     .event-type-actions {
         width: 100%;
@@ -2511,10 +2528,17 @@ body.dark .addRowDiv {
     width: 100%;
     min-height: 36px;
     margin: 0 !important;
-    padding: 0 8px;
+    padding: 0 28px 0 10px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
+    color: var(--text-color);
+    background: var(--body-color)
+        url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")
+        no-repeat right 8px center / 14px;
     font: inherit;
+    font-size: 13px;
+    appearance: none;
+    -webkit-appearance: none;
     cursor: pointer;
 }
 
