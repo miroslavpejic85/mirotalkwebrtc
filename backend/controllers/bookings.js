@@ -17,6 +17,8 @@ const config = require('../config');
 const logs = require('../common/logs');
 
 const log = new logs('Controllers-bookings');
+// Limits how often one booking can be moved, so a guest cannot flood the host with update emails.
+const MAX_RESCHEDULES = 5;
 const DEFAULT_WEEKLY_HOURS = [1, 2, 3, 4, 5].map((dayOfWeek) => ({
     dayOfWeek,
     intervals: [{ start: '09:00', end: '17:00' }],
@@ -78,6 +80,64 @@ function roomsAsBusy(rooms) {
             endAt: new Date(startAt.getTime() + (Number(room.duration) || 30) * 60000),
         };
     });
+}
+
+// Everything that blocks the host between from and to: confirmed bookings, scheduled rooms and busy times
+// from connected calendars. A rescheduled booking passes itself as `exclude` so it never blocks its own move.
+async function collectBusy(profile, from, to, { exclude, fresh = false } = {}) {
+    // Pad the lookup so events that only overlap a slot's buffers are still found.
+    const padMs = (profile.durationMinutes + profile.bufferBeforeMinutes + profile.bufferAfterMinutes) * 60000;
+    const windowStart = new Date(from.getTime() - padMs);
+    const windowEnd = new Date(to.getTime() + padMs);
+    const bookingQuery = {
+        profileId: profile._id,
+        status: 'confirmed',
+        occupiedStartAt: { $lt: windowEnd },
+        occupiedEndAt: { $gt: windowStart },
+    };
+    const roomQuery = {
+        userId: profile.userId,
+        startAt: { $lt: windowEnd, $gte: new Date(windowStart.getTime() - 24 * 60 * 60000) },
+    };
+    if (exclude) {
+        bookingQuery._id = { $ne: exclude._id };
+        if (exclude.roomId) roomQuery._id = { $ne: exclude.roomId };
+    }
+    const [bookings, rooms, calendarBusy] = await Promise.all([
+        Booking.find(bookingQuery).select('startAt endAt occupiedStartAt occupiedEndAt').lean(),
+        Room.find(roomQuery).select('startAt duration').lean(),
+        calendarSync.getBusyIntervals(profile.userId, windowStart, windowEnd, { fresh }),
+    ]);
+    // The booking's own event in the host calendar shows up as busy with exactly its start and end.
+    const ownStart = exclude?.externalEvents?.length ? new Date(exclude.startAt).getTime() : null;
+    const ownEnd = ownStart !== null ? new Date(exclude.endAt).getTime() : null;
+    const external = calendarBusy.filter(
+        (item) => !(item.startAt.getTime() === ownStart && item.endAt.getTime() === ownEnd)
+    );
+    return [...bookings, ...roomsAsBusy(rooms), ...external];
+}
+
+function isSlotAvailable(profile, startAt, busy) {
+    return generateAvailableSlots(
+        profile,
+        new Date(startAt.getTime() - 60000),
+        new Date(startAt.getTime() + profile.durationMinutes * 60000 + 60000),
+        busy
+    ).some((slot) => slot.getTime() === startAt.getTime());
+}
+
+function calendarEventDetails(profile, booking, room) {
+    return {
+        title: `${profile.title} with ${booking.guestName}`,
+        description: [
+            `Guest: ${booking.guestName} (${booking.guestEmail})`,
+            booking.guestNotes ? `Notes: ${booking.guestNotes}` : '',
+            room ? `Join: ${roomUrl(room)}` : '',
+        ]
+            .filter(Boolean)
+            .join('\n'),
+        location: room ? roomUrl(room) : '',
+    };
 }
 
 function removeFromCalendars(booking) {
@@ -267,28 +327,7 @@ async function getPublicSlots(req, res) {
         ) {
             return res.status(400).json({ message: 'Choose a valid date range of up to 31 days' });
         }
-        const bookings = await Booking.find({
-            profileId: profile._id,
-            status: 'confirmed',
-            occupiedStartAt: { $lt: to },
-            occupiedEndAt: { $gt: from },
-        })
-            .select('startAt endAt occupiedStartAt occupiedEndAt')
-            .lean();
-        const rooms = await Room.find({
-            userId: profile.userId,
-            startAt: { $lt: to, $gte: new Date(from.getTime() - 24 * 60 * 60000) },
-        })
-            .select('startAt duration')
-            .lean();
-        // Pad the lookup so external events that only overlap a slot's buffers are still found.
-        const padMs = (profile.durationMinutes + profile.bufferBeforeMinutes + profile.bufferAfterMinutes) * 60000;
-        const calendarBusy = await calendarSync.getBusyIntervals(
-            profile.userId,
-            new Date(from.getTime() - padMs),
-            new Date(to.getTime() + padMs)
-        );
-        const slots = generateAvailableSlots(profile, from, to, [...bookings, ...roomsAsBusy(rooms), ...calendarBusy]);
+        const slots = generateAvailableSlots(profile, from, to, await collectBusy(profile, from, to));
         return res.status(200).json({ profile: publicProfile(profile), slots });
     } catch (error) {
         return res.status(400).json({ message: error.message });
@@ -315,37 +354,8 @@ async function createBooking(req, res) {
             return res.status(400).json({ message: 'Name, valid email, and start time are required' });
         }
 
-        const existing = await Booking.find({
-            profileId: profile._id,
-            status: 'confirmed',
-            occupiedStartAt: {
-                $lt: new Date(startAt.getTime() + (profile.durationMinutes + profile.bufferAfterMinutes) * 60000),
-            },
-            occupiedEndAt: { $gt: new Date(startAt.getTime() - profile.bufferBeforeMinutes * 60000) },
-        })
-            .select('startAt endAt occupiedStartAt occupiedEndAt')
-            .lean();
-        const existingRooms = await Room.find({
-            userId: profile.userId,
-            startAt: {
-                $lt: new Date(startAt.getTime() + (profile.durationMinutes + profile.bufferAfterMinutes) * 60000),
-                $gte: new Date(startAt.getTime() - (24 * 60 + profile.bufferBeforeMinutes) * 60000),
-            },
-        })
-            .select('startAt duration')
-            .lean();
-        const calendarBusy = await calendarSync.getBusyIntervals(
-            profile.userId,
-            new Date(startAt.getTime() - profile.bufferBeforeMinutes * 60000),
-            new Date(startAt.getTime() + (profile.durationMinutes + profile.bufferAfterMinutes) * 60000),
-            { fresh: true }
-        );
-        const requested = generateAvailableSlots(
-            profile,
-            new Date(startAt.getTime() - 60000),
-            new Date(startAt.getTime() + profile.durationMinutes * 60000 + 60000),
-            [...existing, ...roomsAsBusy(existingRooms), ...calendarBusy]
-        ).some((slot) => slot.getTime() === startAt.getTime());
+        const busy = await collectBusy(profile, startAt, startAt, { fresh: true });
+        const requested = isSlotAvailable(profile, startAt, busy);
         if (!requested) return res.status(409).json({ message: 'That time is no longer available' });
 
         const endAt = new Date(startAt.getTime() + profile.durationMinutes * 60000);
@@ -406,7 +416,7 @@ async function createBooking(req, res) {
             calendarUid: room.calendarUid,
             calendarSequence: 0,
             subject: `${profile.title} with ${profile.displayName}`,
-            message: `Booked by ${guestName}. Manage this booking: ${cancelUrl}`,
+            message: `Booked by ${guestName}. Reschedule or cancel this booking: ${cancelUrl}`,
             inviterName: profile.displayName,
             recipient: guestEmail,
             attendeeStatus: 'accepted',
@@ -426,17 +436,7 @@ async function createBooking(req, res) {
         await emailQueue.enqueue(jobs);
         // Runs in the background so a slow calendar provider never delays the guest's confirmation.
         calendarSync
-            .addBookingToCalendars(booking, {
-                title: `${profile.title} with ${guestName}`,
-                description: [
-                    `Guest: ${guestName} (${guestEmail})`,
-                    booking.guestNotes ? `Notes: ${booking.guestNotes}` : '',
-                    `Join: ${roomUrl(room)}`,
-                ]
-                    .filter(Boolean)
-                    .join('\n'),
-                location: roomUrl(room),
-            })
+            .addBookingToCalendars(booking, calendarEventDetails(profile, booking, room))
             .catch((error) => log.warn('Calendar sync for new booking failed', error.message));
         return res.status(201).json({
             id: String(booking._id),
@@ -457,18 +457,177 @@ async function createBooking(req, res) {
     }
 }
 
+function tokenHash(token) {
+    return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
+function bookingDurationMinutes(booking) {
+    return Math.round((new Date(booking.endAt).getTime() - new Date(booking.startAt).getTime()) / 60000);
+}
+
+// Loads the booking behind a guest management link and decides whether it can still be moved.
+async function loadManagedBooking(token) {
+    const booking = await Booking.findOne({ cancelTokenHash: tokenHash(token) }).lean();
+    if (!booking) return null;
+    const profile = await BookingProfile.findById(booking.profileId).lean();
+    let rescheduleBlockedReason = null;
+    if (booking.status !== 'confirmed') rescheduleBlockedReason = 'This booking has been canceled.';
+    else if (new Date(booking.startAt).getTime() <= Date.now()) {
+        rescheduleBlockedReason = 'This meeting has already started.';
+    } else if ((Number(booking.rescheduleCount) || 0) >= MAX_RESCHEDULES) {
+        rescheduleBlockedReason = 'This booking cannot be rescheduled again. Cancel it and book a new time.';
+    } else if (!profile?.enabled || !(await organizerCanUsePublicBooking(profile.userId))) {
+        rescheduleBlockedReason = 'The host is not accepting bookings right now.';
+    }
+    // The original meeting length is kept even if the host changed the default duration since.
+    const slotProfile = profile ? { ...profile, durationMinutes: bookingDurationMinutes(booking) } : null;
+    return { booking, profile, slotProfile, rescheduleBlockedReason };
+}
+
 async function getCancellation(req, res) {
-    const tokenHash = crypto.createHash('sha256').update(req.params.token).digest('hex');
-    const booking = await Booking.findOne({ cancelTokenHash: tokenHash }).select('+cancelTokenHash').lean();
-    if (!booking) return res.status(404).json({ message: 'Booking not found' });
-    return res.status(200).json({ status: booking.status, startAt: booking.startAt, timezone: booking.timezone });
+    try {
+        const managed = await loadManagedBooking(req.params.token);
+        if (!managed) return res.status(404).json({ message: 'Booking not found' });
+        const { booking, profile, rescheduleBlockedReason } = managed;
+        return res.status(200).json({
+            status: booking.status,
+            startAt: booking.startAt,
+            endAt: booking.endAt,
+            timezone: booking.timezone,
+            title: profile?.title || '',
+            host: profile?.displayName || '',
+            durationMinutes: bookingDurationMinutes(booking),
+            canReschedule: !rescheduleBlockedReason,
+            rescheduleBlockedReason,
+        });
+    } catch (error) {
+        return res.status(400).json({ message: error.message });
+    }
+}
+
+async function getRescheduleSlots(req, res) {
+    try {
+        const managed = await loadManagedBooking(req.params.token);
+        if (!managed) return res.status(404).json({ message: 'Booking not found' });
+        const { booking, profile, slotProfile, rescheduleBlockedReason } = managed;
+        if (rescheduleBlockedReason) return res.status(409).json({ message: rescheduleBlockedReason });
+        const from = new Date(req.query.from);
+        const to = new Date(req.query.to);
+        if (
+            !Number.isFinite(from.getTime()) ||
+            !Number.isFinite(to.getTime()) ||
+            to <= from ||
+            to - from > 31 * 86400000
+        ) {
+            return res.status(400).json({ message: 'Choose a valid date range of up to 31 days' });
+        }
+        const busy = await collectBusy(slotProfile, from, to, { exclude: booking });
+        const currentStart = new Date(booking.startAt).getTime();
+        const slots = generateAvailableSlots(slotProfile, from, to, busy).filter(
+            (slot) => slot.getTime() !== currentStart
+        );
+        return res.status(200).json({
+            profile: { ...publicProfile(profile), durationMinutes: slotProfile.durationMinutes },
+            currentStartAt: booking.startAt,
+            slots,
+        });
+    } catch (error) {
+        return res.status(400).json({ message: error.message });
+    }
+}
+
+async function syncRescheduledBooking(booking, profile, room) {
+    await calendarSync.removeBookingFromCalendars(booking);
+    await calendarSync.addBookingToCalendars(booking, calendarEventDetails(profile, booking, room));
+}
+
+async function rescheduleBooking(req, res) {
+    try {
+        const managed = await loadManagedBooking(req.params.token);
+        if (!managed) return res.status(404).json({ message: 'Booking not found' });
+        const { booking, profile, slotProfile, rescheduleBlockedReason } = managed;
+        if (rescheduleBlockedReason) return res.status(409).json({ message: rescheduleBlockedReason });
+        const startAt = new Date(req.body && req.body.startAt);
+        if (!Number.isFinite(startAt.getTime())) return res.status(400).json({ message: 'Choose a new time' });
+        if (startAt.getTime() === new Date(booking.startAt).getTime()) {
+            return res.status(400).json({ message: 'Choose a different time than the current one' });
+        }
+
+        const busy = await collectBusy(slotProfile, startAt, startAt, { exclude: booking, fresh: true });
+        if (!isSlotAvailable(slotProfile, startAt, busy)) {
+            return res.status(409).json({ message: 'That time is no longer available' });
+        }
+
+        const duration = slotProfile.durationMinutes;
+        const occupiedStarts = buildOccupiedStarts(
+            startAt,
+            duration,
+            profile.bufferBeforeMinutes,
+            profile.bufferAfterMinutes
+        );
+        // Conditional on the old start time, so two concurrent reschedules cannot both win.
+        const updated = await Booking.findOneAndUpdate(
+            { _id: booking._id, status: 'confirmed', startAt: booking.startAt },
+            {
+                $set: {
+                    startAt,
+                    endAt: new Date(startAt.getTime() + duration * 60000),
+                    occupiedStartAt: occupiedStarts[0],
+                    occupiedEndAt: new Date(occupiedStarts.at(-1).getTime() + 5 * 60000),
+                    occupiedStarts,
+                    rescheduledAt: new Date(),
+                },
+                $inc: { rescheduleCount: 1 },
+            },
+            { returnDocument: 'after' }
+        );
+        if (!updated) return res.status(409).json({ message: 'This booking was just changed. Reload the page.' });
+
+        const room = booking.roomId ? await Room.findById(booking.roomId) : null;
+        if (room) {
+            const timezone = room.timezone || profile.timezone;
+            const schedule = localSchedule(startAt, timezone);
+            room.date = schedule.date;
+            room.time = schedule.time;
+            room.startAt = startAt;
+            room.duration = duration;
+            room.calendarSequence = Number(room.calendarSequence) + 1;
+            await room.save();
+            const when = new Intl.DateTimeFormat('en-GB', {
+                timeZone: timezone,
+                dateStyle: 'full',
+                timeStyle: 'short',
+            }).format(startAt);
+            await queueCalendarLifecycle(
+                room,
+                'update',
+                `${booking.guestName} rescheduled this meeting to ${when} (${timezone}).`,
+                `Rescheduled: ${profile.title} with ${profile.displayName} - ${when}`
+            );
+        }
+        syncRescheduledBooking(updated, profile, room).catch((error) =>
+            log.warn('Calendar sync for rescheduled booking failed', error.message)
+        );
+        log.info('Booking rescheduled by guest', { bookingId: String(booking._id) });
+        return res.status(200).json({
+            startAt: updated.startAt,
+            endAt: updated.endAt,
+            timezone: updated.timezone,
+            title: profile.title,
+            host: profile.displayName,
+            roomUrl: room ? roomUrl(room) : '',
+        });
+    } catch (error) {
+        if (error && error.code === 11000) return res.status(409).json({ message: 'That time was just booked' });
+        log.error('Reschedule booking error', error);
+        return res.status(400).json({ message: error.message });
+    }
 }
 
 async function cancelBooking(req, res) {
     try {
-        const tokenHash = crypto.createHash('sha256').update(req.params.token).digest('hex');
         const booking = await Booking.findOneAndUpdate(
-            { cancelTokenHash: tokenHash, status: 'confirmed' },
+            { cancelTokenHash: tokenHash(req.params.token), status: 'confirmed' },
             { $set: { status: 'canceled', canceledAt: new Date() }, $unset: { occupiedStarts: 1 } },
             { returnDocument: 'after' }
         ).select('+cancelTokenHash');
@@ -526,6 +685,8 @@ module.exports = {
     getPublicSlots,
     createBooking,
     getCancellation,
+    getRescheduleSlots,
+    rescheduleBooking,
     cancelBooking,
     deleteManagedBooking,
 };

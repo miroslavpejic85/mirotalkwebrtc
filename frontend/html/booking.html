@@ -53,6 +53,10 @@
                             <dt><i class="uil uil-video"></i></dt>
                             <dd>MiroTalk video meeting</dd>
                         </div>
+                        <div id="current-time-fact" class="current-time-fact" hidden>
+                            <dt><i class="uil uil-history"></i></dt>
+                            <dd id="current-time-label"></dd>
+                        </div>
                         <div id="selected-time-fact" hidden>
                             <dt><i class="uil uil-calendar-alt"></i></dt>
                             <dd id="selected-time-label"></dd>
@@ -85,11 +89,11 @@
                         </button>
                         <div class="panel-heading">
                             <div>
-                                <span class="step-label">Step 2 of 2</span>
-                                <h2>Your details</h2>
+                                <span id="details-step-label" class="step-label">Step 2 of 2</span>
+                                <h2 id="details-title">Your details</h2>
                             </div>
                         </div>
-                        <div class="guest-fields">
+                        <div id="guest-fields" class="guest-fields">
                             <label
                                 >Name<input id="guest-name" type="text" maxlength="100" autocomplete="name" required
                             /></label>
@@ -115,23 +119,25 @@
                             <i class="uil uil-calendar-check"></i> Confirm booking
                         </button>
                         <p id="booking-form-error" class="booking-form-error" role="alert" hidden></p>
-                        <p class="privacy-note">
+                        <p id="privacy-note" class="privacy-note">
                             <i class="uil uil-lock"></i> Your details are shared only with the meeting host.
                         </p>
                     </form>
 
                     <div id="confirmation-step" class="confirmation-step" hidden>
                         <span class="confirmation-icon"><i class="uil uil-check"></i></span>
-                        <span class="step-label">Booking confirmed</span>
-                        <h2>You’re on the calendar</h2>
-                        <p>A calendar invitation is being sent to <strong id="confirmation-email"></strong>.</p>
+                        <span id="confirmation-label" class="step-label">Booking confirmed</span>
+                        <h2 id="confirmation-heading">You’re on the calendar</h2>
+                        <p id="confirmation-text">
+                            A calendar invitation is being sent to <strong id="confirmation-email"></strong>.
+                        </p>
                         <div class="confirmation-summary">
                             <span id="confirmation-title"></span><strong id="confirmation-time"></strong>
                         </div>
                         <a id="join-meeting" class="confirm-button" target="_blank"
                             ><i class="uil uil-video"></i> Join meeting</a
                         >
-                        <a id="cancel-booking-link" class="text-link">Need to cancel?</a>
+                        <a id="cancel-booking-link" class="text-link">Need to reschedule or cancel?</a>
                     </div>
                 </div>
             </section>
@@ -139,8 +145,12 @@
             <section id="cancellation-shell" class="cancellation-shell" hidden>
                 <div id="cancellation-icon" class="cancellation-icon"><i class="uil uil-calendar-times"></i></div>
                 <span class="step-label">Booking management</span>
-                <h1 id="cancellation-title">Cancel this meeting?</h1>
+                <h1 id="cancellation-title">Manage your booking</h1>
                 <p id="cancellation-copy"></p>
+                <button id="reschedule-start" class="confirm-button manage-button" type="button" hidden>
+                    <i class="uil uil-calendar-alt"></i> Reschedule
+                </button>
+                <p id="reschedule-blocked" class="reschedule-blocked" hidden></p>
                 <button id="cancel-confirm" class="cancel-button" type="button">
                     <i class="uil uil-times-circle"></i> Cancel booking
                 </button>

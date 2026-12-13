@@ -23,5 +23,7 @@ router.get('/booking/public/:slug/slots', publicBookingLimiter, controllers.getP
 router.post('/booking/public/:slug', publicBookingLimiter, controllers.createBooking);
 router.get('/booking/cancel/:token', publicBookingLimiter, controllers.getCancellation);
 router.post('/booking/cancel/:token', publicBookingLimiter, controllers.cancelBooking);
+router.get('/booking/reschedule/:token/slots', publicBookingLimiter, controllers.getRescheduleSlots);
+router.post('/booking/reschedule/:token', publicBookingLimiter, controllers.rescheduleBooking);
 
 module.exports = router;

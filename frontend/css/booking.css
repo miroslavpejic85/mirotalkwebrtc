@@ -474,13 +474,31 @@ main {
     background: #f8e9e7;
     font-size: 30px;
 }
-.cancellation-icon.canceled {
+.cancellation-icon.canceled,
+.cancellation-icon.is-manage {
     color: var(--accent);
     background: var(--accent-soft);
 }
 .cancel-button {
     margin-top: 28px;
     background: var(--danger);
+}
+.manage-button {
+    margin-top: 28px;
+}
+.manage-button + .cancel-button,
+.reschedule-blocked + .cancel-button {
+    margin-top: 12px;
+}
+.cancellation-shell p.reschedule-blocked {
+    margin-top: 20px;
+    font-size: 13px;
+}
+.current-time-fact dd {
+    color: var(--muted);
+}
+.guest-fields[hidden] + .confirm-button {
+    margin-top: 24px;
 }
 footer {
     height: 60px;

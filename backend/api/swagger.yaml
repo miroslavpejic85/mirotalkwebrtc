@@ -142,14 +142,61 @@ paths:
     /booking/cancel/{token}:
         get:
             tags: [booking]
-            summary: Inspect a guest cancellation link
+            summary: Inspect a guest booking management link
+            description: Returns the booking state and whether the guest can still reschedule it (canReschedule, rescheduleBlockedReason).
             responses:
-                '200': { description: Booking cancellation state }
+                '200': { description: Booking state for the manage page }
         post:
             tags: [booking]
             summary: Cancel a booking and its calendar event
             responses:
                 '200': { description: Booking canceled }
+
+    /booking/reschedule/{token}/slots:
+        get:
+            tags: [booking]
+            summary: Available times to move a booking to (the booking itself never blocks its own move)
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema: { type: string }
+                - name: from
+                  in: query
+                  required: true
+                  schema: { type: string, format: date-time }
+                - name: to
+                  in: query
+                  required: true
+                  schema: { type: string, format: date-time }
+            responses:
+                '200': { description: Profile, current start time and available UTC slot starts }
+                '409': { description: Booking can no longer be rescheduled }
+
+    /booking/reschedule/{token}:
+        post:
+            tags: [booking]
+            summary: Move a booking to a new time (guest)
+            description: >-
+                Updates the booking and its meeting room, sends an updated calendar invitation to the guest and the
+                host, and moves the event in connected Google / Outlook calendars. A booking can be moved up to 5 times.
+            parameters:
+                - name: token
+                  in: path
+                  required: true
+                  schema: { type: string }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [startAt]
+                            properties:
+                                startAt: { type: string, format: date-time }
+            responses:
+                '200': { description: Booking rescheduled }
+                '409': { description: Time not available, booking canceled or started, or reschedule limit reached }
 
     /user:
         post:

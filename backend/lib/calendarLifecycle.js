@@ -64,13 +64,15 @@ async function getCalendarAudience(room, includePending) {
     return { recipients: [...recipients].filter(Boolean), inviterName };
 }
 
-function buildLifecycleJobs(room, recipients, kind, inviterName, message) {
+function buildLifecycleJobs(room, recipients, kind, inviterName, message, customSubject) {
     const roomUrl = buildRoomUrl(room);
     if (!roomUrl) return [];
     const cancellation = kind === 'cancellation';
-    const subject = cancellation
-        ? `Canceled: MiroTalk ${room.type} meeting ${room.room}`
-        : `Updated: MiroTalk ${room.type} meeting ${room.room}`;
+    const subject =
+        customSubject ||
+        (cancellation
+            ? `Canceled: MiroTalk ${room.type} meeting ${room.room}`
+            : `Updated: MiroTalk ${room.type} meeting ${room.room}`);
     return recipients.map((recipient) => ({
         kind,
         userId: room.userId,
@@ -92,11 +94,11 @@ function buildLifecycleJobs(room, recipients, kind, inviterName, message) {
     }));
 }
 
-async function queueCalendarLifecycle(room, kind, message) {
+async function queueCalendarLifecycle(room, kind, message, subject) {
     await ensureCalendarIdentity(room);
     const { recipients, inviterName } = await getCalendarAudience(room, kind === 'update');
 
-    const jobs = buildLifecycleJobs(room, recipients, kind, inviterName, message);
+    const jobs = buildLifecycleJobs(room, recipients, kind, inviterName, message, subject);
     const queued = await emailQueue.enqueue(jobs);
     await EmailInvitation.updateMany(
         {

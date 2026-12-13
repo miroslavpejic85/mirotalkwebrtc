@@ -8,6 +8,12 @@ let publicProfile;
 let publicSlots = [];
 let selectedDate;
 let selectedSlot;
+// Set when a guest moves an existing booking from the manage link (/book/cancel/:token).
+let rescheduling = false;
+const confirmButtonHtml = () =>
+    rescheduling
+        ? '<i class="uil uil-calendar-check"></i> Confirm new time'
+        : '<i class="uil uil-calendar-check"></i> Confirm booking';
 
 function announceBookingStatus(message) {
     const status = document.getElementById('booking-status');
@@ -150,15 +156,48 @@ function selectSlot(slot) {
     document.getElementById('details-step').hidden = false;
     setActionError('booking-form-error');
     announceBookingStatus(`Selected ${value}`);
-    document.getElementById('guest-name').focus();
+    if (rescheduling) document.getElementById('confirm-booking').focus();
+    else document.getElementById('guest-name').focus();
 }
 
+function formatFull(value, timezone) {
+    return new Intl.DateTimeFormat(undefined, {
+        timeZone: timezone,
+        dateStyle: 'full',
+        timeStyle: 'short',
+    }).format(new Date(value));
+}
+
+function applyRescheduleMode(currentStartAt) {
+    const timezone = document.getElementById('guest-timezone').value;
+    document.getElementById('guest-fields').hidden = true;
+    document.getElementById('privacy-note').hidden = true;
+    document.getElementById('details-title').textContent = 'Confirm your new time';
+    const current = document.getElementById('current-time-label');
+    current.textContent = 'Moving from ';
+    current.appendChild(document.createElement('s')).textContent = formatFull(currentStartAt, timezone);
+    document.getElementById('current-time-fact').hidden = false;
+    document.getElementById('confirm-booking').innerHTML = confirmButtonHtml();
+    ['guest-name', 'guest-email'].forEach((id) => document.getElementById(id).removeAttribute('required'));
+}
+
+function slotsUrl() {
+    return rescheduling
+        ? `${bookingApiPath}/reschedule/${encodeURIComponent(bookingIdentifier)}/slots`
+        : `${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}/slots`;
+}
+
+let timezoneReady = false;
+
 async function loadPublicBooking() {
-    fillTimezoneSelect();
+    if (!timezoneReady) {
+        fillTimezoneSelect();
+        timezoneReady = true;
+    }
     const now = new Date();
     const rangeEnd = new Date(now.getTime() + 15 * 86400000);
     try {
-        const response = await axios.get(`${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}/slots`, {
+        const response = await axios.get(slotsUrl(), {
             params: { from: now.toISOString(), to: rangeEnd.toISOString() },
         });
         publicProfile = response.data.profile;
@@ -182,6 +221,7 @@ async function loadPublicBooking() {
         renderDates();
         renderSlots();
         document.title = `${publicProfile.title} with ${publicProfile.displayName} | MiroTalk`;
+        if (rescheduling) applyRescheduleMode(response.data.currentStartAt);
         document.getElementById('booking-loading').hidden = true;
         document.getElementById('booking-shell').hidden = false;
     } catch (error) {
@@ -204,6 +244,10 @@ document.getElementById('details-step').addEventListener('submit', async (event)
     setActionError('booking-form-error');
     button.disabled = true;
     button.innerHTML = '<i class="uil uil-spinner-alt spin"></i> Reserving time';
+    if (rescheduling) {
+        await submitReschedule(button);
+        return;
+    }
     try {
         const response = await axios.post(`${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}`, {
             startAt: selectedSlot,
@@ -234,9 +278,42 @@ document.getElementById('details-step').addEventListener('submit', async (event)
         setActionError('booking-form-error', message);
     } finally {
         button.disabled = false;
-        button.innerHTML = '<i class="uil uil-calendar-check"></i> Confirm booking';
+        button.innerHTML = confirmButtonHtml();
     }
 });
+
+async function submitReschedule(button) {
+    try {
+        const response = await axios.post(`${bookingApiPath}/reschedule/${encodeURIComponent(bookingIdentifier)}`, {
+            startAt: selectedSlot,
+        });
+        const result = response.data;
+        const timezone = document.getElementById('guest-timezone').value;
+        document.getElementById('details-step').hidden = true;
+        document.getElementById('current-time-fact').hidden = true;
+        document.getElementById('confirmation-label').textContent = 'Booking rescheduled';
+        document.getElementById('confirmation-heading').textContent = 'Your meeting was moved';
+        document.getElementById('confirmation-text').textContent =
+            'An updated calendar invitation is on its way. The host has been notified.';
+        document.getElementById('confirmation-title').textContent = result.title;
+        document.getElementById('confirmation-time').textContent = formatFull(result.startAt, timezone);
+        document.getElementById('join-meeting').href = result.roomUrl;
+        document.getElementById('join-meeting').hidden = !result.roomUrl;
+        document.getElementById('cancel-booking-link').href = window.location.pathname;
+        document.getElementById('confirmation-step').hidden = false;
+    } catch (error) {
+        const message = error.response?.data?.message || 'The booking could not be rescheduled.';
+        if (error.response?.status === 409) {
+            await loadPublicBooking();
+            document.getElementById('details-step').hidden = true;
+            document.getElementById('slot-step').hidden = false;
+        }
+        setActionError('booking-form-error', message);
+    } finally {
+        button.disabled = false;
+        button.innerHTML = confirmButtonHtml();
+    }
+}
 
 async function loadCancellation() {
     document.getElementById('booking-loading').hidden = true;
@@ -246,13 +323,24 @@ async function loadCancellation() {
         const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' }).format(
             new Date(booking.startAt)
         );
-        document.getElementById('cancellation-copy').textContent =
-            booking.status === 'canceled'
-                ? `This meeting scheduled for ${time} has already been canceled.`
-                : `This will release the time scheduled for ${time} and notify the calendar attendee.`;
-        document.getElementById('cancel-confirm').hidden = booking.status === 'canceled';
-        document.getElementById('cancellation-title').textContent =
-            booking.status === 'canceled' ? 'Booking canceled' : 'Cancel this meeting?';
+        const canceled = booking.status === 'canceled';
+        const meeting = booking.title && booking.host ? `${booking.title} with ${booking.host}` : 'Your meeting';
+        document.getElementById('cancellation-copy').textContent = canceled
+            ? `This meeting scheduled for ${time} has already been canceled.`
+            : `${meeting} is scheduled for ${time}. Move it to another time or cancel it.`;
+        document.getElementById('cancel-confirm').hidden = canceled;
+        if (!canceled) {
+            const icon = document.getElementById('cancellation-icon');
+            icon.classList.add('is-manage');
+            icon.innerHTML = '<i class="uil uil-calendar-alt"></i>';
+        }
+        document.getElementById('reschedule-start').hidden = canceled || !booking.canReschedule;
+        const blocked = document.getElementById('reschedule-blocked');
+        blocked.textContent = booking.rescheduleBlockedReason || '';
+        blocked.hidden = canceled || booking.canReschedule || !booking.rescheduleBlockedReason;
+        document.getElementById('cancellation-title').textContent = canceled
+            ? 'Booking canceled'
+            : 'Manage your booking';
         document.getElementById('cancellation-shell').hidden = false;
     } catch (error) {
         showBookingError(error.response?.data?.message || 'This cancellation link is invalid.');
@@ -271,10 +359,19 @@ document.getElementById('cancel-confirm').addEventListener('click', async () => 
         document.getElementById('cancellation-copy').textContent =
             'The time has been released and the calendar cancellation is on its way.';
         button.hidden = true;
+        document.getElementById('reschedule-start').hidden = true;
+        document.getElementById('reschedule-blocked').hidden = true;
     } catch (error) {
         setActionError('cancellation-error', error.response?.data?.message || 'Unable to cancel this booking.');
         button.disabled = false;
     }
+});
+
+document.getElementById('reschedule-start').addEventListener('click', async () => {
+    rescheduling = true;
+    document.getElementById('cancellation-shell').hidden = true;
+    document.getElementById('booking-loading').hidden = false;
+    await loadPublicBooking();
 });
 
 isCancellationPage ? loadCancellation() : loadPublicBooking();
