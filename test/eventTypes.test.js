@@ -74,6 +74,10 @@ function load({ profile: profileOverrides = {}, types = [] } = {}) {
         booking: {},
         profile: {
             findOne: (filter) => chain(matches(profile, filter) ? profile : null),
+            async findOneAndUpdate(filter, update) {
+                Object.assign(profile, update.$set);
+                return { ...profile };
+            },
         },
         eventType: EventType,
         room: {},
@@ -94,6 +98,7 @@ function load({ profile: profileOverrides = {}, types = [] } = {}) {
     return {
         controller: require(CONTROLLER_PATH),
         store,
+        profile,
         cleanup() {
             delete require.cache[CONTROLLER_PATH];
             for (const [key, modulePath] of Object.entries(MODULES)) {
@@ -190,4 +195,23 @@ test('the last enabled meeting type cannot be turned off', async (t) => {
 
     assert.equal(res.statusCode, 400);
     assert.equal(harness.store[0].enabled, true);
+});
+
+test('the host photo accepts only https links and can be cleared', async (t) => {
+    const harness = load();
+    t.after(harness.cleanup);
+    const save = async (photoUrl) => {
+        const res = response();
+        await harness.controller.updateProfile({ ...host, body: { photoUrl } }, res);
+        return res;
+    };
+
+    assert.equal((await save('https://example.com/me.jpg')).statusCode, 200);
+    assert.equal(harness.profile.photoUrl, 'https://example.com/me.jpg');
+    for (const bad of ['http://example.com/me.jpg', 'javascript:alert(1)', 'data:image/png;base64,AAAA', 'not a url']) {
+        assert.equal((await save(bad)).statusCode, 400, bad);
+    }
+    assert.equal(harness.profile.photoUrl, 'https://example.com/me.jpg');
+    assert.equal((await save('')).statusCode, 200);
+    assert.equal(harness.profile.photoUrl, '');
 });

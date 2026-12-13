@@ -122,6 +122,17 @@ main {
     background: var(--accent);
     font-weight: 700;
 }
+.host-avatar.has-photo,
+.cancellation-icon.has-photo {
+    overflow: hidden;
+    background: var(--line);
+}
+.host-avatar img,
+.cancellation-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
 .host-name,
 .step-label {
     color: var(--accent);

@@ -160,6 +160,8 @@ function populateBookingProfile(profile) {
     bookingProfile = profile;
     document.getElementById('booking-enabled').checked = profile.enabled;
     document.getElementById('booking-display-name').value = profile.displayName || '';
+    document.getElementById('booking-photo-url').value = profile.photoUrl || '';
+    renderBookingPhotoPreview();
     document.getElementById('booking-url-prefix').textContent = `${window.location.origin}/book/`;
     document.getElementById('booking-slug').value = profile.slug || '';
     renderBookingTimezones(profile.timezone);
@@ -324,6 +326,7 @@ document.getElementById('availability-form').addEventListener('submit', async ()
     const data = {
         enabled: document.getElementById('booking-enabled').checked,
         displayName: document.getElementById('booking-display-name').value,
+        photoUrl: document.getElementById('booking-photo-url').value.trim(),
         slug: document.getElementById('booking-slug').value,
         timezone: document.getElementById('booking-timezone').value,
         weeklyHours,
@@ -477,8 +480,12 @@ function eventTypeUrl(type) {
 
 function renderEventTypes() {
     const list = document.getElementById('event-type-list');
+    const enabledCount = bookingEventTypes.filter((type) => type.enabled).length;
     list.innerHTML = bookingEventTypes
         .map((type) => {
+            // The only active type cannot be turned off or deleted: the booking page needs one.
+            const locked = type.enabled && enabledCount === 1;
+            const lockedHint = 'Your only active meeting type. Use Accept bookings at the top to pause your page.';
             const facts = [formatMinutes(type.durationMinutes), type.roomType];
             if (type.bufferAfterMinutes) facts.push(`${type.bufferAfterMinutes} min buffer`);
             return `<article class="event-type-card ${type.enabled ? '' : 'is-off'}" data-id="${escapeHtml(String(type._id))}">
@@ -488,13 +495,13 @@ function renderEventTypes() {
                     <code>/${escapeHtml(bookingProfile?.slug || '')}/${escapeHtml(type.slug)}</code>
                 </div>
                 <div class="event-type-actions">
-                    <label class="availability-publish event-type-toggle" data-tippy-content="Accept bookings for this type">
-                        <input type="checkbox" data-action="toggle" ${type.enabled ? 'checked' : ''} aria-label="Turn ${escapeHtml(type.title)} on or off" />
+                    <label class="availability-publish event-type-toggle ${locked ? 'is-locked' : ''}" title="${locked ? lockedHint : 'Accept bookings for this type'}">
+                        <input type="checkbox" data-action="toggle" ${type.enabled ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="Turn ${escapeHtml(type.title)} on or off" />
                         <span class="availability-switch" aria-hidden="true"></span>
                     </label>
                     <button type="button" class="booking-action" data-action="copy" aria-label="Copy link"><i class="uil uil-copy"></i></button>
                     <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> Edit</button>
-                    <button type="button" class="booking-action booking-delete" data-action="delete" aria-label="Delete ${escapeHtml(type.title)}"><i class="uil uil-trash-alt"></i></button>
+                    ${locked ? '' : `<button type="button" class="booking-action booking-delete" data-action="delete" aria-label="Delete ${escapeHtml(type.title)}"><i class="uil uil-trash-alt"></i></button>`}
                 </div>
             </article>`;
         })
@@ -623,3 +630,27 @@ document.getElementById('event-type-list').addEventListener('change', async (eve
         popupMessage('warning', error.response?.data?.message || 'Unable to update the meeting type');
     }
 });
+
+// Live preview of the host photo; initials are shown when the link is empty or does not load.
+function renderBookingPhotoPreview() {
+    const preview = document.getElementById('booking-photo-preview');
+    const url = document.getElementById('booking-photo-url').value.trim();
+    const name = document.getElementById('booking-display-name').value.trim();
+    const initials = name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0] || '')
+        .join('')
+        .toUpperCase();
+    preview.replaceChildren();
+    preview.textContent = initials || '?';
+    if (!/^https:\/\//i.test(url)) return;
+    const image = new Image();
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    image.onload = () => preview.replaceChildren(image);
+    image.src = url;
+}
+
+document.getElementById('booking-photo-url').addEventListener('input', renderBookingPhotoPreview);
+document.getElementById('booking-display-name').addEventListener('input', renderBookingPhotoPreview);

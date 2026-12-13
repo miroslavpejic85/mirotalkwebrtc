@@ -16,6 +16,7 @@ const bookingProfileSchema = new mongoose.Schema(
         slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
         enabled: { type: Boolean, default: false },
         displayName: { type: String, required: true, trim: true, maxlength: 100 },
+        photoUrl: { type: String, default: '', trim: true, maxlength: 2048 },
         title: { type: String, default: 'Meet with me', trim: true, maxlength: 120 },
         description: { type: String, default: '', trim: true, maxlength: 1000 },
         timezone: { type: String, required: true, default: 'UTC' },

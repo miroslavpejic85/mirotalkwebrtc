@@ -83,12 +83,25 @@ function publicProfile(profile) {
         slug: profile.slug,
         eventType: profile.eventTypeSlug,
         displayName: profile.displayName,
+        photoUrl: profile.photoUrl || '',
         title: profile.title,
         description: profile.description,
         timezone: profile.timezone,
         durationMinutes: profile.durationMinutes,
         bookingWindowDays: profile.bookingWindowDays,
     };
+}
+
+// Host photo shown on the public pages; only https links, so the page never loads mixed or script content.
+function normalizePhotoUrl(value) {
+    const url = String(value ?? '').trim();
+    if (!url) return '';
+    if (url.length > 2048) return null;
+    try {
+        return new URL(url).protocol === 'https:' ? url : null;
+    } catch (_) {
+        return null;
+    }
 }
 
 function publicEventType(type) {
@@ -324,6 +337,14 @@ async function updateProfile(req, res) {
         }
         for (const field of ['displayName', 'title', 'description']) {
             if (body[field] !== undefined) update[field] = String(body[field]).trim();
+        }
+        if (body.photoUrl !== undefined) {
+            update.photoUrl = normalizePhotoUrl(body.photoUrl);
+            if (update.photoUrl === null) {
+                return res
+                    .status(400)
+                    .json({ message: 'Photo must be an https:// image link (up to 2048 characters)' });
+            }
         }
         if (body.timezone !== undefined) {
             update.timezone = normalizeTimezone(body.timezone);
@@ -600,6 +621,7 @@ async function getCancellation(req, res) {
             timezone: booking.timezone,
             title: profile?.title || '',
             host: profile?.displayName || '',
+            hostPhotoUrl: profile?.photoUrl || '',
             durationMinutes: bookingDurationMinutes(booking),
             canReschedule: !rescheduleBlockedReason,
             rescheduleBlockedReason,
@@ -902,7 +924,11 @@ async function updateEventType(req, res) {
                 enabled: true,
                 _id: { $ne: req.params.id },
             });
-            if (!othersEnabled) return res.status(400).json({ message: 'Keep at least one meeting type turned on' });
+            if (!othersEnabled)
+                return res.status(400).json({
+                    message:
+                        'This is your only active meeting type. To pause your booking page, turn off Accept bookings at the top instead.',
+                });
         }
         const type = await EventType.findOneAndUpdate(
             { _id: req.params.id, profileId: profile._id },
@@ -924,9 +950,16 @@ async function deleteEventType(req, res) {
         const types = await ensureEventTypes(profile);
         const type = types.find((item) => String(item._id) === String(req.params.id));
         if (!type) return res.status(404).json({ message: 'Meeting type not found' });
-        if (types.length === 1) return res.status(400).json({ message: 'Keep at least one meeting type' });
+        if (types.length === 1) {
+            return res
+                .status(400)
+                .json({ message: 'This is your only meeting type. Edit it instead, or create another one first.' });
+        }
         if (type.enabled && !types.some((item) => item.enabled && item !== type)) {
-            return res.status(400).json({ message: 'Keep at least one meeting type turned on' });
+            return res.status(400).json({
+                message:
+                    'This is your only active meeting type. To pause your booking page, turn off Accept bookings at the top instead.',
+            });
         }
         await EventType.deleteOne({ _id: type._id, profileId: profile._id });
         return res.status(200).json({ message: 'Meeting type deleted' });

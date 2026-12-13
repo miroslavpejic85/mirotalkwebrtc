@@ -197,8 +197,24 @@ function hostInitials(name) {
         .toUpperCase();
 }
 
+// Shows the host photo when it loads, otherwise the initials.
+function setHostAvatar(element, name, photoUrl, fallbackHtml) {
+    element.replaceChildren();
+    if (fallbackHtml) element.innerHTML = fallbackHtml;
+    else element.textContent = hostInitials(name);
+    if (!photoUrl || !/^https:\/\//i.test(photoUrl)) return;
+    const image = new Image();
+    image.alt = name || 'Host';
+    image.referrerPolicy = 'no-referrer';
+    image.onload = () => {
+        element.replaceChildren(image);
+        element.classList.add('has-photo');
+    };
+    image.src = photoUrl;
+}
+
 function showTypeChooser(profile) {
-    document.getElementById('chooser-avatar').textContent = hostInitials(profile.displayName);
+    setHostAvatar(document.getElementById('chooser-avatar'), profile.displayName, profile.photoUrl);
     document.getElementById('chooser-host').textContent = profile.displayName;
     const list = document.getElementById('type-list');
     list.replaceChildren(
@@ -251,7 +267,7 @@ async function loadPublicBooking() {
         });
         publicProfile = response.data.profile;
         publicSlots = response.data.slots;
-        document.getElementById('host-avatar').textContent = hostInitials(publicProfile.displayName);
+        setHostAvatar(document.getElementById('host-avatar'), publicProfile.displayName, publicProfile.photoUrl);
         document.getElementById('host-name').textContent = publicProfile.displayName;
         document.getElementById('event-title').textContent = publicProfile.title;
         document.getElementById('event-description').textContent = publicProfile.description;
@@ -375,7 +391,7 @@ async function loadCancellation() {
         if (!canceled) {
             const icon = document.getElementById('cancellation-icon');
             icon.classList.add('is-manage');
-            icon.innerHTML = '<i class="uil uil-calendar-alt"></i>';
+            setHostAvatar(icon, booking.host, booking.hostPhotoUrl, '<i class="uil uil-calendar-alt"></i>');
         }
         document.getElementById('reschedule-start').hidden = canceled || !booking.canReschedule;
         const blocked = document.getElementById('reschedule-blocked');

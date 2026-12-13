@@ -84,6 +84,9 @@ paths:
             security: [{ authorization: [] }]
             tags: [booking]
             summary: Update organizer availability and booking rules
+            description: >-
+                Host-wide settings (display name, optional https photoUrl, public slug, timezone, weekly hours).
+                Per-meeting settings live on /booking/event-types.
             responses:
                 '200': { description: Updated booking profile }
                 '409': { description: Public slug is already used }
