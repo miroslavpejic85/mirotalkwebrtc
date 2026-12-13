@@ -64,10 +64,10 @@ class HtmlInjector {
         };
     }
 
-    // Seasonal snow on the home page (on unless SHOW_SNOW=false)
-    replaceSnowSection(html) {
-        return html.replace(/<!-- SNOW_START -->([\s\S]*?)<!-- SNOW_END -->/g, (_, content) =>
-            this.config?.HTML?.snow !== false ? content : ''
+    // Seasonal Santa hat on the home logo (on unless SHOW_SANTA_HAT=false)
+    replaceSantaHatSection(html) {
+        return html.replace(/<!-- SANTA_HAT_START -->([\s\S]*?)<!-- SANTA_HAT_END -->/g, (_, content) =>
+            this.config?.HTML?.santaHat !== false ? content : ''
         );
     }
 
@@ -75,7 +75,7 @@ class HtmlInjector {
     loadFileToCache(filePath) {
         try {
             const content = fs.readFileSync(filePath, 'utf-8');
-            this.cache[filePath] = this.replaceSnowSection(content); // Store the content in cache
+            this.cache[filePath] = this.replaceSantaHatSection(content); // Store the content in cache
             return true;
         } catch (err) {
             log.error(`Error reading file: ${filePath}`, err);

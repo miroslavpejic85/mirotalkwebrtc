@@ -63,23 +63,23 @@ test('injectHtml replaces APP_VERSION with package version unless disabled', () 
     assert.equal(render({ App: { ShowVersion: false } }), '<span></span>');
 });
 
-test('home page snow follows HTML.snow (on unless SHOW_SNOW=false)', () => {
+test('home page Santa hat follows HTML.santaHat (on unless SHOW_SANTA_HAT=false)', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const home = fs.readFileSync(path.join(__dirname, '../frontend/html/home.html'), 'utf8');
     for (const [config, enabled] of [
         [null, true],
         [{ HTML: {} }, true],
-        [{ HTML: { snow: true } }, true],
-        [{ HTML: { snow: false } }, false],
+        [{ HTML: { santaHat: true } }, true],
+        [{ HTML: { santaHat: false } }, false],
     ]) {
         const injector = Object.create(HtmlInjector.prototype);
         injector.config = config;
-        const html = injector.replaceSnowSection(home);
-        assert.equal(html.includes('id="snow-container"'), enabled);
-        assert.equal(html.includes('js/snow.js'), enabled);
-        assert.equal(html.includes('css/snow.css'), enabled);
-        assert.equal(html.includes('SNOW_START'), false);
+        const html = injector.replaceSantaHatSection(home);
+        assert.equal(html.includes('id="santaHat"'), enabled);
+        assert.equal(html.includes('js/santa-hat.js'), enabled);
+        assert.equal(html.includes('SANTA_HAT_START'), false);
+        assert.ok(html.includes('id="brandLogo"'));
         assert.ok(html.includes('js/home.js'));
     }
 });

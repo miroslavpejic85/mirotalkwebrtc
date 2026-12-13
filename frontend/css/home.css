@@ -822,6 +822,31 @@ body.home > .swal2-container {
     object-fit: contain;
 }
 
+.landing-nav .brand-logo {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+/* Seasonal hat on top of the round logo; percentages scale with the logo, tweak the vars for a custom logo */
+.santa-hat {
+    --santa-hat-x: 8%;
+    --santa-hat-y: -48%;
+    --santa-hat-rotate: 6deg;
+    position: absolute;
+    top: var(--santa-hat-y);
+    left: var(--santa-hat-x);
+    width: 94%;
+    height: 82%;
+    transform: rotate(var(--santa-hat-rotate));
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+    pointer-events: none;
+}
+
+.santa-hat[hidden] {
+    display: none;
+}
+
 .nav-links {
     display: flex;
     align-items: center;
