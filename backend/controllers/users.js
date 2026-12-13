@@ -15,6 +15,8 @@ const config = require('../config');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { setAuthCookie } = require('../common/authCookie');
+const { issueLoginSession } = require('../common/loginSession');
+const twoFactorControllers = require('./twoFactor');
 
 const log = new logs('Controllers-users');
 
@@ -27,7 +29,9 @@ const USERS_BACKUP_SCHEMA_VERSION = 1;
 const USERS_IMPORT_MAX = 20000;
 const USERS_IMPORT_REPORT_LIMIT = 100;
 // Session/reset secrets are never exported; select:false email keys are excluded by the schema.
-const USERS_BACKUP_EXCLUDED_FIELDS = '-token -resetPasswordToken -resetPasswordExpires -__v';
+// Two-factor state is not exported: secrets are never exported, so restoring "enabled" without them would lock users out.
+const USERS_BACKUP_EXCLUDED_FIELDS =
+    '-token -resetPasswordToken -resetPasswordExpires -twoFactorEnabled -twoFactorEnabledAt -__v';
 const BCRYPT_HASH_REGEX = /^\$2[abxy]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 const IMPORT_ROLES = ['admin', 'guest'];
@@ -152,6 +156,8 @@ async function userCreate(req, res) {
         log.debug('New user, no email verification needed, going to add it the storage');
         const userSaveData = await createActiveUser({ email, username, password, legalConsent });
         log.debug('User create OK', { email });
+        const secondStep = await twoFactorControllers.loginGate(userSaveData, password);
+        if (secondStep) return res.status(200).json(secondStep);
         res.status(201).json(await signInNewUser(res, userSaveData, password));
     } catch (error) {
         if (error.code === 11000) return res.status(409).json(EMAIL_EXISTS_RESPONSE);
@@ -186,7 +192,6 @@ async function userDemoConfig(req, res) {
 async function userLogin(req, res) {
     try {
         const { email, username, password } = req.body;
-        const dateNow = new Date().toISOString();
 
         const isUserDemo =
             USER_DEMO.enabled &&
@@ -207,7 +212,7 @@ async function userLogin(req, res) {
                     log.debug('User found, but we going to check if the provided username is correct');
                     if (userFindOne.username !== username) {
                         log.debug('User found, wrong username!');
-                        return res.status(201).send({
+                        return res.status(401).send({
                             message: '⚠️ Invalid credentials. <br/> Please check your email, username and password.',
                         });
                     }
@@ -215,25 +220,18 @@ async function userLogin(req, res) {
                     if ((await utils.isAdmin(email, username, password)) && userFindOne.role !== 'admin') {
                         userFindOne.role = 'admin';
                     }
-                    const loginToken = utils.tokenEncode({
-                        userId: String(userFindOne._id),
-                        email: userFindOne.email,
-                        username: userFindOne.username,
-                        password,
-                    });
-                    userFindOne.token = loginToken;
-                    userFindOne.updatedAt = dateNow;
-                    const saveUserFindOne = await userFindOne.save();
-                    log.debug('User login OK', saveUserFindOne);
-                    setAuthCookie(res, loginToken);
-                    const safeUser = saveUserFindOne.toObject();
-                    delete safeUser.password;
-                    delete safeUser.resetPasswordToken;
-                    delete safeUser.resetPasswordExpires;
+                    // A correct password alone does not sign in when two-factor sign-in is on (or required).
+                    const secondStep = await twoFactorControllers.loginGate(userFindOne, password);
+                    if (secondStep) {
+                        log.debug('User password OK, two-factor code required', { userId: String(userFindOne._id) });
+                        return res.status(200).json(secondStep);
+                    }
+                    const safeUser = await issueLoginSession(res, userFindOne, password);
+                    log.debug('User login OK', { userId: String(userFindOne._id) });
                     res.status(201).json(safeUser);
                 } else {
                     log.debug('User found, wrong password!');
-                    return res.status(201).send({
+                    return res.status(401).send({
                         message: '⚠️ Invalid credentials. <br/> Please check your email, username and password.',
                     });
                 }
@@ -241,19 +239,19 @@ async function userLogin(req, res) {
         } else {
             if (!Object.is(userFindOne, null) && !userFindOne.active) {
                 log.debug('User found but account is deactivated');
-                return res.status(201).send({
+                return res.status(403).send({
                     message:
                         '⚠️ Your account has been deactivated by the administrator. <br/> Please contact the admin for assistance.',
                 });
             }
             if (USER_REGISTRATION_MODE != true) {
                 log.error('USER REGISTRATION MODE DISABLED, user not found!');
-                return res.status(201).json({ message: INVALID_CREDENTIALS_MESSAGE });
+                return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
             }
             // Sign-in requests never carry legal consent: an unknown account is a typo, not a sign-up.
             if (!isUserDemo && req.body.legalConsent === undefined) {
                 log.debug('User not found on sign in');
-                return res.status(201).json({ message: INVALID_CREDENTIALS_MESSAGE });
+                return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
             }
             const legalConsent = isUserDemo ? {} : getLegalConsent(req.body);
             if (!isUserDemo && !legalConsent) {
@@ -285,6 +283,9 @@ async function userLogin(req, res) {
                 log.debug('No email verification, add user to storage...');
                 const userSaveData = await createActiveUser({ email, username, password, legalConsent });
                 log.debug('User create OK', { email });
+                // A new admin account must still set up two-factor sign-in when ADMIN_REQUIRE_2FA is on.
+                const secondStep = await twoFactorControllers.loginGate(userSaveData, password);
+                if (secondStep) return res.status(200).json(secondStep);
                 return res.status(201).json(await signInNewUser(res, userSaveData, password));
             }
         }
@@ -409,8 +410,11 @@ async function userConfirmation(req, res) {
                 },
             });
             log.debug('User create OK', { email: userData.email });
-            // The first confirmation proves email ownership, so sign the user in right away.
-            await signInNewUser(res, userData, decoded.password);
+            // The first confirmation proves email ownership, so sign the user in right away,
+            // unless the account must set up two-factor sign-in first (then it signs in normally).
+            if (!(await twoFactorControllers.loginGate(userData, decoded.password))) {
+                await signInNewUser(res, userData, decoded.password);
+            }
             res.redirect(getConfirmationRedirect('success', plan));
             if (nodemailer.EMAIL_VERIFICATION) {
                 log.debug('Send email to the user');
@@ -475,7 +479,7 @@ async function userGetAll(req, res) {
     try {
         const users = await User.find()
             .select(
-                '_id email username role allow allowedRooms active accountSetupPending subscriptionType subscriptionStatus subscriptionExpiresAt stripeCustomerId stripeSubscriptionId createdAt updatedAt'
+                '_id email username role allow allowedRooms active accountSetupPending subscriptionType subscriptionStatus subscriptionExpiresAt stripeCustomerId stripeSubscriptionId twoFactorEnabled createdAt updatedAt'
             )
             .sort({ createdAt: -1 })
             .lean();

@@ -14,6 +14,8 @@ const EMAIL_INVITATION_PATH = path.resolve(__dirname, '../backend/models/emailIn
 const NODEMAILER_PATH = path.resolve(__dirname, '../backend/lib/nodemailer.js');
 const STRIPE_PATH = path.resolve(__dirname, '../backend/lib/stripe.js');
 const CALENDAR_SYNC_PATH = path.resolve(__dirname, '../backend/lib/calendarSync.js');
+const TWO_FACTOR_CONTROLLER_PATH = path.resolve(__dirname, '../backend/controllers/twoFactor.js');
+const LOGIN_SESSION_PATH = path.resolve(__dirname, '../backend/common/loginSession.js');
 const UTILS_PATH = path.resolve(__dirname, '../backend/common/utils.js');
 const LOGS_PATH = path.resolve(__dirname, '../backend/common/logs.js');
 const AUTH_COOKIE_PATH = path.resolve(__dirname, '../backend/common/authCookie.js');
@@ -65,6 +67,7 @@ function loadController(overrides = {}) {
         [EMAIL_INVITATION_PATH, EmailInvitation],
         [NODEMAILER_PATH, overrides.nodemailer || { getUpgradeMessage: () => '' }],
         [CALENDAR_SYNC_PATH, overrides.calendarSync || { removeUserConnections: async () => 0 }],
+        [TWO_FACTOR_CONTROLLER_PATH, { loginGate: overrides.loginGate || (async () => null) }],
         [
             STRIPE_PATH,
             overrides.stripeLib || {
@@ -94,6 +97,8 @@ function loadController(overrides = {}) {
         require.cache[modulePath] = { id: modulePath, filename: modulePath, loaded: true, exports };
     }
 
+    // Reloaded so it binds to the mocked utils/authCookie above.
+    delete require.cache[LOGIN_SESSION_PATH];
     delete require.cache[CONTROLLER_PATH];
     const controller = require(CONTROLLER_PATH);
 
@@ -102,6 +107,7 @@ function loadController(overrides = {}) {
         createdUsers,
         cleanup() {
             delete require.cache[CONTROLLER_PATH];
+            delete require.cache[LOGIN_SESSION_PATH];
             if (previousRegistrationMode === undefined) delete process.env.USER_REGISTRATION_MODE;
             else process.env.USER_REGISTRATION_MODE = previousRegistrationMode;
             for (const [modulePath, cached] of previous) {
@@ -686,7 +692,7 @@ test('userLogin never registers an unknown account from a sign-in request', asyn
         res
     );
 
-    assert.equal(res.statusCode, 201);
+    assert.equal(res.statusCode, 401);
     assert.match(res.body.message, /Invalid credentials/);
     assert.equal(res.body.token, undefined);
     assert.equal(emailSent, false);
@@ -750,6 +756,43 @@ test('userLogin issues a token bound to the canonical database account', async (
     assert.equal(payload.email, user.email);
     assert.equal(res.body.password, undefined);
     assert.equal(res.body.token, 'bound-token');
+});
+
+test('userLogin returns the two-factor challenge instead of a session when a code is required', async (t) => {
+    let finish;
+    const completed = new Promise((resolve) => {
+        finish = resolve;
+    });
+    let cookieSet = false;
+    let tokenIssued = false;
+    const user = { _id: 'user_1', email: 'new@example.com', username: 'new-user', active: true, password: 'hash' };
+    const harness = loadController({
+        userFindOne: async () => user,
+        tokenEncode: () => {
+            tokenIssued = true;
+            return 'token';
+        },
+        bcrypt: { compare: (password, hash, callback) => callback(null, true) },
+        setAuthCookie: () => {
+            cookieSet = true;
+        },
+        loginGate: async () => ({ twoFactorRequired: true, challenge: 'challenge' }),
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+    const json = res.json;
+    res.json = function (body) {
+        json.call(this, body);
+        finish();
+        return this;
+    };
+
+    await harness.controller.userLogin(createRequest(), res);
+    await completed;
+
+    assert.deepEqual(res.body, { twoFactorRequired: true, challenge: 'challenge' });
+    assert.equal(cookieSet, false);
+    assert.equal(tokenIssued, false);
 });
 
 test('userGetMe uses an exact identity and excludes the stored token', async (t) => {

@@ -5,10 +5,11 @@ const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 const api = require('../middleware/api');
 const validator = require('../middleware/validator');
-const { loginLimiter, registrationLimiter } = require('../middleware/rateLimiter');
+const { loginLimiter, registrationLimiter, twoFactorLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
 const controllersUsers = require('../controllers/users');
+const controllersTwoFactor = require('../controllers/twoFactor');
 
 const USERS_IMPORT_PATH = '/user/import';
 const USERS_IMPORT_BODY_LIMIT = '20mb';
@@ -22,6 +23,16 @@ router.post('/user', registrationLimiter, validator, (req, res) => {
 router.post('/user/login', loginLimiter, validator, (req, res) => {
     controllersUsers.userLogin(req, res);
 });
+
+//POST: /api/v1/user/login/2fa (second sign-in step: { challenge, code })
+router.post('/user/login/2fa', twoFactorLimiter, controllersTwoFactor.verifyLogin);
+
+//Two-factor sign-in management for the current user (registered before /user/:id)
+router.get('/user/2fa', auth, controllersTwoFactor.getStatus);
+router.post('/user/2fa/setup', auth, twoFactorLimiter, controllersTwoFactor.setup);
+router.post('/user/2fa/enable', auth, twoFactorLimiter, controllersTwoFactor.enable);
+router.post('/user/2fa/disable', auth, twoFactorLimiter, controllersTwoFactor.disable);
+router.post('/user/2fa/backup-codes', auth, twoFactorLimiter, controllersTwoFactor.regenerateBackupCodes);
 
 //POST: /api/v1/user/isAuth/
 router.post('/user/isAuth', api, (req, res) => {
@@ -77,6 +88,9 @@ router.get('/user/export', admin, (req, res) => {
 router.post(USERS_IMPORT_PATH, admin, express.json({ limit: USERS_IMPORT_BODY_LIMIT }), (req, res) => {
     controllersUsers.userImport(req, res);
 });
+
+//POST: /api/v1/user/:id/2fa/reset (admin only, recovery when a user lost their authenticator)
+router.post('/user/:id/2fa/reset', admin, controllersTwoFactor.adminReset);
 
 //GET: /api/v1/user/id
 router.get('/user/:id', auth, (req, res) => {

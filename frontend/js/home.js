@@ -457,6 +457,16 @@ function signIn(data, { isDemo = false } = {}) {
                 showPendingConfirmation(data);
                 return;
             }
+            if (res.twoFactorRequired || res.twoFactorSetupRequired) {
+                pageLoadingOverlay.hidden = true;
+                return tfaCompleteSignIn(res).then((signedIn) => {
+                    if (signedIn?.expired)
+                        return popupMessage('warning', 'Your sign-in expired. Please sign in again.');
+                    if (!signedIn?.token) return;
+                    window.trackEvent?.('signin-completed');
+                    completeSignIn(signedIn, { isDemo });
+                });
+            }
             if (res.token) {
                 window.trackEvent?.(isDemo ? 'demo-started' : 'signin-completed');
                 completeSignIn(res, { isDemo });
@@ -469,6 +479,12 @@ function signIn(data, { isDemo = false } = {}) {
         .catch((err) => {
             pageLoadingOverlay.hidden = true;
             console.error('[API] - USER LOGIN ERROR', err);
+            const status = err?.response?.status;
+            if ([401, 403, 429].includes(status)) {
+                window.trackEvent?.('signin-failed');
+                popupMessage('warning', getApiErrorMessage(err));
+                return;
+            }
             popupMessage('error', getApiErrorMessage(err));
         });
 }
@@ -486,6 +502,14 @@ function signUp(data) {
                 window.trackEvent?.('signup-confirmation-sent', { plan });
                 showPendingConfirmation(data);
                 return;
+            }
+            if (res.twoFactorSetupRequired) {
+                pageLoadingOverlay.hidden = true;
+                return tfaCompleteSignIn(res).then((signedIn) => {
+                    if (signedIn?.expired)
+                        return popupMessage('warning', 'Your sign-in expired. Please sign in again.');
+                    if (signedIn?.token) completeSignIn(signedIn);
+                });
             }
             if (res.token) {
                 window.trackEvent?.('signup-completed', { plan });

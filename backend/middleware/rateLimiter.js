@@ -22,6 +22,16 @@ const loginLimiter = rateLimit({
     validate: false,
 });
 
+// Two-factor code checks: failures answer 401/429, so only wrong codes count toward the limit.
+const twoFactorLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: { code: 'TWO_FACTOR_RATE_LIMIT', message: 'Too many verification attempts, please try again later.' },
+    keyGenerator: ipKeyGenerator,
+    skipSuccessfulRequests: true,
+    validate: false,
+});
+
 const passwordResetLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 5,
@@ -62,4 +72,5 @@ module.exports = {
     registrationLimiter,
     roomInvitationLimiter,
     publicBookingLimiter,
+    twoFactorLimiter,
 };

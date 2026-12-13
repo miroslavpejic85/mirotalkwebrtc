@@ -28,6 +28,15 @@ const userSchema = new mongoose.Schema({
     termsAcceptedAt: { type: Date, default: null },
     termsVersion: { type: String, default: null },
     privacyPolicyVersion: { type: String, default: null },
+    // Two-factor sign-in (TOTP). Secrets are encrypted, backup codes hashed; none are returned by default.
+    twoFactorEnabled: { type: Boolean, default: false },
+    twoFactorEnabledAt: { type: Date, default: undefined },
+    twoFactorSecret: { type: String, default: undefined, select: false },
+    twoFactorPendingSecret: { type: String, default: undefined, select: false },
+    twoFactorBackupCodes: { type: [String], default: undefined, select: false },
+    twoFactorLastUsedStep: { type: Number, default: undefined, select: false },
+    twoFactorFailedAttempts: { type: Number, default: undefined, select: false },
+    twoFactorLockedUntil: { type: Date, default: undefined, select: false },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
 });

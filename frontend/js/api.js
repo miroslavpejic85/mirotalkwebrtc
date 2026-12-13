@@ -36,6 +36,44 @@ function userLogin(data) {
     }).then((response) => response.data);
 }
 
+// API TWO-FACTOR SIGN-IN
+
+function userLoginTwoFactor(data) {
+    return axios({ method: 'POST', url: `${apiPath}/user/login/2fa`, data }).then((response) => response.data);
+}
+
+function twoFactorStatus() {
+    return axios({ method: 'GET', url: `${apiPath}/user/2fa`, headers }).then((response) => response.data);
+}
+
+function twoFactorSetup(password) {
+    return axios({ method: 'POST', url: `${apiPath}/user/2fa/setup`, headers, data: { password } }).then(
+        (response) => response.data
+    );
+}
+
+function twoFactorEnable(code) {
+    return axios({ method: 'POST', url: `${apiPath}/user/2fa/enable`, headers, data: { code } }).then(
+        (response) => response.data
+    );
+}
+
+function twoFactorDisable(password, code) {
+    return axios({ method: 'POST', url: `${apiPath}/user/2fa/disable`, headers, data: { password, code } }).then(
+        (response) => response.data
+    );
+}
+
+function twoFactorNewBackupCodes(code) {
+    return axios({ method: 'POST', url: `${apiPath}/user/2fa/backup-codes`, headers, data: { code } }).then(
+        (response) => response.data
+    );
+}
+
+function twoFactorAdminReset(id) {
+    return axios({ method: 'POST', url: `${apiPath}/user/${id}/2fa/reset`, headers }).then((response) => response.data);
+}
+
 function userDemoConfig() {
     return axios({
         method: 'GET',

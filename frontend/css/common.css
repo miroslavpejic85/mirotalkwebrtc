@@ -220,3 +220,74 @@ html[data-theme='light'] .back-login:hover {
 .back-login i {
     font-size: 12px;
 }
+
+/* Two-factor sign-in dialogs (sign-in page and workspace) */
+.tfa-text {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.tfa-steps {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+}
+
+.tfa-qr {
+    display: block;
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 10px;
+    padding: 8px;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.tfa-manual {
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+.tfa-manual summary {
+    cursor: pointer;
+}
+
+.tfa-manual code {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    word-break: break-all;
+    user-select: all;
+}
+
+.swal2-input.tfa-code-input {
+    max-width: 260px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    text-align: center;
+}
+
+.tfa-backup-codes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 4px 0 12px;
+}
+
+.tfa-backup-codes code {
+    padding: 8px;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+    border-radius: 6px;
+    font-size: 15px;
+    letter-spacing: 1px;
+}
+
+.tfa-backup-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}

@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.30
+ * @version 1.9.40
  */
 
 const userAgent = navigator.userAgent;
@@ -1730,6 +1730,11 @@ function getUserRow(u) {
     if (u.invitationPending && !isSelf) {
         userInlineIcons.push(
             `<button id="uinvite_${u._id}" type="button" onclick="resendUserInvitation('${u._id}')" class="action-icon invite" data-tippy-content="Resend invite" aria-label="Resend invite to ${escapeHtml(u.email)}"><i class="uil uil-envelope-redo" aria-hidden="true"></i></button>`
+        );
+    }
+    if (u.twoFactorEnabled && !isSelf) {
+        userInlineIcons.push(
+            `<button type="button" onclick="resetUserTwoFactor('${u._id}')" class="action-icon" data-tippy-content="Reset two-factor sign-in" aria-label="Reset two-factor sign-in for ${escapeHtml(u.email)}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
         );
     }
     if (!isSelf) {
@@ -3970,6 +3975,7 @@ function getMyAccount() {
                         : '<i class="uil uil-user"></i>';
                 accountChangePassword.classList.toggle('hidden', isOidcMode);
                 loadBilling();
+                window.loadTwoFactorStatus?.();
                 toggleAccount();
             }
         })

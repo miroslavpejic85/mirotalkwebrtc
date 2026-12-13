@@ -206,8 +206,113 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/UserRes'
+                '200':
+                    description: Password OK, a two-factor code is required (twoFactorRequired / twoFactorSetupRequired + challenge)
                 '400':
                     description: Bad request
+                '401':
+                    description: Invalid credentials
+                '403':
+                    description: Account deactivated
+                '429':
+                    description: Too many failed sign-in attempts
+
+    /user/login/2fa:
+        post:
+            tags: [user]
+            summary: Complete sign-in with a two-factor code
+            description: >-
+                When `/user/login` answers `twoFactorRequired` (or `twoFactorSetupRequired` for admins when
+                ADMIN_REQUIRE_2FA=true), send the returned `challenge` (valid 5 minutes) with a 6-digit authenticator
+                code or a one-time backup code. Five wrong codes lock two-factor sign-in for 15 minutes.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [challenge, code]
+                            properties:
+                                challenge: { type: string }
+                                code: { type: string, example: '123456' }
+            responses:
+                '200': { description: Signed in (auth cookie set); backupCodes included once after a required setup }
+                '401': { description: Invalid code (TWO_FACTOR_INVALID) or expired challenge (TWO_FACTOR_EXPIRED) }
+                '429': { description: Too many invalid codes (TWO_FACTOR_LOCKED / TWO_FACTOR_RATE_LIMIT) }
+
+    /user/2fa:
+        get:
+            security: [{ authorization: [] }]
+            tags: [user]
+            summary: Two-factor sign-in status of the current user
+            responses:
+                '200': { description: 'enabled, backupCodesRemaining, required, available' }
+
+    /user/2fa/setup:
+        post:
+            security: [{ authorization: [] }]
+            tags: [user]
+            summary: Start two-factor setup (requires the current password)
+            requestBody:
+                content:
+                    application/json:
+                        schema: { type: object, required: [password], properties: { password: { type: string } } }
+            responses:
+                '200': { description: 'secret and otpauthUrl for the authenticator app' }
+                '401': { description: Current password is incorrect }
+
+    /user/2fa/enable:
+        post:
+            security: [{ authorization: [] }]
+            tags: [user]
+            summary: Confirm setup with the first authenticator code
+            requestBody:
+                content:
+                    application/json:
+                        schema: { type: object, required: [code], properties: { code: { type: string } } }
+            responses:
+                '200': { description: Enabled; returns 10 one-time backup codes (shown once) }
+
+    /user/2fa/disable:
+        post:
+            security: [{ authorization: [] }]
+            tags: [user]
+            summary: Turn off two-factor sign-in (password + authenticator or backup code)
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [password, code]
+                            properties: { password: { type: string }, code: { type: string } }
+            responses:
+                '200': { description: Disabled }
+                '403': { description: Required for admin accounts (ADMIN_REQUIRE_2FA=true) }
+
+    /user/2fa/backup-codes:
+        post:
+            security: [{ authorization: [] }]
+            tags: [user]
+            summary: Replace the backup codes (requires a current code)
+            requestBody:
+                content:
+                    application/json:
+                        schema: { type: object, required: [code], properties: { code: { type: string } } }
+            responses:
+                '200': { description: 10 new backup codes; the previous ones stop working }
+
+    /user/{id}/2fa/reset:
+        post:
+            security: [{ authorization: [] }]
+            tags: [user]
+            summary: Admin only - reset two-factor sign-in for a user who lost their authenticator
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                '200': { description: Two-factor sign-in reset }
 
     /user/isAuth:
         post:

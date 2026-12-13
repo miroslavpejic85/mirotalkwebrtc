@@ -52,6 +52,7 @@
         <script defer src="../js/api.js"></script>
         <script defer src="../js/client.js"></script>
         <script defer src="../js/booking-manage.js"></script>
+        <script defer src="../js/two-factor.js"></script>
         <script defer src="../js/events-manage.js"></script>
         <script defer src="../js/translate.js"></script>
     </head>
@@ -1660,6 +1661,40 @@
                                     <input id="account-updated-at" type="text" name="text" readonly />
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <div id="accountTwoFactorSection" class="account-section hidden">
+                        <span class="account-section-label">Security</span>
+                        <div class="account-billing-summary">
+                            <div class="account-billing-primary">
+                                <div class="account-billing-plan-icon"><i class="uil uil-shield-check"></i></div>
+                                <div class="account-billing-plan">
+                                    <span>Two-factor sign-in</span>
+                                    <strong id="account-2fa-detail"></strong>
+                                </div>
+                                <span id="account-2fa-status" class="account-billing-status is-inactive">Off</span>
+                            </div>
+                        </div>
+                        <div class="account-billing-actions">
+                            <button
+                                id="account-2fa-enable"
+                                class="account-change-password-btn account-billing-action account-billing-upgrade hidden"
+                            >
+                                <i class="uil uil-shield-check"></i> Turn on
+                            </button>
+                            <button
+                                id="account-2fa-codes"
+                                class="account-change-password-btn account-billing-action hidden"
+                            >
+                                <i class="uil uil-key-skeleton"></i> New backup codes
+                            </button>
+                            <button
+                                id="account-2fa-disable"
+                                class="account-change-password-btn account-billing-action hidden"
+                            >
+                                <i class="uil uil-shield-slash"></i> Turn off
+                            </button>
                         </div>
                     </div>
 
