@@ -3,7 +3,9 @@
 const bookingApiPath = '/api/v1/booking';
 const bookingPathParts = window.location.pathname.split('/').filter(Boolean);
 const isCancellationPage = bookingPathParts[1] === 'cancel';
-const bookingIdentifier = decodeURIComponent(bookingPathParts.at(-1) || '');
+const bookingIdentifier = decodeURIComponent(bookingPathParts[isCancellationPage ? 2 : 1] || '');
+// /book/<host>/<type> books a specific meeting type; /book/<host> lists them (or opens the only one).
+let eventTypeSlug = isCancellationPage ? '' : decodeURIComponent(bookingPathParts[2] || '');
 let publicProfile;
 let publicSlots = [];
 let selectedDate;
@@ -181,10 +183,57 @@ function applyRescheduleMode(currentStartAt) {
     ['guest-name', 'guest-email'].forEach((id) => document.getElementById(id).removeAttribute('required'));
 }
 
+function publicBookingPath() {
+    const type = eventTypeSlug ? `/${encodeURIComponent(eventTypeSlug)}` : '';
+    return `${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}${type}`;
+}
+
+function hostInitials(name) {
+    return String(name || '')
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0] || '')
+        .join('')
+        .toUpperCase();
+}
+
+function showTypeChooser(profile) {
+    document.getElementById('chooser-avatar').textContent = hostInitials(profile.displayName);
+    document.getElementById('chooser-host').textContent = profile.displayName;
+    const list = document.getElementById('type-list');
+    list.replaceChildren(
+        ...profile.eventTypes.map((type) => {
+            const card = document.createElement('a');
+            card.className = 'type-card';
+            card.href = `/book/${encodeURIComponent(profile.slug)}/${encodeURIComponent(type.slug)}`;
+            card.appendChild(document.createElement('strong')).textContent = type.title;
+            card.appendChild(document.createElement('span')).textContent = `${type.durationMinutes} min`;
+            if (type.description) card.appendChild(document.createElement('p')).textContent = type.description;
+            return card;
+        })
+    );
+    document.title = `Book a meeting with ${profile.displayName} | MiroTalk`;
+    document.getElementById('booking-loading').hidden = true;
+    document.getElementById('type-chooser').hidden = false;
+}
+
+async function loadBookingEntry() {
+    if (eventTypeSlug) return loadPublicBooking();
+    try {
+        const response = await axios.get(`${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}`);
+        const types = response.data.eventTypes || [];
+        if (types.length > 1) return showTypeChooser(response.data);
+        eventTypeSlug = types[0]?.slug || '';
+        return loadPublicBooking();
+    } catch (error) {
+        showBookingError(error.response?.data?.message || 'This booking page could not be loaded.');
+    }
+}
+
 function slotsUrl() {
     return rescheduling
         ? `${bookingApiPath}/reschedule/${encodeURIComponent(bookingIdentifier)}/slots`
-        : `${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}/slots`;
+        : `${publicBookingPath()}/slots`;
 }
 
 let timezoneReady = false;
@@ -202,13 +251,7 @@ async function loadPublicBooking() {
         });
         publicProfile = response.data.profile;
         publicSlots = response.data.slots;
-        const initials = publicProfile.displayName
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((part) => part[0])
-            .join('')
-            .toUpperCase();
-        document.getElementById('host-avatar').textContent = initials;
+        document.getElementById('host-avatar').textContent = hostInitials(publicProfile.displayName);
         document.getElementById('host-name').textContent = publicProfile.displayName;
         document.getElementById('event-title').textContent = publicProfile.title;
         document.getElementById('event-description').textContent = publicProfile.description;
@@ -249,7 +292,7 @@ document.getElementById('details-step').addEventListener('submit', async (event)
         return;
     }
     try {
-        const response = await axios.post(`${bookingApiPath}/public/${encodeURIComponent(bookingIdentifier)}`, {
+        const response = await axios.post(publicBookingPath(), {
             startAt: selectedSlot,
             name: document.getElementById('guest-name').value,
             email: document.getElementById('guest-email').value,
@@ -374,4 +417,4 @@ document.getElementById('reschedule-start').addEventListener('click', async () =
     await loadPublicBooking();
 });
 
-isCancellationPage ? loadCancellation() : loadPublicBooking();
+isCancellationPage ? loadCancellation() : loadBookingEntry();

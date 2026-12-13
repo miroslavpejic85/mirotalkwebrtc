@@ -9,6 +9,7 @@ const CONTROLLER_PATH = path.resolve(__dirname, '../backend/controllers/bookings
 const MODULES = {
     booking: path.resolve(__dirname, '../backend/models/booking.js'),
     profile: path.resolve(__dirname, '../backend/models/bookingProfile.js'),
+    eventType: path.resolve(__dirname, '../backend/models/eventType.js'),
     room: path.resolve(__dirname, '../backend/models/room.js'),
     user: path.resolve(__dirname, '../backend/models/users.js'),
     emailInvitation: path.resolve(__dirname, '../backend/models/emailInvitation.js'),
@@ -31,7 +32,7 @@ function chain(value) {
     return { select: () => chain(value), lean: async () => value, then: (resolve) => resolve(value) };
 }
 
-function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy = [] } = {}) {
+function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy = [], eventType = {} } = {}) {
     const profile = {
         _id: 'profile_1',
         userId: 'host_1',
@@ -48,9 +49,26 @@ function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy
         weeklyHours: [{ dayOfWeek: 1, intervals: [{ start: '09:00', end: '17:00' }] }],
         dateOverrides: [],
     };
+    // The host profile keeps the shared settings; the meeting type has its own title and rules.
+    const type = {
+        _id: 'type_1',
+        profileId: 'profile_1',
+        slug: 'intro',
+        title: 'Intro call',
+        enabled: true,
+        roomType: 'P2P',
+        durationMinutes: 30,
+        bufferBeforeMinutes: 0,
+        bufferAfterMinutes: 0,
+        minimumNoticeMinutes: 0,
+        bookingWindowDays: 60,
+        ...eventType,
+    };
+    profile.title = 'Old profile title';
     const booking = {
         _id: 'booking_1',
         profileId: 'profile_1',
+        eventTypeId: 'type_1',
         userId: 'host_1',
         roomId: 'room_1',
         guestName: 'Ada Guest',
@@ -90,6 +108,7 @@ function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy
     const replacements = {
         booking: Booking,
         profile: { findById: () => chain(profile) },
+        eventType: { findOne: () => chain(type), find: () => chain([type]) },
         room: { find: () => chain([]), findById: async () => room },
         user: {},
         emailInvitation: {},
@@ -221,6 +240,12 @@ test('canceled, past or too-often-moved bookings cannot be rescheduled', async (
         assert.equal(res.statusCode, 409);
         assert.equal(harness.calls.updates.length, 0);
     }
+
+    const disabledType = load({ eventType: { enabled: false } });
+    t.after(disabledType.cleanup);
+    const blocked = await reschedule(disabledType, at(3));
+    assert.equal(blocked.statusCode, 409);
+    assert.match(blocked.body.message, /meeting type is no longer offered/);
 
     const harness = load({ booking: { rescheduleCount: 5 } });
     t.after(harness.cleanup);

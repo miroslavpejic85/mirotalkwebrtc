@@ -437,6 +437,69 @@ main {
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
+.type-chooser {
+    width: min(620px, 100%);
+    padding: 48px 42px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    text-align: center;
+    box-shadow: 0 22px 70px rgba(31, 45, 36, 0.1);
+}
+.type-chooser .host-avatar {
+    margin: 0 auto 14px;
+}
+.type-chooser h1 {
+    margin: 12px 0 8px;
+    font-family: 'Newsreader', serif;
+    font-size: 34px;
+    letter-spacing: 0;
+}
+.type-chooser > p {
+    color: var(--muted);
+}
+.type-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 28px;
+    text-align: left;
+}
+.type-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+.type-card:hover,
+.type-card:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(31, 45, 36, 0.1);
+    outline: none;
+}
+.type-card strong {
+    font-size: 16px;
+}
+.type-card span {
+    grid-row: span 2;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+.type-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
 .booking-message,
 .cancellation-shell {
     width: min(520px, 100%);

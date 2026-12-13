@@ -5,6 +5,9 @@ const mongoose = require('mongoose');
 const bookingSchema = new mongoose.Schema(
     {
         profileId: { type: mongoose.Schema.Types.ObjectId, required: true, ref: 'BookingProfile', index: true },
+        eventTypeId: { type: mongoose.Schema.Types.ObjectId, ref: 'EventType', index: true },
+        // Title at booking time, so the host still sees it after the meeting type is renamed or deleted.
+        eventTypeTitle: { type: String, default: '', maxlength: 120 },
         userId: { type: String, required: true, index: true },
         roomId: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', index: true },
         guestName: { type: String, required: true, trim: true, maxlength: 100 },

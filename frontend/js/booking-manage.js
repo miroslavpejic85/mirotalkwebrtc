@@ -4,6 +4,7 @@ const bookingDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fr
 let bookingProfile = null;
 let bookingProfileLoaded = false;
 let bookingCanPublish = true;
+let bookingEventTypes = [];
 
 async function resolveBookingPlanAccess() {
     const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
@@ -25,12 +26,39 @@ function applyBookingPlanAccess(canPublish) {
     document.querySelector('.availability-publish').classList.toggle('is-locked', !canPublish);
 }
 
-function setBookingSelectValue(select, value, suffix) {
-    const stringValue = String(value);
-    if (![...select.options].some((option) => option.value === stringValue)) {
-        select.add(new Option(`${stringValue}${suffix || ''}`, stringValue));
-    }
-    select.value = stringValue;
+const eventTypeOptions = {
+    roomType: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'].map((value) => [value, value]),
+    durationMinutes: [15, 20, 30, 45, 60, 90, 120].map((value) => [value, formatMinutes(value)]),
+    bufferBeforeMinutes: [0, 5, 10, 15, 30].map((value) => [value, value ? `${value} minutes` : 'None']),
+    bufferAfterMinutes: [0, 5, 10, 15, 30].map((value) => [value, value ? `${value} minutes` : 'None']),
+    minimumNoticeMinutes: [0, 60, 240, 720, 1440, 2880].map((value) => [value, value ? formatMinutes(value) : 'None']),
+    bookingWindowDays: [14, 30, 60, 90, 180].map((value) => [value, `${value} days`]),
+};
+const eventTypeLabels = {
+    roomType: 'Service',
+    durationMinutes: 'Duration',
+    bufferBeforeMinutes: 'Buffer before',
+    bufferAfterMinutes: 'Buffer after',
+    minimumNoticeMinutes: 'Minimum notice',
+    bookingWindowDays: 'Booking window',
+};
+const eventTypeDefaults = {
+    title: '',
+    slug: '',
+    description: '',
+    roomType: 'P2P',
+    durationMinutes: 30,
+    bufferBeforeMinutes: 0,
+    bufferAfterMinutes: 0,
+    minimumNoticeMinutes: 240,
+    bookingWindowDays: 60,
+};
+
+function formatMinutes(minutes) {
+    if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? '' : 's'}`;
+    if (minutes % 60 === 0) return `${minutes / 60} hour${minutes === 60 ? '' : 's'}`;
+    if (minutes > 60) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+    return `${minutes} minutes`;
 }
 
 function renderBookingTimezones(selected) {
@@ -132,18 +160,11 @@ function populateBookingProfile(profile) {
     bookingProfile = profile;
     document.getElementById('booking-enabled').checked = profile.enabled;
     document.getElementById('booking-display-name').value = profile.displayName || '';
-    document.getElementById('booking-title').value = profile.title || '';
-    document.getElementById('booking-description').value = profile.description || '';
     document.getElementById('booking-url-prefix').textContent = `${window.location.origin}/book/`;
     document.getElementById('booking-slug').value = profile.slug || '';
     renderBookingTimezones(profile.timezone);
-    document.getElementById('booking-room-type').value = profile.roomType;
-    setBookingSelectValue(document.getElementById('booking-duration'), profile.durationMinutes, ' minutes');
-    setBookingSelectValue(document.getElementById('booking-buffer-before'), profile.bufferBeforeMinutes, ' minutes');
-    setBookingSelectValue(document.getElementById('booking-buffer-after'), profile.bufferAfterMinutes, ' minutes');
-    setBookingSelectValue(document.getElementById('booking-minimum-notice'), profile.minimumNoticeMinutes, ' minutes');
-    setBookingSelectValue(document.getElementById('booking-window'), profile.bookingWindowDays, ' days');
     renderWeeklyHours(profile.weeklyHours);
+    renderEventTypes();
 }
 
 function collectWeeklyHours() {
@@ -195,7 +216,7 @@ function renderBookingList(bookings) {
             const joinButton = booking.roomUrl
                 ? `<button type="button" class="booking-action booking-join" data-room-url="${escapeHtml(booking.roomUrl)}"><i class="uil uil-video"></i> Join</button>`
                 : '';
-            return `<article class="booking-item"><div class="booking-date"><strong>${date}</strong><span>${time}</span></div><div class="booking-guest"><span class="booking-avatar">${safeInitials.innerHTML}</span><div><strong>${safeName.innerHTML}</strong><span>${safeEmail.innerHTML}</span></div></div><div class="booking-item-footer"><span class="booking-confirmed">${booking.rescheduleCount ? 'Rescheduled' : 'Confirmed'}</span><div class="booking-actions">${joinButton}<button type="button" class="booking-action booking-delete" data-booking-id="${bookingId}"><i class="uil uil-trash-alt"></i> Delete</button></div></div></article>`;
+            return `<article class="booking-item"><div class="booking-date"><strong>${date}</strong><span>${time}</span></div><div class="booking-guest"><span class="booking-avatar">${safeInitials.innerHTML}</span><div><strong>${safeName.innerHTML}</strong><span>${safeEmail.innerHTML}</span>${booking.eventTypeTitle ? `<span class="booking-type">${escapeHtml(booking.eventTypeTitle)}</span>` : ''}</div></div><div class="booking-item-footer"><span class="booking-confirmed">${booking.rescheduleCount ? 'Rescheduled' : 'Confirmed'}</span><div class="booking-actions">${joinButton}<button type="button" class="booking-action booking-delete" data-booking-id="${bookingId}"><i class="uil uil-trash-alt"></i> Delete</button></div></div></article>`;
         })
         .join('');
 }
@@ -278,7 +299,9 @@ window.loadBookingAvailability = async function () {
     if (bookingProfileLoaded) return loadManagedBookings();
     document.getElementById('availability-loading').hidden = false;
     try {
-        populateBookingProfile(await bookingGetProfile());
+        const profile = await bookingGetProfile();
+        bookingEventTypes = await eventTypeList();
+        populateBookingProfile(profile);
         applyBookingPlanAccess(await resolveBookingPlanAccess());
         bookingProfileLoaded = true;
         document.getElementById('availability-content').hidden = false;
@@ -301,16 +324,8 @@ document.getElementById('availability-form').addEventListener('submit', async ()
     const data = {
         enabled: document.getElementById('booking-enabled').checked,
         displayName: document.getElementById('booking-display-name').value,
-        title: document.getElementById('booking-title').value,
-        description: document.getElementById('booking-description').value,
         slug: document.getElementById('booking-slug').value,
         timezone: document.getElementById('booking-timezone').value,
-        roomType: document.getElementById('booking-room-type').value,
-        durationMinutes: Number(document.getElementById('booking-duration').value),
-        bufferBeforeMinutes: Number(document.getElementById('booking-buffer-before').value),
-        bufferAfterMinutes: Number(document.getElementById('booking-buffer-after').value),
-        minimumNoticeMinutes: Number(document.getElementById('booking-minimum-notice').value),
-        bookingWindowDays: Number(document.getElementById('booking-window').value),
         weeklyHours,
     };
     saveButton.disabled = true;
@@ -452,5 +467,159 @@ document.getElementById('booking-calendars').addEventListener('change', async (e
         popupMessage('error', error.response?.data?.message || 'Unable to update calendar sync');
     } finally {
         checkbox.disabled = false;
+    }
+});
+
+function eventTypeUrl(type) {
+    const slug = bookingProfile?.slug || document.getElementById('booking-slug').value.trim();
+    return `${window.location.origin}/book/${encodeURIComponent(slug)}/${encodeURIComponent(type.slug)}`;
+}
+
+function renderEventTypes() {
+    const list = document.getElementById('event-type-list');
+    list.innerHTML = bookingEventTypes
+        .map((type) => {
+            const facts = [formatMinutes(type.durationMinutes), type.roomType];
+            if (type.bufferAfterMinutes) facts.push(`${type.bufferAfterMinutes} min buffer`);
+            return `<article class="event-type-card ${type.enabled ? '' : 'is-off'}" data-id="${escapeHtml(String(type._id))}">
+                <div class="event-type-main">
+                    <strong>${escapeHtml(type.title)}</strong>
+                    <span>${escapeHtml(facts.join(' · '))}</span>
+                    <code>/${escapeHtml(bookingProfile?.slug || '')}/${escapeHtml(type.slug)}</code>
+                </div>
+                <div class="event-type-actions">
+                    <label class="availability-publish event-type-toggle" data-tippy-content="Accept bookings for this type">
+                        <input type="checkbox" data-action="toggle" ${type.enabled ? 'checked' : ''} aria-label="Turn ${escapeHtml(type.title)} on or off" />
+                        <span class="availability-switch" aria-hidden="true"></span>
+                    </label>
+                    <button type="button" class="booking-action" data-action="copy" aria-label="Copy link"><i class="uil uil-copy"></i></button>
+                    <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> Edit</button>
+                    <button type="button" class="booking-action booking-delete" data-action="delete" aria-label="Delete ${escapeHtml(type.title)}"><i class="uil uil-trash-alt"></i></button>
+                </div>
+            </article>`;
+        })
+        .join('');
+}
+
+function eventTypeSelect(field, value) {
+    const options = [...eventTypeOptions[field]];
+    if (!options.some(([optionValue]) => String(optionValue) === String(value))) {
+        options.push([value, field === 'bookingWindowDays' ? `${value} days` : formatMinutes(Number(value))]);
+    }
+    return `<label>${eventTypeLabels[field]}<select id="et-${field}">${options
+        .map(
+            ([optionValue, label]) =>
+                `<option value="${optionValue}" ${String(optionValue) === String(value) ? 'selected' : ''}>${escapeHtml(label)}</option>`
+        )
+        .join('')}</select></label>`;
+}
+
+async function openEventTypeDialog(type) {
+    const values = { ...eventTypeDefaults, ...(type || {}) };
+    const result = await Swal.fire({
+        position: 'top',
+        title: type ? 'Edit meeting type' : 'New meeting type',
+        width: 620,
+        html: `<form class="event-type-form availability-grid two-columns" onsubmit="return false;">
+            <label class="full-width">Title<input id="et-title" type="text" maxlength="120" placeholder="e.g. 15-min intro call" value="${escapeHtml(values.title)}" /></label>
+            <label class="full-width">Link<span class="availability-url-field"><span>/book/${escapeHtml(bookingProfile?.slug || '')}/</span><input id="et-slug" type="text" maxlength="50" placeholder="created from the title" value="${escapeHtml(values.slug)}" /></span></label>
+            <label class="full-width">Description<textarea id="et-description" rows="2" maxlength="1000">${escapeHtml(values.description)}</textarea></label>
+            ${Object.keys(eventTypeLabels)
+                .map((field) => eventTypeSelect(field, values[field]))
+                .join('')}
+        </form>`,
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: `<i class="uil uil-check"></i> ${type ? 'Save' : 'Create'}`,
+        cancelButtonText: 'Cancel',
+        showLoaderOnConfirm: true,
+        didOpen: () => document.getElementById('et-title').focus(),
+        preConfirm: async () => {
+            const data = {
+                title: document.getElementById('et-title').value.trim(),
+                description: document.getElementById('et-description').value.trim(),
+                roomType: document.getElementById('et-roomType').value,
+            };
+            const slug = document.getElementById('et-slug').value.trim().toLowerCase();
+            if (slug || type) data.slug = slug;
+            for (const field of Object.keys(eventTypeLabels).filter((name) => name !== 'roomType')) {
+                data[field] = Number(document.getElementById(`et-${field}`).value);
+            }
+            if (!data.title) {
+                Swal.showValidationMessage('Enter a title');
+                return false;
+            }
+            try {
+                return type ? await eventTypeUpdate(type._id, data) : await eventTypeCreate(data);
+            } catch (error) {
+                Swal.showValidationMessage(error.response?.data?.message || 'Unable to save the meeting type');
+                return false;
+            }
+        },
+    });
+    if (!result.isConfirmed) return;
+    bookingEventTypes = await eventTypeList();
+    renderEventTypes();
+    popupMessage('toast', type ? 'Meeting type saved' : 'Meeting type created');
+}
+
+document.getElementById('event-type-add').addEventListener('click', () => {
+    if (!bookingCanPublish) return requirePaidPlan('Meeting types require a paid plan.');
+    openEventTypeDialog();
+});
+
+document.getElementById('event-type-list').addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const type = bookingEventTypes.find((item) => item._id === button.closest('.event-type-card').dataset.id);
+    if (!type) return;
+    const action = button.dataset.action;
+    if (action === 'copy') {
+        await navigator.clipboard.writeText(eventTypeUrl(type));
+        return popupMessage('toast', 'Meeting link copied');
+    }
+    if (!bookingCanPublish) return requirePaidPlan('Meeting types require a paid plan.');
+    if (action === 'edit') return openEventTypeDialog(type);
+    const confirmed = await Swal.fire({
+        position: 'top',
+        icon: 'warning',
+        title: `Delete "${type.title}"?`,
+        text: 'Its link stops working. Existing bookings are kept and can still be canceled.',
+        showCancelButton: true,
+        focusCancel: true,
+        reverseButtons: true,
+        customClass: { confirmButton: 'swal-action-danger' },
+        confirmButtonText: '<i class="uil uil-trash-alt"></i> Delete',
+        cancelButtonText: 'Keep',
+    });
+    if (!confirmed.isConfirmed) return;
+    try {
+        await eventTypeDelete(type._id);
+        bookingEventTypes = await eventTypeList();
+        renderEventTypes();
+        popupMessage('toast', 'Meeting type deleted');
+    } catch (error) {
+        popupMessage('warning', error.response?.data?.message || 'Unable to delete the meeting type');
+    }
+});
+
+document.getElementById('event-type-list').addEventListener('change', async (event) => {
+    const checkbox = event.target.closest('input[data-action="toggle"]');
+    if (!checkbox) return;
+    const type = bookingEventTypes.find((item) => item._id === checkbox.closest('.event-type-card').dataset.id);
+    if (!bookingCanPublish) {
+        checkbox.checked = !checkbox.checked;
+        return requirePaidPlan('Meeting types require a paid plan.');
+    }
+    checkbox.disabled = true;
+    try {
+        const updated = await eventTypeUpdate(type._id, { enabled: checkbox.checked });
+        Object.assign(type, updated);
+        renderEventTypes();
+        popupMessage('toast', updated.enabled ? 'Meeting type turned on' : 'Meeting type turned off');
+    } catch (error) {
+        checkbox.checked = !checkbox.checked;
+        checkbox.disabled = false;
+        popupMessage('warning', error.response?.data?.message || 'Unable to update the meeting type');
     }
 });

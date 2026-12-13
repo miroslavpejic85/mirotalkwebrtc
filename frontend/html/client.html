@@ -646,7 +646,7 @@
                                     <i class="uil uil-link"></i>
                                     <div>
                                         <h2>Booking page</h2>
-                                        <p>Your public identity and event details.</p>
+                                        <p>Your public identity, shared by all your meeting types.</p>
                                     </div>
                                 </div>
                                 <div class="availability-grid two-columns">
@@ -657,91 +657,29 @@
                                             maxlength="100"
                                             required
                                     /></label>
-                                    <label
-                                        >Event title<input id="booking-title" type="text" maxlength="120" required
-                                    /></label>
+                                    <label>Timezone<select id="booking-timezone"></select></label>
                                     <label class="full-width"
                                         >Public link<span class="availability-url-field"
                                             ><span id="booking-url-prefix"></span
                                             ><input id="booking-slug" type="text" maxlength="50" required /></span
                                     ></label>
-                                    <label class="full-width"
-                                        >Description<textarea
-                                            id="booking-description"
-                                            rows="3"
-                                            maxlength="1000"
-                                        ></textarea>
-                                    </label>
                                 </div>
                             </section>
 
                             <section class="availability-section">
-                                <div class="availability-section-heading">
-                                    <i class="uil uil-setting"></i>
+                                <div class="availability-section-heading event-types-heading">
+                                    <i class="uil uil-layer-group"></i>
                                     <div>
-                                        <h2>Meeting rules</h2>
-                                        <p>Set timing, notice, and the meeting service.</p>
+                                        <h2>Meeting types</h2>
+                                        <p>
+                                            Each type has its own link, length and rules. All share your weekly hours.
+                                        </p>
                                     </div>
+                                    <button id="event-type-add" type="button" class="availability-secondary">
+                                        <i class="uil uil-plus"></i> New meeting type
+                                    </button>
                                 </div>
-                                <div class="availability-grid three-columns">
-                                    <label>Timezone<select id="booking-timezone"></select></label>
-                                    <label
-                                        >Service<select id="booking-room-type">
-                                            <option>P2P</option>
-                                            <option>SFU</option>
-                                            <option>C2C</option>
-                                            <option>BRO</option>
-                                            <option>CME</option>
-                                            <option>LK</option>
-                                        </select></label
-                                    >
-                                    <label
-                                        >Duration<select id="booking-duration">
-                                            <option value="15">15 minutes</option>
-                                            <option value="30">30 minutes</option>
-                                            <option value="45">45 minutes</option>
-                                            <option value="60">1 hour</option>
-                                            <option value="90">1 hour 30 minutes</option>
-                                        </select></label
-                                    >
-                                    <label
-                                        >Buffer before<select id="booking-buffer-before">
-                                            <option value="0">None</option>
-                                            <option value="5">5 minutes</option>
-                                            <option value="10">10 minutes</option>
-                                            <option value="15">15 minutes</option>
-                                            <option value="30">30 minutes</option>
-                                        </select></label
-                                    >
-                                    <label
-                                        >Buffer after<select id="booking-buffer-after">
-                                            <option value="0">None</option>
-                                            <option value="5">5 minutes</option>
-                                            <option value="10">10 minutes</option>
-                                            <option value="15">15 minutes</option>
-                                            <option value="30">30 minutes</option>
-                                        </select></label
-                                    >
-                                    <label
-                                        >Minimum notice<select id="booking-minimum-notice">
-                                            <option value="0">None</option>
-                                            <option value="60">1 hour</option>
-                                            <option value="240">4 hours</option>
-                                            <option value="720">12 hours</option>
-                                            <option value="1440">1 day</option>
-                                            <option value="2880">2 days</option>
-                                        </select></label
-                                    >
-                                    <label
-                                        >Booking window<select id="booking-window">
-                                            <option value="14">14 days</option>
-                                            <option value="30">30 days</option>
-                                            <option value="60">60 days</option>
-                                            <option value="90">90 days</option>
-                                            <option value="180">180 days</option>
-                                        </select></label
-                                    >
-                                </div>
+                                <div id="event-type-list" class="event-type-list"></div>
                             </section>
 
                             <section class="availability-section">

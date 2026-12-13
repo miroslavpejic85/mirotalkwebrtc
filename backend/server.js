@@ -222,6 +222,10 @@ mongoose
             htmlInjector.injectHtml(bookingPage, res);
         });
 
+        app.get('/book/:slug/:type', (req, res) => {
+            htmlInjector.injectHtml(bookingPage, res);
+        });
+
         app.get('/event/:slug', (req, res) => {
             htmlInjector.injectHtml(eventPage, res);
         });

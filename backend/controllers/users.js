@@ -4,6 +4,7 @@ const User = require('../models/users');
 const Room = require('../models/room');
 const Booking = require('../models/booking');
 const BookingProfile = require('../models/bookingProfile');
+const EventType = require('../models/eventType');
 const Event = require('../models/event');
 const EmailInvitation = require('../models/emailInvitation');
 const nodemailer = require('../lib/nodemailer');
@@ -609,10 +610,11 @@ async function userDelete(req, res) {
         }
 
         const userId = String(dataUser._id);
-        const [rooms, bookings, bookingProfiles, events, emailInvitations] = await Promise.all([
+        const [rooms, bookings, bookingProfiles, , events, emailInvitations] = await Promise.all([
             Room.deleteMany({ userId }),
             Booking.deleteMany({ userId }),
             BookingProfile.deleteMany({ userId }),
+            EventType.deleteMany({ userId }),
             Event.deleteMany({ userId }),
             EmailInvitation.deleteMany({ userId }),
         ]);
@@ -669,6 +671,7 @@ async function userDeleteRegularUsers(req, res) {
             Room.deleteMany({ userId: { $in: userIds } }),
             Booking.deleteMany({ userId: { $in: userIds } }),
             BookingProfile.deleteMany({ userId: { $in: userIds } }),
+            EventType.deleteMany({ userId: { $in: userIds } }),
             Event.deleteMany({ userId: { $in: userIds } }),
             EmailInvitation.deleteMany({ userId: { $in: userIds } }),
             calendarSync.removeUserConnections(userIds),

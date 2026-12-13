@@ -19,7 +19,7 @@ paths:
     /booking/public/{slug}:
         get:
             tags: [booking]
-            summary: Get a public booking profile
+            summary: Get a public booking page with its enabled meeting types
             parameters:
                 - name: slug
                   in: path
@@ -87,6 +87,74 @@ paths:
             responses:
                 '200': { description: Updated booking profile }
                 '409': { description: Public slug is already used }
+
+    /booking/event-types:
+        get:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: List the host's meeting types (a default one is created from the booking page if none exist)
+            responses:
+                '200': { description: Meeting types ordered by position }
+        post:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: Create a meeting type (up to 20)
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/EventTypeInput' }
+            responses:
+                '201': { description: Meeting type created; slug is generated from the title when omitted }
+                '409': { description: The host already has a meeting type with that slug }
+
+    /booking/event-types/{id}:
+        parameters:
+            - name: id
+              in: path
+              required: true
+              schema: { type: string }
+        patch:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: Update a meeting type (at least one must stay enabled)
+            requestBody:
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/EventTypeInput' }
+            responses:
+                '200': { description: Updated meeting type }
+        delete:
+            security: [{ authorization: [] }]
+            tags: [booking]
+            summary: Delete a meeting type (existing bookings are kept)
+            responses:
+                '200': { description: Meeting type deleted }
+                '400': { description: The last meeting type cannot be deleted }
+
+    /booking/public/{slug}/{type}/slots:
+        get:
+            tags: [booking]
+            summary: Available UTC slot starts for one meeting type
+            parameters:
+                - { name: slug, in: path, required: true, schema: { type: string } }
+                - { name: type, in: path, required: true, schema: { type: string } }
+                - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+                - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+            responses:
+                '200': { description: Meeting type details and available slots }
+                '404': { description: Booking page or meeting type not found }
+
+    /booking/public/{slug}/{type}:
+        post:
+            tags: [booking]
+            summary: Book a specific meeting type (same body as /booking/public/{slug})
+            parameters:
+                - { name: slug, in: path, required: true, schema: { type: string } }
+                - { name: type, in: path, required: true, schema: { type: string } }
+            responses:
+                '201': { description: Booking confirmed }
+                '409': { description: Time is no longer available }
 
     /booking/calendars:
         get:
@@ -1039,6 +1107,20 @@ paths:
 
 components:
     schemas:
+        EventTypeInput:
+            type: object
+            properties:
+                title: { type: string, maxLength: 120 }
+                slug: { type: string, pattern: '^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$' }
+                description: { type: string, maxLength: 1000 }
+                enabled: { type: boolean }
+                position: { type: integer }
+                roomType: { type: string, enum: [P2P, SFU, C2C, BRO, CME, LK] }
+                durationMinutes: { type: integer, minimum: 5, maximum: 480 }
+                bufferBeforeMinutes: { type: integer, minimum: 0, maximum: 240 }
+                bufferAfterMinutes: { type: integer, minimum: 0, maximum: 240 }
+                minimumNoticeMinutes: { type: integer, minimum: 0, maximum: 43200 }
+                bookingWindowDays: { type: integer, minimum: 1, maximum: 365 }
         UserReq:
             type: object
             properties:

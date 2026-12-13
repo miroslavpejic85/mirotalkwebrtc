@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const Booking = require('../models/booking');
 const BookingProfile = require('../models/bookingProfile');
+const EventType = require('../models/eventType');
 const EmailInvitation = require('../models/emailInvitation');
 const Room = require('../models/room');
 const User = require('../models/users');
@@ -17,6 +18,22 @@ const config = require('../config');
 const logs = require('../common/logs');
 
 const log = new logs('Controllers-bookings');
+const MAX_EVENT_TYPES = 20;
+// Per-meeting-type settings; the host profile keeps the shared ones (link, timezone, weekly hours).
+const RULE_FIELDS = [
+    'title',
+    'description',
+    'roomType',
+    'durationMinutes',
+    'bufferBeforeMinutes',
+    'bufferAfterMinutes',
+    'minimumNoticeMinutes',
+    'bookingWindowDays',
+];
+const ROOM_TYPES = ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'];
+const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$/;
+// Path segments used by the booking routes and pages (/book/cancel/:token, /booking/public/:slug/slots).
+const RESERVED_SLUGS = new Set(['cancel', 'slots', 'reschedule']);
 // Limits how often one booking can be moved, so a guest cannot flood the host with update emails.
 const MAX_RESCHEDULES = 5;
 const DEFAULT_WEEKLY_HOURS = [1, 2, 3, 4, 5].map((dayOfWeek) => ({
@@ -60,9 +77,11 @@ async function organizerCanUsePublicBooking(userId) {
     return organizer?.role === 'admin' || isSubscriptionActive(organizer);
 }
 
+// `profile` is an effective profile (host settings merged with one meeting type).
 function publicProfile(profile) {
     return {
         slug: profile.slug,
+        eventType: profile.eventTypeSlug,
         displayName: profile.displayName,
         title: profile.title,
         description: profile.description,
@@ -70,6 +89,75 @@ function publicProfile(profile) {
         durationMinutes: profile.durationMinutes,
         bookingWindowDays: profile.bookingWindowDays,
     };
+}
+
+function publicEventType(type) {
+    return {
+        slug: type.slug,
+        title: type.title,
+        description: type.description,
+        durationMinutes: type.durationMinutes,
+        roomType: type.roomType,
+    };
+}
+
+function slugify(value, fallback) {
+    const slug = String(value || '')
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 50)
+        .replace(/-+$/, '');
+    return slug.length >= 3 && !RESERVED_SLUGS.has(slug) ? slug : fallback;
+}
+
+function sortTypes(types) {
+    return types.sort(
+        (left, right) =>
+            (left.position || 0) - (right.position || 0) || new Date(left.createdAt) - new Date(right.createdAt)
+    );
+}
+
+// Hosts created before meeting types existed get one default type copied from their old profile settings,
+// so their existing /book/<slug> link keeps working unchanged.
+async function ensureEventTypes(profile) {
+    const existing = await EventType.find({ profileId: profile._id }).lean();
+    if (existing.length) return sortTypes(existing);
+    const defaults = { title: profile.title || 'Meet with me' };
+    for (const field of RULE_FIELDS) {
+        if (profile[field] !== undefined && profile[field] !== null) defaults[field] = profile[field];
+    }
+    try {
+        await EventType.create({
+            ...defaults,
+            profileId: profile._id,
+            userId: profile.userId,
+            slug: slugify(defaults.title, 'meeting'),
+            enabled: true,
+            position: 0,
+        });
+    } catch (error) {
+        if (error?.code !== 11000) throw error;
+    }
+    return sortTypes(await EventType.find({ profileId: profile._id }).lean());
+}
+
+function effectiveProfile(profile, type) {
+    const merged = { ...profile, eventTypeId: type._id, eventTypeSlug: type.slug };
+    for (const field of RULE_FIELDS) merged[field] = type[field];
+    return merged;
+}
+
+// Resolves /booking/public/:slug[/:type]. Without a type, the first enabled type is used (old links).
+async function resolvePublicBooking(slug, typeSlug) {
+    const profile = await BookingProfile.findOne({ slug, enabled: true }).lean();
+    if (!profile || !(await organizerCanUsePublicBooking(profile.userId))) return null;
+    const types = (await ensureEventTypes(profile)).filter((type) => type.enabled);
+    const type = typeSlug ? types.find((item) => item.slug === String(typeSlug).toLowerCase()) : types[0];
+    if (!type) return null;
+    return { profile, types, effective: effectiveProfile(profile, type) };
 }
 
 function roomsAsBusy(rooms) {
@@ -210,6 +298,7 @@ async function getProfile(req, res) {
                 weeklyHours: DEFAULT_WEEKLY_HOURS,
             });
         }
+        await ensureEventTypes(profile.toObject());
         return res.status(200).json(profile);
     } catch (error) {
         log.error('Get booking profile error', error);
@@ -228,7 +317,7 @@ async function updateProfile(req, res) {
         const update = {};
         if (body.slug !== undefined) {
             const slug = String(body.slug).trim().toLowerCase();
-            if (!/^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$/.test(slug)) {
+            if (!SLUG_PATTERN.test(slug) || RESERVED_SLUGS.has(slug)) {
                 return res.status(400).json({ message: 'Public link must be 3-50 letters, numbers, or hyphens' });
             }
             update.slug = slug;
@@ -291,10 +380,13 @@ async function listBookings(req, res) {
         .sort({ startAt: 1 })
         .limit(250)
         .populate({ path: 'roomId', select: 'room type' })
+        .populate({ path: 'eventTypeId', select: 'title' })
         .lean();
     return res.status(200).json(
         bookings.map((booking) => ({
             ...booking,
+            eventTypeId: booking.eventTypeId ? String(booking.eventTypeId._id) : null,
+            eventTypeTitle: booking.eventTypeId?.title || booking.eventTypeTitle || '',
             roomId: booking.roomId ? String(booking.roomId._id) : null,
             roomUrl: booking.roomId ? roomUrl(booking.roomId) : '',
         }))
@@ -302,21 +394,23 @@ async function listBookings(req, res) {
 }
 
 async function getPublicProfile(req, res) {
-    const profile = await BookingProfile.findOne({ slug: req.params.slug, enabled: true }).lean();
-    if (!profile) return res.status(404).json({ message: 'Booking page not found' });
-    if (!(await organizerCanUsePublicBooking(profile.userId))) {
-        return res.status(404).json({ message: 'Booking page not found' });
+    try {
+        const resolved = await resolvePublicBooking(req.params.slug);
+        if (!resolved) return res.status(404).json({ message: 'Booking page not found' });
+        return res.status(200).json({
+            ...publicProfile(resolved.effective),
+            eventTypes: resolved.types.map(publicEventType),
+        });
+    } catch (error) {
+        return res.status(400).json({ message: error.message });
     }
-    return res.status(200).json(publicProfile(profile));
 }
 
 async function getPublicSlots(req, res) {
     try {
-        const profile = await BookingProfile.findOne({ slug: req.params.slug, enabled: true }).lean();
-        if (!profile) return res.status(404).json({ message: 'Booking page not found' });
-        if (!(await organizerCanUsePublicBooking(profile.userId))) {
-            return res.status(404).json({ message: 'Booking page not found' });
-        }
+        const resolved = await resolvePublicBooking(req.params.slug, req.params.type);
+        if (!resolved) return res.status(404).json({ message: 'Booking page not found' });
+        const profile = resolved.effective;
         const from = new Date(req.query.from);
         const to = new Date(req.query.to);
         if (
@@ -338,11 +432,9 @@ async function createBooking(req, res) {
     let booking;
     let room;
     try {
-        const profile = await BookingProfile.findOne({ slug: req.params.slug, enabled: true }).lean();
-        if (!profile) return res.status(404).json({ message: 'Booking page not found' });
-        if (!(await organizerCanUsePublicBooking(profile.userId))) {
-            return res.status(404).json({ message: 'Booking page not found' });
-        }
+        const resolved = await resolvePublicBooking(req.params.slug, req.params.type);
+        if (!resolved) return res.status(404).json({ message: 'Booking page not found' });
+        const profile = resolved.effective;
         const organizer = await User.findById(profile.userId).select('email').lean();
         const guestEmail = emailUtils.normalizeEmail(req.body && req.body.email);
         const classified = emailUtils.validateEmailList([guestEmail], { max: 1 });
@@ -368,6 +460,8 @@ async function createBooking(req, res) {
         const cancelToken = crypto.randomBytes(32).toString('hex');
         booking = await Booking.create({
             profileId: profile._id,
+            eventTypeId: profile.eventTypeId,
+            eventTypeTitle: profile.title,
             userId: profile.userId,
             guestName,
             guestEmail,
@@ -469,7 +563,15 @@ function bookingDurationMinutes(booking) {
 async function loadManagedBooking(token) {
     const booking = await Booking.findOne({ cancelTokenHash: tokenHash(token) }).lean();
     if (!booking) return null;
-    const profile = await BookingProfile.findById(booking.profileId).lean();
+    const hostProfile = await BookingProfile.findById(booking.profileId).lean();
+    // Bookings made before meeting types existed belong to the host's first (default) type.
+    let type = null;
+    if (hostProfile) {
+        type = booking.eventTypeId
+            ? await EventType.findOne({ _id: booking.eventTypeId, profileId: hostProfile._id }).lean()
+            : (await ensureEventTypes(hostProfile))[0];
+    }
+    const profile = hostProfile && type ? effectiveProfile(hostProfile, type) : hostProfile;
     let rescheduleBlockedReason = null;
     if (booking.status !== 'confirmed') rescheduleBlockedReason = 'This booking has been canceled.';
     else if (new Date(booking.startAt).getTime() <= Date.now()) {
@@ -478,6 +580,8 @@ async function loadManagedBooking(token) {
         rescheduleBlockedReason = 'This booking cannot be rescheduled again. Cancel it and book a new time.';
     } else if (!profile?.enabled || !(await organizerCanUsePublicBooking(profile.userId))) {
         rescheduleBlockedReason = 'The host is not accepting bookings right now.';
+    } else if (!type?.enabled) {
+        rescheduleBlockedReason = 'This meeting type is no longer offered. Cancel it and book a new time.';
     }
     // The original meeting length is kept even if the host changed the default duration since.
     const slotProfile = profile ? { ...profile, durationMinutes: bookingDurationMinutes(booking) } : null;
@@ -677,9 +781,167 @@ async function deleteManagedBooking(req, res) {
     }
 }
 
+const RULE_RANGES = {
+    durationMinutes: [5, 480],
+    bufferBeforeMinutes: [0, 240],
+    bufferAfterMinutes: [0, 240],
+    minimumNoticeMinutes: [0, 43200],
+    bookingWindowDays: [1, 365],
+};
+
+// Validates meeting type settings; returns { update } or { error }.
+function normalizeEventType(body, { creating = false } = {}) {
+    const update = {};
+    if (body.title !== undefined || creating) {
+        const title = String(body.title ?? '').trim();
+        if (!title || title.length > 120) return { error: 'Title is required (up to 120 characters)' };
+        update.title = title;
+    }
+    if (body.slug !== undefined) {
+        const slug = String(body.slug).trim().toLowerCase();
+        if (!SLUG_PATTERN.test(slug) || RESERVED_SLUGS.has(slug)) {
+            return { error: 'Link must be 3-50 letters, numbers, or hyphens' };
+        }
+        update.slug = slug;
+    }
+    if (body.description !== undefined) {
+        const description = String(body.description).trim();
+        if (description.length > 1000) return { error: 'Description must be 1000 characters or fewer' };
+        update.description = description;
+    }
+    if (body.roomType !== undefined) {
+        if (!ROOM_TYPES.includes(body.roomType)) return { error: 'Select a valid service' };
+        update.roomType = body.roomType;
+    }
+    for (const [field, range] of Object.entries(RULE_RANGES)) {
+        if (body[field] === undefined) continue;
+        const value = Number(body[field]);
+        if (
+            !Number.isInteger(value) ||
+            value < range[0] ||
+            value > range[1] ||
+            (field !== 'bookingWindowDays' && value % 5 !== 0)
+        ) {
+            return { error: `Invalid ${field}` };
+        }
+        update[field] = value;
+    }
+    if (body.enabled !== undefined) {
+        if (typeof body.enabled !== 'boolean') return { error: 'Invalid enabled' };
+        update.enabled = body.enabled;
+    }
+    if (body.position !== undefined) {
+        const position = Number(body.position);
+        if (!Number.isInteger(position) || position < 0 || position > 1000) return { error: 'Invalid position' };
+        update.position = position;
+    }
+    return { update };
+}
+
+async function hostProfile(req) {
+    const user = await authUser(req);
+    if (!user) return null;
+    return BookingProfile.findOne({ userId: String(user._id) }).lean();
+}
+
+function eventTypeConflict(res, error) {
+    if (error?.code === 11000)
+        return res.status(409).json({ message: 'You already have a meeting type with that link' });
+    log.error('Meeting type error', error);
+    return res.status(400).json({ message: error.message });
+}
+
+async function listEventTypes(req, res) {
+    try {
+        const profile = await hostProfile(req);
+        if (!profile) return res.status(404).json({ message: 'Open availability once before adding meeting types' });
+        return res.status(200).json(await ensureEventTypes(profile));
+    } catch (error) {
+        return eventTypeConflict(res, error);
+    }
+}
+
+async function createEventType(req, res) {
+    try {
+        const profile = await hostProfile(req);
+        if (!profile) return res.status(404).json({ message: 'Open availability once before adding meeting types' });
+        const types = await ensureEventTypes(profile);
+        if (types.length >= MAX_EVENT_TYPES) {
+            return res.status(400).json({ message: `You can create up to ${MAX_EVENT_TYPES} meeting types` });
+        }
+        const { update, error } = normalizeEventType(req.body || {}, { creating: true });
+        if (error) return res.status(400).json({ message: error });
+        if (!update.slug) {
+            const taken = new Set(types.map((type) => type.slug));
+            const base = slugify(update.title, 'meeting');
+            let slug = base;
+            for (let index = 2; taken.has(slug); index++) slug = `${base.slice(0, 45)}-${index}`;
+            update.slug = slug;
+        }
+        const type = await EventType.create({
+            position: Math.max(0, ...types.map((item) => item.position || 0)) + 1,
+            ...update,
+            profileId: profile._id,
+            userId: profile.userId,
+        });
+        return res.status(201).json(type);
+    } catch (error) {
+        return eventTypeConflict(res, error);
+    }
+}
+
+async function updateEventType(req, res) {
+    try {
+        const profile = await hostProfile(req);
+        if (!profile) return res.status(403).json({ message: 'Access denied' });
+        const { update, error } = normalizeEventType(req.body || {});
+        if (error) return res.status(400).json({ message: error });
+        if (update.enabled === false) {
+            const othersEnabled = await EventType.countDocuments({
+                profileId: profile._id,
+                enabled: true,
+                _id: { $ne: req.params.id },
+            });
+            if (!othersEnabled) return res.status(400).json({ message: 'Keep at least one meeting type turned on' });
+        }
+        const type = await EventType.findOneAndUpdate(
+            { _id: req.params.id, profileId: profile._id },
+            { $set: update },
+            { returnDocument: 'after', runValidators: true }
+        );
+        if (!type) return res.status(404).json({ message: 'Meeting type not found' });
+        return res.status(200).json(type);
+    } catch (error) {
+        return eventTypeConflict(res, error);
+    }
+}
+
+// Existing bookings of a deleted type stay valid; they can still be canceled but no longer rescheduled.
+async function deleteEventType(req, res) {
+    try {
+        const profile = await hostProfile(req);
+        if (!profile) return res.status(403).json({ message: 'Access denied' });
+        const types = await ensureEventTypes(profile);
+        const type = types.find((item) => String(item._id) === String(req.params.id));
+        if (!type) return res.status(404).json({ message: 'Meeting type not found' });
+        if (types.length === 1) return res.status(400).json({ message: 'Keep at least one meeting type' });
+        if (type.enabled && !types.some((item) => item.enabled && item !== type)) {
+            return res.status(400).json({ message: 'Keep at least one meeting type turned on' });
+        }
+        await EventType.deleteOne({ _id: type._id, profileId: profile._id });
+        return res.status(200).json({ message: 'Meeting type deleted' });
+    } catch (error) {
+        return eventTypeConflict(res, error);
+    }
+}
+
 module.exports = {
     getProfile,
     updateProfile,
+    listEventTypes,
+    createEventType,
+    updateEventType,
+    deleteEventType,
     listBookings,
     getPublicProfile,
     getPublicSlots,

@@ -9,6 +9,7 @@ const USER_PATH = path.resolve(__dirname, '../backend/models/users.js');
 const ROOM_PATH = path.resolve(__dirname, '../backend/models/room.js');
 const BOOKING_PATH = path.resolve(__dirname, '../backend/models/booking.js');
 const BOOKING_PROFILE_PATH = path.resolve(__dirname, '../backend/models/bookingProfile.js');
+const EVENT_TYPE_PATH = path.resolve(__dirname, '../backend/models/eventType.js');
 const EVENT_PATH = path.resolve(__dirname, '../backend/models/event.js');
 const EMAIL_INVITATION_PATH = path.resolve(__dirname, '../backend/models/emailInvitation.js');
 const NODEMAILER_PATH = path.resolve(__dirname, '../backend/lib/nodemailer.js');
@@ -55,6 +56,7 @@ function loadController(overrides = {}) {
     const Room = overrides.Room || { deleteMany: async () => ({ deletedCount: 0 }) };
     const Booking = overrides.Booking || { deleteMany: async () => ({ deletedCount: 0 }) };
     const BookingProfile = overrides.BookingProfile || { deleteMany: async () => ({ deletedCount: 0 }) };
+    const EventType = overrides.EventType || { deleteMany: async () => ({ deletedCount: 0 }) };
     const Event = overrides.Event || { deleteMany: async () => ({ deletedCount: 0 }) };
     const EmailInvitation = overrides.EmailInvitation || { deleteMany: async () => ({ deletedCount: 0 }) };
 
@@ -63,6 +65,7 @@ function loadController(overrides = {}) {
         [ROOM_PATH, Room],
         [BOOKING_PATH, Booking],
         [BOOKING_PROFILE_PATH, BookingProfile],
+        [EVENT_TYPE_PATH, EventType],
         [EVENT_PATH, Event],
         [EMAIL_INVITATION_PATH, EmailInvitation],
         [NODEMAILER_PATH, overrides.nodemailer || { getUpgradeMessage: () => '' }],
@@ -835,6 +838,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
         Room: model('rooms', 2),
         Booking: model('bookings', 3),
         BookingProfile: model('bookingProfiles', 1),
+        EventType: model('eventTypes', 2),
         Event: model('events', 4),
         EmailInvitation: model('emailInvitations', 5),
         stripeLib: {
@@ -864,6 +868,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
         { name: 'rooms', query: { userId: 'user_123' } },
         { name: 'bookings', query: { userId: 'user_123' } },
         { name: 'bookingProfiles', query: { userId: 'user_123' } },
+        { name: 'eventTypes', query: { userId: 'user_123' } },
         { name: 'events', query: { userId: 'user_123' } },
         { name: 'emailInvitations', query: { userId: 'user_123' } },
     ]);
