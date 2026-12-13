@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.41
+ * @version 1.9.42
  */
 
 const userAgent = navigator.userAgent;
@@ -352,33 +352,34 @@ const usersDataTable = $('#usersTable').DataTable({
     info: false,
     responsive: true,
     scrollX: true,
-    order: [[7, 'desc']],
+    order: [[8, 'desc']],
     columnDefs: [
         { width: '11%', targets: 0 },
-        { width: '15%', targets: 1 },
+        { width: '14%', targets: 1 },
         { width: '9%', targets: 2 },
         { width: '9%', targets: 3 },
-        { width: '17%', targets: 4 },
+        { width: '14%', targets: 4 },
         { width: '8%', targets: 5 },
-        { width: '9%', targets: 6 },
-        { width: '11%', targets: 7 },
-        { width: '11%', targets: 8 },
+        { width: '6%', targets: 6 },
+        { width: '9%', targets: 7 },
+        { width: '10%', targets: 8 },
+        { width: '10%', targets: 9 },
         {
             targets: [2, 3],
             render: dropdownSearchRender,
         },
         {
-            targets: [0, 1, 2, 3, 4, 6, 7],
+            targets: [0, 1, 2, 3, 4, 6, 7, 8],
             type: 'string',
             searchable: true,
         },
         {
-            targets: [5, 8],
+            targets: [5, 9],
             orderable: false,
             searchable: false,
         },
         {
-            targets: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            targets: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
             className: 'dt-body-justify',
         },
     ],
@@ -1755,6 +1756,9 @@ function getUserRow(u) {
             <input id="uactive_${u._id}" type="checkbox" ${activeChecked} ${selfDisabled} onchange="this.parentElement.className='user-active-badge '+(this.checked?'active':'inactive');this.parentElement.querySelector('span').textContent=this.checked?'Active':'Inactive'" />
             <span>${u.active ? 'Active' : 'Inactive'}</span>
         </label>`,
+        u.twoFactorEnabled
+            ? `<span class="user-2fa-badge on" data-tippy-content="Two-factor sign-in enabled"><i class="uil uil-shield-check" aria-hidden="true"></i> On</span>`
+            : `<span class="user-2fa-badge off" data-tippy-content="Two-factor sign-in not enabled"><i class="uil uil-shield" aria-hidden="true"></i> Off</span>`,
         planEditor,
         `<span data-date="${createdISO}">${createdDate}</span>`,
         actionsHtml,

@@ -5484,6 +5484,27 @@ body.dark #usersTable tr:hover {
     color: var(--danger-badge-color);
 }
 
+#usersTable td .user-2fa-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#usersTable td .user-2fa-badge.on {
+    background-color: var(--success-badge-bg);
+    color: var(--success-color);
+}
+
+#usersTable td .user-2fa-badge.off {
+    background-color: rgba(112, 112, 112, 0.14);
+    color: var(--black-light-color);
+}
+
 #usersTable td .user-plan-badge {
     display: inline-block;
     padding: 3px 8px;
