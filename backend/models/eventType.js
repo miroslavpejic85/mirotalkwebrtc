@@ -19,6 +19,8 @@ const eventTypeSchema = new mongoose.Schema(
         bufferAfterMinutes: { type: Number, min: 0, max: 240, default: 0 },
         minimumNoticeMinutes: { type: Number, min: 0, max: 43200, default: 240 },
         bookingWindowDays: { type: Number, min: 1, max: 365, default: 60 },
+        // Email reminders to guest and host, in minutes before the meeting (e.g. [1440, 60] = 24 h and 1 h).
+        reminderOffsets: { type: [Number], default: () => [1440, 60] },
     },
     { timestamps: true }
 );

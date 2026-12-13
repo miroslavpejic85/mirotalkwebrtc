@@ -21,6 +21,18 @@ const bookingSchema = new mongoose.Schema(
         timezone: { type: String, required: true },
         status: { type: String, enum: ['confirmed', 'canceled'], default: 'confirmed', index: true },
         cancelTokenHash: { type: String, required: true, unique: true, select: false },
+        // Encrypted copy of the guest's manage link token, so reminders can include "Reschedule or cancel".
+        manageToken: { type: String, select: false },
+        reminders: [
+            new mongoose.Schema(
+                {
+                    offsetMinutes: { type: Number, required: true },
+                    scheduledFor: { type: Date, required: true },
+                    status: { type: String, enum: ['pending', 'queued', 'skipped'], default: 'pending' },
+                },
+                { _id: false }
+            ),
+        ],
         canceledAt: { type: Date },
         rescheduledAt: { type: Date },
         rescheduleCount: { type: Number, default: 0 },
@@ -37,6 +49,8 @@ const bookingSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+bookingSchema.index({ status: 1, 'reminders.status': 1, 'reminders.scheduledFor': 1 });
 
 bookingSchema.index(
     { profileId: 1, occupiedStarts: 1 },

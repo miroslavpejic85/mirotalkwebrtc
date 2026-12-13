@@ -33,6 +33,7 @@ const logs = require('./common/logs');
 const emailQueue = require('./lib/emailQueue');
 const recurringInvitations = require('./lib/recurringInvitations');
 const roomReminders = require('./lib/roomReminders');
+const bookingReminders = require('./lib/bookingReminders');
 const path = require('path');
 const packageJson = require('../package.json');
 const cookieParser = require('cookie-parser');
@@ -100,6 +101,8 @@ mongoose
         recurringInvitations.start();
         // Start the one-shot room reminder scheduler (no-op when disabled).
         roomReminders.start();
+        // Start the public booking reminder scheduler (no-op when disabled).
+        bookingReminders.start();
 
         const app = express();
 

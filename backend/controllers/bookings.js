@@ -10,6 +10,7 @@ const User = require('../models/users');
 const emailQueue = require('../lib/emailQueue');
 const { queueCalendarLifecycle } = require('../lib/calendarLifecycle');
 const calendarSync = require('../lib/calendarSync');
+const bookingReminders = require('../lib/bookingReminders');
 const { buildOccupiedStarts, generateAvailableSlots } = require('../common/availability');
 const { getZonedParts, normalizeTimezone } = require('../common/schedule');
 const emailUtils = require('../common/emailUtils');
@@ -19,6 +20,7 @@ const logs = require('../common/logs');
 
 const log = new logs('Controllers-bookings');
 const MAX_EVENT_TYPES = 20;
+const DEFAULT_REMINDER_OFFSETS = [1440, 60];
 // Per-meeting-type settings; the host profile keeps the shared ones (link, timezone, weekly hours).
 const RULE_FIELDS = [
     'title',
@@ -29,6 +31,7 @@ const RULE_FIELDS = [
     'bufferAfterMinutes',
     'minimumNoticeMinutes',
     'bookingWindowDays',
+    'reminderOffsets',
 ];
 const ROOM_TYPES = ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'];
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$/;
@@ -160,6 +163,8 @@ async function ensureEventTypes(profile) {
 function effectiveProfile(profile, type) {
     const merged = { ...profile, eventTypeId: type._id, eventTypeSlug: type.slug };
     for (const field of RULE_FIELDS) merged[field] = type[field];
+    // Types created before reminders existed use the default schedule.
+    if (!Array.isArray(merged.reminderOffsets)) merged.reminderOffsets = [...DEFAULT_REMINDER_OFFSETS];
     return merged;
 }
 
@@ -496,6 +501,8 @@ async function createBooking(req, res) {
             occupiedStarts,
             timezone: profile.timezone,
             cancelTokenHash: crypto.createHash('sha256').update(cancelToken).digest('hex'),
+            manageToken: bookingReminders.encryptManageToken(cancelToken),
+            reminders: bookingReminders.buildReminders(profile.reminderOffsets, startAt),
         });
 
         const schedule = localSchedule(startAt, profile.timezone);
@@ -702,6 +709,7 @@ async function rescheduleBooking(req, res) {
                     occupiedEndAt: new Date(occupiedStarts.at(-1).getTime() + 5 * 60000),
                     occupiedStarts,
                     rescheduledAt: new Date(),
+                    reminders: bookingReminders.buildReminders(slotProfile.reminderOffsets, startAt),
                 },
                 $inc: { rescheduleCount: 1 },
             },
@@ -847,6 +855,11 @@ function normalizeEventType(body, { creating = false } = {}) {
             return { error: `Invalid ${field}` };
         }
         update[field] = value;
+    }
+    if (body.reminderOffsets !== undefined) {
+        const offsets = bookingReminders.normalizeReminderOffsets(body.reminderOffsets);
+        if (!offsets) return { error: 'Invalid reminders' };
+        update.reminderOffsets = offsets;
     }
     if (body.enabled !== undefined) {
         if (typeof body.enabled !== 'boolean') return { error: 'Invalid enabled' };

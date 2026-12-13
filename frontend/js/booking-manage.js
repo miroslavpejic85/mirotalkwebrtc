@@ -52,7 +52,21 @@ const eventTypeDefaults = {
     bufferAfterMinutes: 0,
     minimumNoticeMinutes: 240,
     bookingWindowDays: 60,
+    reminderOffsets: [1440, 60],
 };
+const reminderChoices = [
+    ['1440,60', '24 hours and 1 hour before'],
+    ['1440', '24 hours before'],
+    ['60', '1 hour before'],
+    ['', 'No reminders'],
+];
+
+function reminderLabel(offsets) {
+    const key = (offsets || []).join(',');
+    const choice = reminderChoices.find(([value]) => value === key);
+    if (choice) return choice[1];
+    return offsets.map((minutes) => formatMinutes(minutes)).join(' and ') + ' before';
+}
 
 function formatMinutes(minutes) {
     if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? '' : 's'}`;
@@ -487,6 +501,8 @@ function renderEventTypes() {
             const locked = type.enabled && enabledCount === 1;
             const lockedHint = 'Your only active meeting type. Use Accept bookings at the top to pause your page.';
             const facts = [formatMinutes(type.durationMinutes), type.roomType];
+            const offsets = Array.isArray(type.reminderOffsets) ? type.reminderOffsets : [1440, 60];
+            facts.push(offsets.length ? `reminders ${offsets.map(shortLead).join(' + ')}` : 'no reminders');
             if (type.bufferAfterMinutes) facts.push(`${type.bufferAfterMinutes} min buffer`);
             return `<article class="event-type-card ${type.enabled ? '' : 'is-off'}" data-id="${escapeHtml(String(type._id))}">
                 <div class="event-type-main">
@@ -521,6 +537,25 @@ function eventTypeSelect(field, value) {
         .join('')}</select></label>`;
 }
 
+function shortLead(minutes) {
+    if (minutes % 1440 === 0) return `${minutes / 1440 === 1 ? 24 : minutes / 60} h`;
+    if (minutes % 60 === 0) return `${minutes / 60} h`;
+    return `${minutes} min`;
+}
+
+function reminderSelect(offsets) {
+    const key = (Array.isArray(offsets) ? offsets : [1440, 60]).join(',');
+    const choices = reminderChoices.some(([value]) => value === key)
+        ? reminderChoices
+        : [[key, reminderLabel(offsets)], ...reminderChoices];
+    return `<label class="full-width">Email reminders to you and the guest<select id="et-reminders">${choices
+        .map(
+            ([value, label]) =>
+                `<option value="${value}" ${value === key ? 'selected' : ''}>${escapeHtml(label)}</option>`
+        )
+        .join('')}</select></label>`;
+}
+
 async function openEventTypeDialog(type) {
     const values = { ...eventTypeDefaults, ...(type || {}) };
     const result = await Swal.fire({
@@ -534,6 +569,7 @@ async function openEventTypeDialog(type) {
             ${Object.keys(eventTypeLabels)
                 .map((field) => eventTypeSelect(field, values[field]))
                 .join('')}
+            ${reminderSelect(values.reminderOffsets)}
         </form>`,
         showCancelButton: true,
         reverseButtons: true,
@@ -552,6 +588,8 @@ async function openEventTypeDialog(type) {
             for (const field of Object.keys(eventTypeLabels).filter((name) => name !== 'roomType')) {
                 data[field] = Number(document.getElementById(`et-${field}`).value);
             }
+            const reminders = document.getElementById('et-reminders').value;
+            data.reminderOffsets = reminders ? reminders.split(',').map(Number) : [];
             if (!data.title) {
                 Swal.showValidationMessage('Enter a title');
                 return false;
