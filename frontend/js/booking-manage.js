@@ -27,7 +27,7 @@ function applyBookingPlanAccess(canPublish) {
 }
 
 const eventTypeOptions = {
-    roomType: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'].map((value) => [value, value]),
+    roomType: Object.entries(ROOM_TYPE_LABELS).map(([value, label]) => [value, `${value} - ${label}`]),
     durationMinutes: [15, 20, 30, 45, 60, 90, 120].map((value) => [value, formatMinutes(value)]),
     bufferBeforeMinutes: [0, 5, 10, 15, 30].map((value) => [value, value ? `${value} minutes` : 'None']),
     bufferAfterMinutes: [0, 5, 10, 15, 30].map((value) => [value, value ? `${value} minutes` : 'None']),

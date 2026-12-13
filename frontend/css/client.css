@@ -680,8 +680,9 @@ button:focus-visible,
 .weekly-times {
     display: grid;
     grid-template-columns: minmax(100px, 130px) auto minmax(100px, 130px);
+    justify-content: start;
     align-items: center;
-    gap: 9px;
+    gap: 12px;
     color: var(--black-light-color);
 }
 
@@ -1181,21 +1182,31 @@ button:focus-visible,
     .calendar-connection-head button {
         width: 100%;
     }
+    .availability-section {
+        padding: 20px 16px;
+    }
     .weekly-row {
-        grid-template-columns: 1fr;
-        gap: 8px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+        min-height: 0;
         padding: 12px 0;
     }
     .weekly-times {
-        grid-template-columns: 1fr auto 1fr;
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        gap: 8px;
+    }
+    .weekly-times input {
+        padding: 10px 8px;
     }
     .weekly-unavailable {
-        grid-column: 1;
-        margin-left: 27px;
+        grid-column: 2;
+        grid-row: 1;
     }
     .availability-actions {
         display: grid;
         grid-template-columns: 1fr;
+        padding: 16px;
     }
 }
 
@@ -2474,9 +2485,12 @@ body.dark .addRowDiv {
 
 .settings-item .mode-toggle {
     position: relative;
+    display: flex;
+    align-items: center;
     right: auto;
     height: auto;
     min-width: auto;
+    margin: 0;
     cursor: pointer;
 }
 
@@ -5144,6 +5158,15 @@ body.dark .top-workspace .demo-badge {
     cursor: pointer;
 }
 
+/* Our time inputs share the .flatpickr-time class with flatpickr's picker container; undo its layout */
+input.flatpickr-time {
+    display: inline-block;
+    max-height: none;
+    overflow: visible;
+    line-height: normal;
+    text-align: left;
+}
+
 /* Ensure table date/time inputs match other td inputs (override flatpickr defaults) */
 td input.flatpickr-date,
 td input.flatpickr-time {
@@ -5311,7 +5334,7 @@ td input.flatpickr-time {
 }
 
 /* Time picker */
-.flatpickr-time {
+.flatpickr-calendar .flatpickr-time {
     border-top: 1px solid var(--border-color) !important;
     background: var(--panel-color) !important;
 }

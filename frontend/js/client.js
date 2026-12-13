@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.65
+ * @version 1.9.66
  */
 
 const userAgent = navigator.userAgent;
@@ -246,18 +246,16 @@ const ROOM_TYPE_LABELS = {
     LK: 'Pro meeting',
 };
 
-['booking-room-type', 'event-room-type'].forEach((id) => {
-    const select = document.getElementById(id);
-    if (!select) return;
-
-    [...select.options].forEach((option) => {
+const eventRoomTypeSelect = document.getElementById('event-room-type');
+if (eventRoomTypeSelect) {
+    [...eventRoomTypeSelect.options].forEach((option) => {
         const roomType = option.value;
         const label = ROOM_TYPE_LABELS[roomType];
         if (!label) return;
         option.value = roomType;
         option.textContent = `${roomType} - ${label}`;
     });
-});
+}
 
 document.querySelectorAll('[data-room-type-label]').forEach((badge) => {
     badge.textContent = ROOM_TYPE_LABELS[badge.dataset.roomTypeLabel] || badge.dataset.roomTypeLabel;
