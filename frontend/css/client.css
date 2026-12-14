@@ -689,6 +689,21 @@ button:focus-visible,
     color: var(--black-light-color);
 }
 
+/* iOS WebKit gives native time inputs an intrinsic size that ignores width/height and overflows the grid */
+.weekly-times input {
+    display: block;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    text-align: center;
+}
+
+.weekly-times input::-webkit-date-and-time-value {
+    min-height: 1.2em;
+    margin: 0;
+    text-align: center;
+}
+
 .weekly-times[hidden],
 .weekly-unavailable[hidden] {
     display: none;
