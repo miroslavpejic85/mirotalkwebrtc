@@ -1,6 +1,6 @@
 {
     "name": "mirotalkwebrtc",
-    "version": "1.9.68",
+    "version": "1.9.69",
     "description": "MiroTalk WebRTC admin",
     "main": "server.js",
     "scripts": {
@@ -50,7 +50,7 @@
         "helmet": "^9.0.0",
         "js-yaml": "^5.6.0",
         "jsonwebtoken": "^9.0.3",
-        "mongoose": "^9.13.4",
+        "mongoose": "^9.13.6",
         "nodemailer": "^10.6.7",
         "stripe": "^23.3.0",
         "swagger-ui-express": "^5.0.1",

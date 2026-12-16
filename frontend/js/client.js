@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.68
+ * @version 1.9.69
  */
 
 const userAgent = navigator.userAgent;
@@ -1733,7 +1733,7 @@ function getUserRow(u) {
     }
     if (u.twoFactorEnabled && !isSelf) {
         userInlineIcons.push(
-            `<button type="button" onclick="resetUserTwoFactor('${u._id}')" class="action-icon" data-tippy-content="Reset two-factor sign-in" aria-label="Reset two-factor sign-in for ${escapeHtml(u.email)}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
+            `<button type="button" onclick="resetUserTwoFactor('${u._id}')" class="action-icon" data-tippy-content="Disable two-factor sign-in" aria-label="Disable two-factor sign-in for ${escapeHtml(u.email)}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
         );
     }
     if (!isSelf) {
@@ -2347,6 +2347,43 @@ function resendUserInvitation(id) {
                 const message = err.response?.data?.message || err.message;
                 popupMessage('error', `Failed to resend invitation: ${message}`);
                 if (inviteButton) btnReset(inviteButton);
+            });
+    });
+}
+
+function resetUserTwoFactor(id) {
+    if (id === userId) {
+        popupMessage('warning', 'Use Account > Two-factor sign-in to manage your own account.');
+        return;
+    }
+    const email = document.getElementById(`uemail_${id}`)?.value || 'this user';
+
+    Swal.fire({
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        position: 'top',
+        icon: 'warning',
+        title: 'Disable two-factor sign-in?',
+        html: `<strong>${escapeHtml(email)}</strong> will be able to sign in with username and password only. Their authenticator and backup codes will stop working, and they can turn two-factor sign-in on again from Account settings.`,
+        showCancelButton: true,
+        focusCancel: true,
+        customClass: { confirmButton: 'swal-action-danger' },
+        reverseButtons: true,
+        confirmButtonText: '<i class="uil uil-shield-slash"></i> Disable 2FA',
+        cancelButtonText: 'Cancel',
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+        twoFactorAdminReset(id)
+            .then(() => {
+                popupMessage('toast', 'Two-factor sign-in disabled');
+                loadUsers();
+            })
+            .catch((err) => {
+                console.error('[API] - TWO-FACTOR RESET ERROR', err);
+                const message = err.response?.data?.message || err.message;
+                popupMessage('error', `Failed to disable two-factor sign-in: ${message}`);
             });
     });
 }
