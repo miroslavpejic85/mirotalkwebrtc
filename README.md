@@ -45,7 +45,7 @@
 
 <p align="center">
     <a href="https://webrtc.mirotalk.com">
-        <img src="./frontend/Images/mirotalk-web.png" alt="MiroTalk WEB - WebRTC Meeting Rooms">
+        <img src="./frontend/Images/web.png" alt="MiroTalk WEB - WebRTC Meeting Rooms">
     </a>
 </p>
 

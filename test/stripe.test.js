@@ -25,9 +25,9 @@ const Module = require('node:module');
 const Stripe = require('stripe');
 
 // The API version pinned by backend/lib/stripe.js. This must match the version
-// expected by the installed Stripe Node SDK (v23.2 -> '2026-11-18.endive').
+// expected by the installed Stripe Node SDK (v23.4 -> '2026-12-16.endive').
 // Update this constant if the SDK / lib pin changes.
-const EXPECTED_API_VERSION = '2026-11-18.endive';
+const EXPECTED_API_VERSION = '2026-12-16.endive';
 
 const LIB_PATH = path.resolve(__dirname, '../backend/lib/stripe.js');
 const CONFIG_PATH = path.resolve(__dirname, '../backend/config.js');
