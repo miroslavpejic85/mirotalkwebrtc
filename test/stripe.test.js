@@ -271,6 +271,7 @@ test('createLifetimeCheckout creates a payment-mode session for the lifetime pri
     assert.equal(session.__params.mode, 'payment');
     assert.deepEqual(session.__params.line_items, [{ price: 'price_lifetime', quantity: 1 }]);
     assert.equal(session.__params.metadata.plan, 'lifetime');
+    assert.deepEqual(session.__params.invoice_creation, { enabled: true });
 });
 
 test('checkout sessions allow promotion codes by default without collecting tax IDs', async () => {

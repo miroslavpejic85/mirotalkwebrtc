@@ -134,6 +134,7 @@ async function createLifetimeCheckout(user, successUrl, cancelUrl) {
         success_url: successUrl,
         cancel_url: cancelUrl,
         ...getCheckoutOptions(),
+        invoice_creation: { enabled: true },
         metadata: { userId: String(user._id), plan: 'lifetime' },
     });
 }
