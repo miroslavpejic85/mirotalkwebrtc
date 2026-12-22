@@ -8,16 +8,20 @@ const path = require('node:path');
 const UTILS_PATH = path.resolve(__dirname, '../backend/common/utils.js');
 const USER_PATH = path.resolve(__dirname, '../backend/models/users.js');
 
-function loadUtils(env) {
+function loadUtils(env, users = []) {
     const keys = Object.keys(env);
     const previous = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
     Object.assign(process.env, env);
     const previousUser = require.cache[USER_PATH];
+    const findOne = (query) => {
+        const found = users.find((u) => Object.entries(query).every(([k, v]) => u[k] === v)) || null;
+        return { select: () => ({ lean: async () => found }) };
+    };
     require.cache[USER_PATH] = {
         id: USER_PATH,
         filename: USER_PATH,
         loaded: true,
-        exports: { findOne: () => ({ select: () => ({ lean: async () => null }) }) },
+        exports: { findOne },
     };
     delete require.cache[UTILS_PATH];
     const utils = require(UTILS_PATH);
@@ -66,6 +70,18 @@ test('credential checks reject wrong, different-length and non-string input with
     assert.equal(utils.isDemo('demo@example.com', 'demo', 'demo-passwor'), false);
     assert.equal(utils.isDemo(undefined, undefined, undefined), false);
     restore();
+});
+
+test('isAdmin denies a deactivated admin account', async (t) => {
+    const restore = loadUtils(ENV, [
+        { email: 'mallory@example.com', username: 'mallory', role: 'admin', active: false },
+        { email: 'alice@example.com', username: 'alice', role: 'admin', active: true },
+    ]);
+    t.after(restore);
+    const utils = require(UTILS_PATH);
+
+    assert.equal(await utils.isAdmin('mallory@example.com', 'mallory', ''), false);
+    assert.equal(await utils.isAdmin('alice@example.com', 'alice', ''), true);
 });
 
 test('isValidPassword accepts any symbol and password-manager lengths within the bcrypt limit', (t) => {

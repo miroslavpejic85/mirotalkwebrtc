@@ -46,7 +46,8 @@ async function isAdmin(email, username, password) {
     if (safeEqual(email, ADMIN_EMAIL) && safeEqual(username, ADMIN_USERNAME) && safeEqual(password, ADMIN_PASSWORD)) {
         return true;
     }
-    const user = await User.findOne({ email, username }).select('role').lean();
+    // A deactivated admin must lose admin rights at once, not when the token expires.
+    const user = await User.findOne({ email, username, active: true }).select('role').lean();
     return user?.role === 'admin';
 }
 

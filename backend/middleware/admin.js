@@ -20,7 +20,8 @@ const admin = async (req, res, next) => {
             const email = oidcUser.email;
             const username = oidcUser.nickname || oidcUser.name || email.split('@')[0];
 
-            const dbUser = await User.findOne({ email }).select('role username').lean();
+            const dbUser = await User.findOne({ email }).select('role username active').lean();
+            if (dbUser && !dbUser.active) return res.status(403).json({ message: 'Account is inactive' });
             const isAdmin =
                 (email === ADMIN_EMAIL && (username === ADMIN_USERNAME || dbUser?.username === ADMIN_USERNAME)) ||
                 dbUser?.role === 'admin';
