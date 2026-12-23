@@ -1,0 +1,69 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const { validateEmailList } = require('../backend/common/emailUtils');
+const { isValidEmail } = require('../backend/common/utils');
+
+const source = fs.readFileSync(path.join(__dirname, '../frontend/js/client.js'), 'utf8');
+const PAYLOAD = `"><img src=x onerror=alert(1)>`;
+
+function extractFunction(name) {
+    const match = source.match(new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm'));
+    assert.ok(match, `${name} not found in client.js`);
+    return match[0];
+}
+
+function renderRow(room, allowedRooms = ['*']) {
+    const service = { Visible: true };
+    const context = {
+        window: {},
+        config: { MiroTalk: { P2P: service, SFU: service, C2C: service, BRO: service }, BUTTONS: {} },
+        user: { allowedRooms, allowedRoomsALL: allowedRooms.includes('*') },
+        isMobile: false,
+        ROOM_TYPE_LABELS: {},
+        DEFAULT_DURATION_MIN: 30,
+        DURATION_OPTIONS: [30, 60],
+    };
+    const functions = [
+        'escapeHtml',
+        'buildCustomDropdownHTML',
+        'formatDurationLabel',
+        'buildDurationDropdownOptions',
+        'buildDurationSelectHTML',
+        'getRow',
+    ];
+    vm.runInNewContext(functions.map(extractFunction).join('\n'), context);
+    return context.getRow({ _id: '1', type: 'SFU', date: '2999-01-01', time: '10:00', duration: 30, ...room }).join('');
+}
+
+test('room rows escape every stored field', () => {
+    for (const field of ['type', 'tag', 'email', 'phone', 'date', 'time', 'room']) {
+        const html = renderRow({ [field]: PAYLOAD });
+        assert.ok(!html.includes('<img'), `${field} is not escaped`);
+        assert.ok(html.includes('&quot;&gt;&lt;img'), `${field} is not rendered`);
+    }
+});
+
+test('room rows escape restricted room choices', () => {
+    assert.ok(!renderRow({ room: PAYLOAD }, ['one', PAYLOAD]).includes('<img'));
+});
+
+test('room rows leave a missing phone empty', () => {
+    assert.match(renderRow({}), /id="1_phone"[^>]* value=""/);
+});
+
+test('email validators reject markup in quoted local parts', () => {
+    const markup = `"${PAYLOAD}"@example.com`;
+    assert.deepEqual(validateEmailList([markup]).invalid, [markup]);
+    assert.notEqual(isValidEmail(markup), true);
+
+    for (const email of ['guest.name+tag@example.com', '"john doe"@example.com']) {
+        assert.deepEqual(validateEmailList([email]).valid, [email]);
+        assert.equal(isValidEmail(email), true);
+    }
+});

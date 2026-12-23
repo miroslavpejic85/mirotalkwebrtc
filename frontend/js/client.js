@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.72
+ * @version 1.9.73
  */
 
 const userAgent = navigator.userAgent;
@@ -964,11 +964,13 @@ window.addEventListener('resize', updateSidebarExpandedState);
 function buildCustomDropdownHTML(id, options, selectedValue, translate, disabled) {
     const noTranslate = translate === false ? ' translate="no"' : '';
     const disabledClass = disabled ? ' cd-disabled' : '';
-    const selectedLabel = (options.find((o) => o.value === selectedValue) || options[0] || { label: '' }).label;
+    const selectedLabel = escapeHtml(
+        (options.find((o) => o.value === selectedValue) || options[0] || { label: '' }).label
+    );
     let optionsHTML = '';
     options.forEach((o) => {
         const sel = o.value === selectedValue ? ' selected' : '';
-        optionsHTML += `<div class="custom-dropdown-option${sel}" data-value="${o.value}"${noTranslate} role="option">${o.label}</div>`;
+        optionsHTML += `<div class="custom-dropdown-option${sel}" data-value="${escapeHtml(o.value)}"${noTranslate} role="option">${escapeHtml(o.label)}</div>`;
     });
     return (
         `<span data-search="${selectedLabel}">` +
@@ -978,7 +980,7 @@ function buildCustomDropdownHTML(id, options, selectedValue, translate, disabled
         `<i class="uil uil-angle-down custom-dropdown-arrow"></i>` +
         `</div>` +
         `<div class="custom-dropdown-options" role="listbox">${optionsHTML}</div>` +
-        `<input type="hidden" id="${id}" value="${selectedValue}" />` +
+        `<input type="hidden" id="${id}" value="${escapeHtml(selectedValue)}" />` +
         `</div>` +
         `</span>`
     );
@@ -2632,7 +2634,7 @@ function getRow(obj) {
     const automationBadges = [];
     if (recurring) {
         automationBadges.push(
-            `<button id="${obj._id}_recurring" type="button" class="recurring-badge" onclick="disableRecurringInvitation('${obj._id}')" data-tippy="${recurringBadgeTooltip(obj, recurring)}, click to disable" data-tippy-html="${encodeURIComponent(recurringBadgeTooltipHTML(obj, recurring))}"><i class="uil uil-sync"></i>Recurring</button>`
+            `<button id="${obj._id}_recurring" type="button" class="recurring-badge" onclick="disableRecurringInvitation('${obj._id}')" data-tippy="${escapeHtml(recurringBadgeTooltip(obj, recurring))}, click to disable" data-tippy-html="${encodeURIComponent(recurringBadgeTooltipHTML(obj, recurring))}"><i class="uil uil-sync"></i>Recurring</button>`
         );
     }
     if (reminder) {
@@ -2753,7 +2755,7 @@ function getRow(obj) {
         );
     }
 
-    let rooms = `<input id="${obj._id}_room" type="text" placeholder="Room name" name="room" value="${obj.room}"${isPast ? ' readonly' : ''}/>`;
+    let rooms = `<input id="${obj._id}_room" type="text" placeholder="Room name" name="room" value="${escapeHtml(obj.room)}"${isPast ? ' readonly' : ''}/>`;
 
     if (!user.allowedRoomsALL) {
         const roomOptions = user.allowedRooms.map((room) => ({ value: room, label: room }));
@@ -2775,19 +2777,19 @@ function getRow(obj) {
         obj.duration != null && obj.duration !== '' ? Number(obj.duration) : DEFAULT_DURATION_MIN,
         isPast
     );
-    const roomTypeIntent = ROOM_TYPE_LABELS[obj.type] || obj.type;
-    const roomTypeControl = `<div class="room-type-control" data-tippy-content="${obj.type} - ${roomTypeIntent}">
+    const roomTypeIntent = escapeHtml(ROOM_TYPE_LABELS[obj.type] || obj.type);
+    const roomTypeControl = `<div class="room-type-control" data-tippy-content="${escapeHtml(obj.type)} - ${roomTypeIntent}">
         <span class="room-type-intent">${roomTypeIntent}</span>
         ${buildCustomDropdownHTML(obj._id + '_type', typeOptions, obj.type, false, isPast)}
     </div>`;
 
     return [
         roomTypeControl,
-        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${obj.tag}"${ro}/>`,
-        `<input id="${obj._id}_email" type="email" name="email" aria-label="Email address" placeholder="Email address" value="${obj.email}"${ro}/>`,
-        `<input id="${obj._id}_phone" type="text" name="text" aria-label="Phone number" placeholder="Phone number" value="${obj.phone}"${ro}/>`,
-        `<input id="${obj._id}_date" type="text" name="date" aria-label="Meeting date" placeholder="Date" value="${obj.date}" class="flatpickr-date"${ro}/>`,
-        `<input id="${obj._id}_time" type="text" name="time" aria-label="Meeting time" placeholder="Time" value="${obj.time}" class="flatpickr-time"${ro}/>`,
+        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${escapeHtml(obj.tag)}"${ro}/>`,
+        `<input id="${obj._id}_email" type="email" name="email" aria-label="Email address" placeholder="Email address" value="${escapeHtml(obj.email)}"${ro}/>`,
+        `<input id="${obj._id}_phone" type="text" name="text" aria-label="Phone number" placeholder="Phone number" value="${escapeHtml(obj.phone)}"${ro}/>`,
+        `<input id="${obj._id}_date" type="text" name="date" aria-label="Meeting date" placeholder="Date" value="${escapeHtml(obj.date)}" class="flatpickr-date"${ro}/>`,
+        `<input id="${obj._id}_time" type="text" name="time" aria-label="Meeting time" placeholder="Time" value="${escapeHtml(obj.time)}" class="flatpickr-time"${ro}/>`,
         durationCellHtml,
         rooms,
         automationCell,
@@ -3015,7 +3017,7 @@ function copyRoom(id) {
                 <br/>
                 <p class="txt-qr">No need for apps, simply capture the QR code with your mobile camera Or Invite someone else to join by sending them the following URL</p>
                 <br/>
-                <p class="txt-green">${roomURL}</p>`
+                <p class="txt-green">${escapeHtml(roomURL)}</p>`
             );
             makeRoomQR(roomURL);
         },
