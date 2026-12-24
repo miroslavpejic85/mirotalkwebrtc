@@ -266,7 +266,9 @@ main {
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
     max-height: 330px;
-    overflow: auto;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
 }
 .slot-grid button {
     height: 46px;
