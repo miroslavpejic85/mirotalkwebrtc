@@ -79,6 +79,13 @@
     font-size: 13px;
 }
 
+/* The start time matters as much as the date */
+.event-detail-list dd #event-time {
+    color: var(--ink);
+    font-size: inherit;
+    font-weight: 700;
+}
+
 .event-public-actions {
     display: grid;
     grid-template-columns: 1fr 1fr 48px;
@@ -88,7 +95,7 @@
 .event-secondary-button,
 .event-icon-button {
     min-height: 48px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     border-radius: 6px;
     color: var(--ink);
     background: var(--paper);
@@ -100,6 +107,12 @@
 .event-icon-button:hover {
     border-color: var(--accent);
     color: var(--accent);
+}
+
+.event-secondary-button:focus-visible,
+.event-icon-button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .event-copy-status {

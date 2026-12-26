@@ -1,7 +1,8 @@
 :root {
     --ink: #202421;
-    --muted: #667068;
+    --muted: #566059;
     --line: #dfe3dc;
+    --field-line: #87918a;
     --canvas: #f6f7f3;
     --paper: #ffffff;
     --accent: #176b52;
@@ -100,10 +101,12 @@ main {
     border-right: 1px solid var(--line);
     background: #eef1eb;
     overflow: hidden;
+    isolation: isolate;
 }
 .host-panel::after {
     content: '';
     position: absolute;
+    z-index: -1;
     width: 180px;
     height: 180px;
     right: -70px;
@@ -175,6 +178,10 @@ main {
     font-size: 14px;
     line-height: 1.45;
 }
+.event-facts #selected-time-label {
+    color: var(--ink);
+    font-weight: 700;
+}
 .booking-panel {
     padding: 44px 42px;
 }
@@ -202,9 +209,10 @@ main {
 .timezone-select select {
     min-width: 0;
     border: 0;
-    color: var(--muted);
+    color: var(--ink);
     background: transparent;
     font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
 }
 .date-rail {
@@ -247,6 +255,10 @@ main {
 .date-button:disabled {
     opacity: 0.35;
     cursor: default;
+}
+/* The dot means "has free times" */
+.date-button:disabled i {
+    visibility: hidden;
 }
 .slot-heading {
     display: flex;
@@ -326,12 +338,18 @@ main {
 .guest-fields input,
 .guest-fields textarea {
     width: 100%;
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     border-radius: 6px;
     padding: 12px 13px;
     color: var(--ink);
     background: var(--paper);
+    font-weight: 500;
     outline: none;
+}
+.guest-fields ::placeholder {
+    color: var(--muted);
+    font-weight: 400;
+    opacity: 1;
 }
 .guest-fields input:focus,
 .guest-fields textarea:focus {
@@ -358,9 +376,15 @@ main {
 .confirm-button:focus-visible,
 .cancel-button:focus-visible,
 .text-link:focus-visible,
+.type-card:focus-visible,
 .timezone-select select:focus-visible {
-    outline: 3px solid var(--accent-soft);
+    outline: 3px solid var(--accent);
     outline-offset: 2px;
+}
+/* Their containers clip overflow, so the ring is drawn inside */
+.date-button:focus-visible,
+.slot-grid button:focus-visible {
+    outline-offset: -3px;
 }
 .confirm-button,
 .cancel-button {
@@ -496,7 +520,6 @@ main {
 .type-card:focus-visible {
     border-color: var(--accent);
     box-shadow: 0 8px 24px rgba(31, 45, 36, 0.1);
-    outline: none;
 }
 .type-card strong {
     font-size: 16px;

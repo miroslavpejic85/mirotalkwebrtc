@@ -394,9 +394,10 @@ button:focus-visible,
     margin-top: 2px;
 }
 
-@media (max-width: 1000px) {
+/* Both columns plus the open sidebar need about 1130px */
+@media (max-width: 1140px) {
     .events-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
