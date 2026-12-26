@@ -1021,7 +1021,7 @@ body.home > .swal2-container {
     flex-wrap: wrap;
     align-items: center;
     gap: 14px;
-    margin-bottom: 26px;
+    margin-bottom: 12px;
 }
 
 .hero-actions .hero-cta-primary {
@@ -1043,32 +1043,22 @@ body.home > .swal2-container {
     box-shadow: 0 12px 30px var(--hover-ring);
 }
 
-.hero-actions .hero-cta-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: auto;
-    height: 52px;
-    margin: 0;
-    padding: 0 24px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text-color);
-    background: transparent;
-    text-decoration: none;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.25s ease;
+/* The global button display would otherwise override the hidden attribute */
+.hero-actions [hidden] {
+    display: none;
 }
 
-.hero-actions .hero-cta-secondary:hover {
-    border-color: var(--hover-color);
-    color: #fff;
-    background: rgba(255, 255, 255, 0.05);
-    transform: none;
-    box-shadow: none;
+.hero-cta-note {
+    margin: 0 0 26px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-light);
+}
+
+.hero-cta-note a {
+    color: var(--hover-color);
+    font-weight: 600;
+    text-decoration: underline;
 }
 
 .hero-trust {
@@ -1159,6 +1149,19 @@ body.home > .swal2-container {
     font-size: 13.5px;
     line-height: 1.5;
     color: var(--text-light);
+}
+
+.signup-plan-note {
+    width: 72%;
+    margin: 14px auto 0;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-light);
+}
+
+.signup-plan-note:empty {
+    display: none;
 }
 
 .auth-switch-hint {
@@ -1424,7 +1427,6 @@ html[data-theme='light'] .closing-cta h2 {
 html[data-theme='light'] .nav-links > a:hover,
 html[data-theme='light'] .nav-links .nav-signin:hover,
 html[data-theme='light'] .nav-links .nav-theme:hover,
-html[data-theme='light'] .hero-actions .hero-cta-secondary:hover,
 html[data-theme='light'] .auth-switch-hint button:hover,
 html[data-theme='light'] #forgotPasswordLink:hover,
 html[data-theme='light'] #supportBtn:hover {
@@ -1433,14 +1435,12 @@ html[data-theme='light'] #supportBtn:hover {
 
 html[data-theme='light'] .nav-links > a:hover,
 html[data-theme='light'] .nav-links .nav-signin:hover,
-html[data-theme='light'] .nav-links .nav-theme:hover,
-html[data-theme='light'] .hero-actions .hero-cta-secondary:hover {
+html[data-theme='light'] .nav-links .nav-theme:hover {
     background: rgba(36, 94, 219, 0.07);
 }
 
 html[data-theme='light'] .nav-links .nav-signin,
-html[data-theme='light'] .nav-links .nav-theme,
-html[data-theme='light'] .hero-actions .hero-cta-secondary {
+html[data-theme='light'] .nav-links .nav-theme {
     border-color: #cdd4df;
 }
 
@@ -1544,42 +1544,32 @@ html[data-theme='light'] .workflow-band {
     }
 }
 
-@media screen and (min-width: 981px) and (max-width: 1220px) {
-    .hero-actions.hero-actions--has-demo {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        max-width: 520px;
-        align-items: stretch;
-    }
-
-    .hero-actions.hero-actions--has-demo .hero-cta-primary,
-    .hero-actions.hero-actions--has-demo .hero-cta-secondary {
-        width: 100%;
-    }
-
-    .hero-actions.hero-actions--has-demo .hero-cta-secondary {
-        grid-column: 1 / -1;
-        box-sizing: border-box;
-    }
-}
-
 @media screen and (max-width: 560px) {
-    .nav-links > a,
-    .nav-links .nav-signin {
+    .nav-links > a {
         display: none;
     }
 
+    /* The logo alone leaves room for both account buttons */
+    .home #brandName {
+        display: none;
+    }
+
+    .home .nav-links {
+        gap: 6px;
+    }
+
+    .nav-links .nav-signin,
     .nav-links .nav-cta {
-        padding-right: 14px;
-        padding-left: 14px;
+        padding-right: 12px;
+        padding-left: 12px;
+        white-space: nowrap;
     }
 
     .hero-features {
         grid-template-columns: 1fr;
     }
 
-    .hero-actions .hero-cta-primary,
-    .hero-actions .hero-cta-secondary {
+    .hero-actions .hero-cta-primary {
         width: 100%;
     }
 

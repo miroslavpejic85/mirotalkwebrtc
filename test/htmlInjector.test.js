@@ -89,7 +89,7 @@ test('signup CTAs only promise a free start when SaaS billing is disabled', () =
         const injector = Object.create(HtmlInjector.prototype);
         injector.config = config;
         injector.injectData = injector.getInjectData();
-        injector.cache = { home: '{{APP_SIGNUP_CTA}}|{{APP_SIGNUP_BADGE}}' };
+        injector.cache = { home: '{{APP_SIGNUP_CTA}}|{{APP_SIGNUP_BADGE}}|{{APP_PLAN_NOTE}}|{{APP_SIGNUP_PLAN_NOTE}}' };
         let body;
         injector.injectHtml('home', {
             headersSent: false,
@@ -100,7 +100,10 @@ test('signup CTAs only promise a free start when SaaS billing is disabled', () =
         return body;
     };
 
-    assert.equal(render({ SAAS: { enabled: true } }), 'Get started|Cancel anytime');
-    assert.equal(render({ SAAS: { enabled: false } }), 'Start free|Free to start');
-    assert.equal(render({}), 'Start free|Free to start');
+    assert.equal(
+        render({ SAAS: { enabled: true } }),
+        'Get started|Cancel anytime|Paid plans, cancel anytime.|Creating an account is free. A paid plan is required to use your workspace.'
+    );
+    assert.equal(render({ SAAS: { enabled: false } }), 'Start free|Free to start|Free to start.|');
+    assert.equal(render({}), 'Start free|Free to start|Free to start.|');
 });

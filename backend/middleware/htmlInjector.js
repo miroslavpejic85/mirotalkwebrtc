@@ -44,6 +44,10 @@ class HtmlInjector {
             APP_VERSION: this.config?.App?.ShowVersion === false ? '' : escapeHtml(`v${packageJson.version}`),
             APP_SIGNUP_CTA: saasEnabled ? 'Get started' : 'Start free',
             APP_SIGNUP_BADGE: saasEnabled ? 'Cancel anytime' : 'Free to start',
+            APP_PLAN_NOTE: saasEnabled ? 'Paid plans, cancel anytime.' : 'Free to start.',
+            APP_SIGNUP_PLAN_NOTE: saasEnabled
+                ? 'Creating an account is free. A paid plan is required to use your workspace.'
+                : '',
             OG_TYPE: this.config?.OG?.type || 'app-webrtc',
             OG_SITE_NAME: this.config?.OG?.siteName || 'MiroTalk WEB',
             OG_TITLE: this.config?.OG?.title || 'MiroTalk WEB - Open Source WebRTC Video SaaS Platform',

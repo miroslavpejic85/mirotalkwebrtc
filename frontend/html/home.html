@@ -120,10 +120,12 @@
                     <button id="heroSignUpBtn" type="button" class="hero-cta-primary">
                         <i class="uil uil-rocket"></i> {{APP_SIGNUP_CTA}}
                     </button>
-                    <a id="heroPricingBtn" href="/pricing" class="hero-cta-secondary"
-                        ><i class="uil uil-tag-alt"></i> View pricing</a
-                    >
                 </div>
+                <p class="hero-cta-note">
+                    <span id="heroDemoNote" hidden>No sign-up needed.</span>
+                    {{APP_PLAN_NOTE}}
+                    <a id="heroPricingBtn" href="/pricing">View pricing</a>
+                </p>
 
                 <div class="hero-trust">
                     <span><i class="uil uil-check-circle"></i> Encrypted calls</span>
@@ -315,6 +317,7 @@
                                 <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
                             </span>
                         </label>
+                        <p class="signup-plan-note">{{APP_SIGNUP_PLAN_NOTE}}</p>
                         <button id="signupBtn" type="submit"><i class="uil uil-user-plus"></i> Create account</button>
                         <p class="auth-switch-hint">
                             Already have an account?
@@ -386,7 +389,7 @@
                 <span>Make your next meeting easier</span>
                 <h2>Your workspace is only a minute away.</h2>
             </div>
-            <button type="button" class="closing-cta-button" onclick="document.getElementById('heroSignUpBtn').click()">
+            <button id="closingSignUpBtn" type="button" class="closing-cta-button">
                 {{APP_SIGNUP_CTA}} <i class="uil uil-arrow-right"></i>
             </button>
         </section>

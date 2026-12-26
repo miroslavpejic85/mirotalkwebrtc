@@ -106,7 +106,8 @@ tabHeader.addEventListener('keydown', (event) => {
 // Landing CTA buttons -> switch to the proper auth tab and scroll the card into view
 const heroSignUpBtn = document.getElementById('heroSignUpBtn');
 const heroDemoBtn = document.getElementById('heroDemoBtn');
-const heroActions = document.querySelector('.hero-actions');
+const heroDemoNote = document.getElementById('heroDemoNote');
+const closingSignUpBtn = document.getElementById('closingSignUpBtn');
 const navSignUpBtn = document.getElementById('navSignUpBtn');
 const navSignInBtn = document.getElementById('navSignInBtn');
 const switchToLoginLink = document.getElementById('switchToLoginLink');
@@ -117,8 +118,14 @@ function focusAuthCard(tab) {
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-heroSignUpBtn?.addEventListener('click', () => focusAuthCard('signup'));
-navSignUpBtn?.addEventListener('click', () => focusAuthCard('signup'));
+function startSignUp(location) {
+    window.trackEvent?.('signup-clicked', { location });
+    focusAuthCard('signup');
+}
+
+heroSignUpBtn?.addEventListener('click', () => startSignUp('hero'));
+navSignUpBtn?.addEventListener('click', () => startSignUp('nav'));
+closingSignUpBtn?.addEventListener('click', () => startSignUp('closing'));
 navSignInBtn?.addEventListener('click', () => focusAuthCard('login'));
 switchToLoginLink?.addEventListener('click', () => switchTab('login'));
 
@@ -176,7 +183,8 @@ function showPendingPlanHint() {
 })();
 
 // Demo account: if the server has demo mode enabled, show a one-click
-// "Try the demo" CTA that logs in with the shared demo credentials.
+// "Try live demo" CTA that logs in with the shared demo credentials.
+// It replaces the hero sign-up button so the hero keeps a single main action.
 let demoCredentials = null;
 
 function loginAsDemo() {
@@ -207,8 +215,9 @@ function loginAsDemo() {
 
     function loadDemoCredentials(demoCredentials) {
         if (demoCredentials && demoCredentials.enabled) {
-            heroActions?.classList.add('hero-actions--has-demo');
+            heroSignUpBtn.hidden = true;
             heroDemoBtn.hidden = false;
+            heroDemoNote.hidden = false;
             heroDemoBtn.addEventListener('click', loginAsDemo);
         }
     }
