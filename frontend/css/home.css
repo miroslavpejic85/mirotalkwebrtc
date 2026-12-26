@@ -1359,13 +1359,13 @@ html[data-theme='light'] {
     --hover-color: #174cbf;
     --text-color: #202733;
     --box-shadow: 0 20px 60px rgba(31, 41, 55, 0.13);
-    --input-bg: #f2f5f9;
+    --input-bg: #ffffff;
     --hover-ring: rgba(36, 94, 219, 0.2);
     --hover-bg-strong: rgba(36, 94, 219, 0.09);
     --hover-bg-emphasis: rgba(36, 94, 219, 0.11);
-    --text-muted: #697386;
-    --text-placeholder: #7c8799;
-    --text-light: #556176;
+    --text-muted: #5a6478;
+    --text-placeholder: #667085;
+    --text-light: #4b5466;
 }
 
 html[data-theme='light'] ::-webkit-scrollbar-thumb {
@@ -1418,6 +1418,10 @@ html[data-theme='light'] .nav-links .nav-theme {
     border-color: #cdd4df;
 }
 
+html[data-theme='light'] .hero-trust i {
+    color: #1c9150;
+}
+
 html[data-theme='light'] .main {
     border: 1px solid #dce2eb;
 }
@@ -1427,7 +1431,7 @@ html[data-theme='light'] .tab-header {
 }
 
 html[data-theme='light'] .tab-btn {
-    color: #697386;
+    color: #5a6478;
 }
 
 html[data-theme='light'] .tab-btn:hover {
@@ -1437,22 +1441,25 @@ html[data-theme='light'] .tab-btn:hover {
 
 html[data-theme='light'] .tab-btn.active {
     color: #172033;
+    font-weight: 700;
 }
 
-html[data-theme='light'] .input-group {
-    border-color: #e1e6ee;
+/* :where() lets the focus and invalid borders win */
+:where(html[data-theme='light']) .input-group {
+    border-width: 1px;
+    border-color: #8a94a6;
 }
 
 html[data-theme='light'] .input-group input:-webkit-autofill,
 html[data-theme='light'] .input-group input:-webkit-autofill:hover,
 html[data-theme='light'] .input-group input:-webkit-autofill:focus,
 html[data-theme='light'] .input-group input:-webkit-autofill:active {
-    -webkit-box-shadow: 0 0 0 30px #f2f5f9 inset !important;
+    -webkit-box-shadow: 0 0 0 30px #ffffff inset !important;
 }
 
 html[data-theme='light'] #forgotPasswordLink,
 html[data-theme='light'] .landing-footer-inner {
-    color: #697386;
+    color: #5a6478;
 }
 
 html[data-theme='light'] .landing-footer,

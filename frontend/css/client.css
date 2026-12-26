@@ -5,54 +5,68 @@
     font-family: inherit;
 }
 
+/* Light palette. Every text token keeps at least 4.5:1 (WCAG AA) on panels, canvas and its own tint. */
 :root {
-    --body-color: #f6f7fb;
+    --body-color: #f4f6fa;
     --primary-color: #3a3b3c;
-    --color-hover: #439fff;
+    --color-hover: #174cbf;
     --panel-color: #fff;
     --text-color: #161b26;
-    --black-light-color: #5d6574;
-    --border-color: #e2e6ee;
-    --toggle-color: #ddd;
-    --box1-color: #f1f3f8;
-    --box2-color: #f1f3f8;
-    --box3-color: #f1f3f8;
-    --box4-color: #f1f3f8;
+    --black-light-color: #4b5466;
+    --border-color: #d9dfe9;
+    --toggle-color: #8a94a6;
+    --box1-color: #edf0f6;
+    --box2-color: #edf0f6;
+    --box3-color: #edf0f6;
+    --box4-color: #edf0f6;
     --title-icon-color: #fff;
     --tran-05: all 0.5s ease;
     --tran-03: all 0.3s ease;
-    --i-act-color-hover: #efff;
+    --i-act-color-hover: #174cbf;
     --input-color-schema: light;
-    --tr-child-color: #f4f6fa;
-    --accent-color: #2f63e8;
-    --accent-text: #2f63e8;
-    --danger-color: #d92d2d;
-    --danger-text: #d92d2d;
+    --tr-child-color: #f8f9fc;
+    --accent-color: #245edb;
+    --accent-text: #1d52c4;
+    --danger-color: #c62828;
+    --danger-text: #b42318;
     --radius-sm: 6px;
     --radius-md: 8px;
     --radius-lg: 12px;
     --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
     --shadow-md: 0 6px 18px rgba(16, 24, 40, 0.08);
-    --success-color: #4caf50;
-    --warning-color: #ff9800;
-    --purple-color: #9c27b0;
-    --accent-bg: rgba(55, 109, 249, 0.12);
-    --accent-bg-light: rgba(55, 109, 249, 0.1);
-    --success-bg: rgba(76, 175, 80, 0.12);
-    --danger-bg: rgba(255, 77, 77, 0.12);
-    --danger-bg-light: rgba(255, 77, 77, 0.08);
-    --warning-bg: rgba(255, 152, 0, 0.12);
-    --purple-bg: rgba(156, 39, 176, 0.12);
-    --success-badge-bg: rgba(76, 175, 80, 0.15);
-    --danger-badge-bg: rgba(244, 67, 54, 0.15);
-    --danger-badge-color: #f44336;
-    --hover-bg-subtle: rgba(67, 159, 255, 0.04);
-    --hover-bg-light: rgba(67, 159, 255, 0.08);
-    --hover-bg-medium: rgba(67, 159, 255, 0.1);
-    --hover-bg-strong: rgba(67, 159, 255, 0.12);
-    --hover-bg-emphasis: rgba(67, 159, 255, 0.15);
-    --hover-ring: rgba(67, 159, 255, 0.3);
-    --accent-ring: rgba(55, 109, 249, 0.1);
+    --success-color: #17703a;
+    --success-fill: #1c9150;
+    --warning-color: #9a5200;
+    --purple-color: #86249b;
+    --accent-bg: rgba(36, 94, 219, 0.09);
+    --accent-bg-light: rgba(36, 94, 219, 0.08);
+    --success-bg: rgba(23, 112, 58, 0.1);
+    --danger-bg: rgba(198, 40, 40, 0.09);
+    --danger-bg-light: rgba(198, 40, 40, 0.07);
+    --warning-bg: rgba(154, 82, 0, 0.1);
+    --purple-bg: rgba(134, 36, 155, 0.09);
+    --success-badge-bg: rgba(23, 112, 58, 0.11);
+    --danger-badge-bg: rgba(180, 35, 24, 0.1);
+    --danger-badge-color: #b42318;
+    --hover-bg-subtle: rgba(36, 94, 219, 0.04);
+    --hover-bg-light: rgba(36, 94, 219, 0.07);
+    --hover-bg-medium: rgba(36, 94, 219, 0.08);
+    --hover-bg-strong: rgba(36, 94, 219, 0.1);
+    --hover-bg-emphasis: rgba(36, 94, 219, 0.12);
+    --hover-ring: rgba(36, 94, 219, 0.25);
+    --accent-ring: rgba(36, 94, 219, 0.18);
+    /* Fields are white with a 3:1 outline so they never read as disabled */
+    --field-bg: #fff;
+    --field-bg-raised: #fff;
+    --field-border: #8a94a6;
+    --placeholder-color: #667085;
+    --scrollbar-thumb: #aab3c2;
+    --status-ok-text: #17703a;
+    --status-ok-hover: #0f5a2d;
+    --status-warn-text: #8a4b08;
+    --status-warn-hover: #6f3b04;
+    --status-neutral-text: #566074;
+    --premium-text: #8a4b08;
 }
 
 body {
@@ -91,6 +105,38 @@ body.dark {
     --hover-bg-light: rgba(67, 159, 255, 0.1);
     --hover-bg-medium: rgba(67, 159, 255, 0.12);
     --hover-bg-strong: rgba(67, 159, 255, 0.15);
+    --danger-color: #d92d2d;
+    --success-color: #4caf50;
+    --success-fill: #4caf50;
+    --warning-color: #ff9800;
+    --purple-color: #9c27b0;
+    --accent-bg: rgba(55, 109, 249, 0.12);
+    --accent-bg-light: rgba(55, 109, 249, 0.1);
+    --success-bg: rgba(76, 175, 80, 0.12);
+    --danger-bg: rgba(255, 77, 77, 0.12);
+    --danger-bg-light: rgba(255, 77, 77, 0.08);
+    --warning-bg: rgba(255, 152, 0, 0.12);
+    --purple-bg: rgba(156, 39, 176, 0.12);
+    --success-badge-bg: rgba(76, 175, 80, 0.15);
+    --danger-badge-bg: rgba(244, 67, 54, 0.15);
+    --danger-badge-color: #f44336;
+    --hover-bg-emphasis: rgba(67, 159, 255, 0.15);
+    --hover-ring: rgba(67, 159, 255, 0.3);
+    --accent-ring: rgba(55, 109, 249, 0.1);
+    --status-ok-text: #2f9e6b;
+    --status-ok-hover: #228a5a;
+    --status-warn-text: #b7791f;
+    --status-warn-hover: #975a16;
+    --status-neutral-text: #8a93a0;
+    --premium-text: #b66b19;
+    --field-bg: #18191a;
+    --field-bg-raised: #3a3b3c;
+    --field-border: #4d4c4c;
+}
+
+/* The page scrollbar reads tokens from html, which body.dark cannot override. */
+html:has(body.dark) {
+    --scrollbar-thumb: #3a3b3c;
 }
 
 ::-webkit-scrollbar {
@@ -103,7 +149,7 @@ body.dark {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--primary-color);
+    background: var(--scrollbar-thumb);
     border-radius: 12px;
     transition: all 0.3s ease;
 }
@@ -316,7 +362,7 @@ button:focus-visible,
     padding: 3px 8px;
     color: var(--accent-color);
     background: var(--accent-bg);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
 }
 
@@ -382,9 +428,9 @@ button:focus-visible,
     border: 1px solid rgba(224, 152, 69, 0.45);
     border-radius: 10px;
     padding: 2px 7px;
-    color: #b66b19;
+    color: var(--premium-text);
     background: rgba(224, 152, 69, 0.12);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     vertical-align: middle;
 }
@@ -426,7 +472,7 @@ button:focus-visible,
 }
 
 .availability-publish input:checked + .availability-switch {
-    background: var(--success-color);
+    background: var(--success-fill);
 }
 
 .availability-publish input:checked + .availability-switch::after {
@@ -461,7 +507,7 @@ button:focus-visible,
     height: 38px;
     place-items: center;
     border-radius: 7px;
-    color: #b66b19;
+    color: var(--premium-text);
     background: rgba(224, 152, 69, 0.16);
     font-size: 20px;
 }
@@ -482,10 +528,10 @@ button:focus-visible,
 
 .booking-premium-notice button {
     min-height: 38px;
-    border: 1px solid #b66b19;
+    border: 1px solid var(--premium-text);
     border-radius: 6px;
     padding: 0 14px;
-    color: #b66b19;
+    color: var(--premium-text);
     background: var(--panel-color);
     font-size: 13px;
     font-weight: 700;
@@ -591,11 +637,11 @@ button:focus-visible,
 .weekly-times input {
     width: 100%;
     min-width: 0;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     padding: 10px 11px;
     color: var(--text-color);
-    background: var(--body-color);
+    background: var(--field-bg);
     color-scheme: var(--input-color-schema);
     font: inherit;
 }
@@ -620,9 +666,9 @@ button:focus-visible,
     display: flex;
     align-items: center;
     min-width: 0;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
-    background: var(--body-color);
+    background: var(--field-bg);
     overflow: hidden;
 }
 
@@ -2391,8 +2437,8 @@ body.dark .addRowDiv {
     width: 100%;
     padding: 10px 12px;
     border-radius: 8px;
-    border: 1px solid var(--border-color);
-    background: var(--body-color);
+    border: 1px solid var(--field-border);
+    background: var(--field-bg);
     color: var(--text-color);
     color-scheme: var(--input-color-schema);
     font-size: 14px;
@@ -2596,6 +2642,10 @@ body.dark .addRowDiv {
     caret-color: var(--text-color);
 }
 
+.addRowDiv .addrow-field input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 30px var(--field-bg-raised) inset !important;
+}
+
 .addRowDiv .date-time {
     display: inline;
     justify-content: space-around;
@@ -2675,8 +2725,8 @@ body.dark .addRowDiv {
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    background-color: var(--box1-color);
-    border: 1px solid var(--border-color);
+    background-color: var(--field-bg-raised);
+    border: 1px solid var(--field-border);
     border-radius: 10px;
     margin-bottom: 12px;
     transition: var(--tran-03);
@@ -2829,8 +2879,8 @@ body.dark .addRowDiv {
     justify-content: space-between;
     padding: 10px 12px;
     border-radius: 6px;
-    border: 1px solid var(--border-color);
-    background: var(--body-color);
+    border: 1px solid var(--field-border);
+    background: var(--field-bg);
     color: var(--text-color);
     font-size: 14px;
     cursor: pointer;
@@ -2839,6 +2889,11 @@ body.dark .addRowDiv {
     transition:
         border-color 0.2s ease,
         box-shadow 0.2s ease;
+}
+
+/* Already framed by the field or the row, so keep the inner outline quiet */
+:where(.addrow-field, td) .custom-dropdown-trigger {
+    border-color: var(--border-color);
 }
 
 .custom-dropdown-trigger:hover {
@@ -3722,7 +3777,7 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
 #myInput {
     height: 36px;
     padding: 0 12px 0 32px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background-color: var(--panel-color);
     color: var(--text-color);
@@ -3942,7 +3997,7 @@ tr:nth-child(even) {
 .swal2-select {
     font-size: 14px !important;
     border-radius: 6px !important;
-    border: 1px solid var(--border-color) !important;
+    border: 1px solid var(--field-border) !important;
     background-color: var(--panel-color) !important;
     color: var(--text-color) !important;
 }
@@ -4876,7 +4931,7 @@ body.dark .top-workspace .demo-badge {
 .page-status span {
     width: 7px;
     height: 7px;
-    background: var(--success-color);
+    background: var(--success-fill);
     border-radius: 50%;
     box-shadow: 0 0 0 3px var(--success-bg);
 }
@@ -5438,7 +5493,7 @@ td input.flatpickr-time {
 #usersSearchInput {
     height: 36px;
     padding: 0 12px 0 32px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background-color: var(--panel-color);
     color: var(--text-color);
@@ -5456,7 +5511,7 @@ td input.flatpickr-time {
 .users-plan-filter {
     height: 36px;
     padding: 0 32px 0 12px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
     background-color: var(--panel-color);
     color: var(--text-color);
@@ -5851,9 +5906,9 @@ body.dark #usersTable td .user-plan-badge.yearly {
     width: 100%;
     box-sizing: border-box;
     padding: 8px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
-    background: var(--box1-color);
+    background: var(--field-bg-raised);
     color: var(--text-color);
     font: inherit;
     outline: none;
@@ -5967,9 +6022,9 @@ body.dark #usersTable td .user-plan-badge.yearly {
     width: 100%;
     margin-top: 6px;
     padding: 8px 10px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--field-border);
     border-radius: 6px;
-    background: var(--box1-color);
+    background: var(--field-bg-raised);
     color: var(--text-color);
     color-scheme: var(--input-color-schema);
 }
@@ -6090,7 +6145,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 .inv-history-badge-sent {
     background: rgba(47, 158, 107, 0.12);
-    color: #2f9e6b;
+    color: var(--status-ok-text);
 }
 .inv-history-badge-failed,
 .inv-history-badge-dead {
@@ -6100,7 +6155,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 .inv-history-badge-superseded,
 .inv-history-badge-canceled {
     background: rgba(138, 147, 160, 0.14);
-    color: #8a93a0;
+    color: var(--status-neutral-text);
 }
 .inv-history-empty {
     display: flex;
@@ -6175,11 +6230,11 @@ body.dark #usersTable td .user-plan-badge.yearly {
     padding: 2px 8px;
     margin-right: 4px;
     border-radius: 999px;
-    font-size: 0.72em;
-    font-weight: 600;
+    font-size: 11px;
+    font-weight: 700;
     letter-spacing: 0.3px;
     text-transform: uppercase;
-    color: #2f9e6b;
+    color: var(--status-ok-text);
     background: rgba(47, 158, 107, 0.12);
     border: 1px solid rgba(47, 158, 107, 0.35);
     vertical-align: middle;
@@ -6196,19 +6251,19 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 .recurring-badge:hover {
     background: rgba(47, 158, 107, 0.2);
-    color: #228a5a;
+    color: var(--status-ok-hover);
 }
 .reminder-badge {
-    color: #b7791f;
+    color: var(--status-warn-text);
     background: rgba(183, 121, 31, 0.12);
     border-color: rgba(183, 121, 31, 0.35);
 }
 .reminder-badge:hover {
-    color: #975a16;
+    color: var(--status-warn-hover);
     background: rgba(183, 121, 31, 0.2);
 }
 .reminder-badge-sent {
-    color: #2f9e6b;
+    color: var(--status-ok-text);
     background: rgba(47, 158, 107, 0.12);
     border-color: rgba(47, 158, 107, 0.35);
     cursor: default;
@@ -6234,14 +6289,14 @@ body.dark #usersTable td .user-plan-badge.yearly {
     font-size: 0.9em;
 }
 .recurring-badge-off {
-    color: #8a93a0;
+    color: var(--status-neutral-text);
     background: rgba(138, 147, 160, 0.1);
     border-color: rgba(138, 147, 160, 0.3);
     cursor: default;
 }
 .recurring-badge-off:hover {
     background: rgba(138, 147, 160, 0.1);
-    color: #8a93a0;
+    color: var(--status-neutral-text);
 }
 
 /* ===== Custom tippy theme for the recurring badge ===== */
@@ -7304,4 +7359,53 @@ body.dark .dash-content .boxes .box:hover {
 
 .account-created br {
     display: none;
+}
+
+/* ==================== Emphasis & Light Theme Fields ==================== */
+/* Bold marks what identifies a row, where you are and its status; hints and placeholders stay regular. */
+.nav-links li button.active .link-name,
+.dataTables_paginate .active .page-link,
+#usersTable td .user-active-badge,
+#usersTable td .user-2fa-badge,
+#usersTable td .user-plan-badge {
+    font-weight: 700;
+}
+
+#myTable .room-title-cell input,
+#usersTable td:first-child input {
+    font-weight: 600;
+}
+
+.addrow-section-label,
+.account-section-label,
+.settings-section-label {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Values would otherwise inherit the label weight and compete with it */
+.availability-grid input,
+.availability-grid textarea,
+.availability-grid select {
+    font-weight: 500;
+}
+
+::placeholder {
+    font-weight: 400;
+}
+
+.dataTables_paginate .active .page-link {
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    background-color: var(--accent-bg);
+}
+
+/* Light only: labels read darker than the hints around them */
+:where(body:not(.dark)) .availability-grid label {
+    color: var(--text-color);
+}
+
+:where(body:not(.dark)) ::placeholder {
+    color: var(--placeholder-color);
+    opacity: 1;
 }
