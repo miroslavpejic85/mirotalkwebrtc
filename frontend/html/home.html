@@ -107,9 +107,9 @@
                 </p>
 
                 <ul class="hero-features">
-                    <li><i class="uil uil-calendar-alt"></i> Schedule and manage rooms</li>
-                    <li><i class="uil uil-link"></i> Invite with a single link</li>
-                    <li><i class="uil uil-lock-access"></i> Private by design</li>
+                    <li><i class="uil uil-clock"></i> Booking page for your availability</li>
+                    <li><i class="uil uil-calendar-alt"></i> {{APP_FEATURE_CALENDAR}}</li>
+                    <li><i class="uil uil-envelope-send"></i> {{APP_FEATURE_EMAIL}}</li>
                     <li><i class="uil uil-globe"></i> No downloads required</li>
                 </ul>
 
@@ -129,7 +129,7 @@
 
                 <div class="hero-trust">
                     <span><i class="uil uil-check-circle"></i> Encrypted calls</span>
-                    <span><i class="uil uil-check-circle"></i> No media storage</span>
+                    <span><i class="uil uil-check-circle"></i> Guests need no account</span>
                     <span><i class="uil uil-check-circle"></i> Self-host ready</span>
                 </div>
 
@@ -347,12 +347,6 @@
                         </div>
                     </section>
                 </div>
-
-                <div class="auth-badges">
-                    <span><i class="uil uil-shield-check"></i> Encrypted</span>
-                    <span><i class="uil uil-bolt"></i> No install</span>
-                    <span><i class="uil uil-check-circle"></i> {{APP_SIGNUP_BADGE}}</span>
-                </div>
             </div>
         </div>
 
@@ -387,8 +381,11 @@
         <section class="closing-cta">
             <div>
                 <span>Make your next meeting easier</span>
-                <h2>Your workspace is only a minute away.</h2>
+                <h2>See how simple scheduling can be.</h2>
             </div>
+            <button id="closingDemoBtn" type="button" class="closing-cta-button" hidden>
+                <i class="uil uil-play-circle"></i> Try live demo
+            </button>
             <button id="closingSignUpBtn" type="button" class="closing-cta-button">
                 {{APP_SIGNUP_CTA}} <i class="uil uil-arrow-right"></i>
             </button>

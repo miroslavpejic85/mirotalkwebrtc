@@ -108,6 +108,7 @@ const heroSignUpBtn = document.getElementById('heroSignUpBtn');
 const heroDemoBtn = document.getElementById('heroDemoBtn');
 const heroDemoNote = document.getElementById('heroDemoNote');
 const closingSignUpBtn = document.getElementById('closingSignUpBtn');
+const closingDemoBtn = document.getElementById('closingDemoBtn');
 const navSignUpBtn = document.getElementById('navSignUpBtn');
 const navSignInBtn = document.getElementById('navSignInBtn');
 const switchToLoginLink = document.getElementById('switchToLoginLink');
@@ -184,7 +185,7 @@ function showPendingPlanHint() {
 
 // Demo account: if the server has demo mode enabled, show a one-click
 // "Try live demo" CTA that logs in with the shared demo credentials.
-// It replaces the hero sign-up button so the hero keeps a single main action.
+// It replaces the hero and closing sign-up buttons so each keeps a single main action.
 let demoCredentials = null;
 
 function loginAsDemo() {
@@ -216,9 +217,12 @@ function loginAsDemo() {
     function loadDemoCredentials(demoCredentials) {
         if (demoCredentials && demoCredentials.enabled) {
             heroSignUpBtn.hidden = true;
-            heroDemoBtn.hidden = false;
+            closingSignUpBtn.hidden = true;
             heroDemoNote.hidden = false;
-            heroDemoBtn.addEventListener('click', loginAsDemo);
+            [heroDemoBtn, closingDemoBtn].forEach((btn) => {
+                btn.hidden = false;
+                btn.addEventListener('click', loginAsDemo);
+            });
         }
     }
 })();

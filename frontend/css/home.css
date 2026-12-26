@@ -1044,7 +1044,8 @@ body.home > .swal2-container {
 }
 
 /* The global button display would otherwise override the hidden attribute */
-.hero-actions [hidden] {
+.hero-actions [hidden],
+.closing-cta [hidden] {
     display: none;
 }
 
@@ -1191,33 +1192,6 @@ body.home > .swal2-container {
     color: #fff;
     transform: none;
     box-shadow: none;
-}
-
-.auth-badges {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin: 18px auto 4px;
-    padding: 0 20px;
-}
-
-.auth-badges span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-light);
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
-}
-
-.auth-badges span i {
-    color: var(--hover-color);
-    font-size: 13px;
 }
 
 /* Product workflow */
@@ -1482,7 +1456,6 @@ html[data-theme='light'] .landing-footer-inner {
 }
 
 html[data-theme='light'] .landing-footer,
-html[data-theme='light'] .auth-badges span,
 html[data-theme='light'] .hero-mockup,
 html[data-theme='light'] .workflow-band,
 html[data-theme='light'] .workflow-steps,
@@ -1490,7 +1463,6 @@ html[data-theme='light'] .workflow-steps article + article {
     border-color: #dce2eb;
 }
 
-html[data-theme='light'] .auth-badges span,
 html[data-theme='light'] .hero-mockup {
     background: rgba(255, 255, 255, 0.72);
 }
