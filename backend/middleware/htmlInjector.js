@@ -1,7 +1,6 @@
 const fs = require('fs');
 
 const packageJson = require('../../package.json');
-const { isProviderAvailable } = require('../lib/calendarSync');
 const logs = require('../common/logs');
 
 const log = new logs('HtmlInjector');
@@ -40,13 +39,6 @@ class HtmlInjector {
         const analytics = this.config?.ANALYTICS || {};
         // Paid SaaS deployments have no free tier, so signup CTAs must not promise one.
         const saasEnabled = this.config?.SAAS?.enabled === true;
-        // Calendar sync and reminders are optional, so only promise what this deployment has configured.
-        const calendarProviders = [
-            ['google', 'Google'],
-            ['microsoft', 'Outlook'],
-        ]
-            .filter(([provider]) => isProviderAvailable(provider))
-            .map(([, name]) => name);
         return {
             APP_NAME: escapeHtml(this.config?.App?.Name || 'MiroTalk WEB'),
             APP_VERSION: this.config?.App?.ShowVersion === false ? '' : escapeHtml(`v${packageJson.version}`),
@@ -55,9 +47,7 @@ class HtmlInjector {
             APP_SIGNUP_PLAN_NOTE: saasEnabled
                 ? 'Creating an account is free. A paid plan is required to use your workspace.'
                 : '',
-            APP_FEATURE_CALENDAR: calendarProviders.length
-                ? `${calendarProviders.join(' &amp; ')} calendar sync`
-                : 'Calendar invites for every booking',
+            // Reminders are optional, so only promise them when this deployment has them enabled.
             APP_FEATURE_EMAIL: this.config?.EMAIL_INVITATION?.reminders
                 ? 'Automatic email reminders'
                 : 'Invite with a single link',

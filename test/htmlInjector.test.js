@@ -108,41 +108,14 @@ test('signup CTAs only promise a free start when SaaS billing is disabled', () =
     assert.equal(render({}), 'Start free|Free to start.|');
 });
 
-test('home features only promise calendar sync and reminders when they are configured', () => {
-    const keys = [
-        'CALENDAR_SYNC_GOOGLE_CLIENT_ID',
-        'CALENDAR_SYNC_GOOGLE_CLIENT_SECRET',
-        'CALENDAR_SYNC_MICROSOFT_CLIENT_ID',
-        'CALENDAR_SYNC_MICROSOFT_CLIENT_SECRET',
-        'CALENDAR_SYNC_ENCRYPTION_KEY',
-    ];
-    const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-    const features = (config = {}) => {
+test('home features only promise email reminders when they are enabled', () => {
+    const emailFeature = (config) => {
         const injector = Object.create(HtmlInjector.prototype);
         injector.config = config;
-        const { APP_FEATURE_CALENDAR, APP_FEATURE_EMAIL } = injector.getInjectData();
-        return [APP_FEATURE_CALENDAR, APP_FEATURE_EMAIL];
+        return injector.getInjectData().APP_FEATURE_EMAIL;
     };
 
-    try {
-        keys.forEach((key) => delete process.env[key]);
-        assert.deepEqual(features(), ['Calendar invites for every booking', 'Invite with a single link']);
-
-        process.env.CALENDAR_SYNC_ENCRYPTION_KEY = 'test';
-        process.env.CALENDAR_SYNC_GOOGLE_CLIENT_ID = 'id';
-        process.env.CALENDAR_SYNC_GOOGLE_CLIENT_SECRET = 'secret';
-        assert.equal(features()[0], 'Google calendar sync');
-
-        process.env.CALENDAR_SYNC_MICROSOFT_CLIENT_ID = 'id';
-        process.env.CALENDAR_SYNC_MICROSOFT_CLIENT_SECRET = 'secret';
-        assert.deepEqual(features({ EMAIL_INVITATION: { reminders: true } }), [
-            'Google &amp; Outlook calendar sync',
-            'Automatic email reminders',
-        ]);
-    } finally {
-        for (const key of keys) {
-            if (saved[key] === undefined) delete process.env[key];
-            else process.env[key] = saved[key];
-        }
-    }
+    assert.equal(emailFeature({ EMAIL_INVITATION: { reminders: true } }), 'Automatic email reminders');
+    assert.equal(emailFeature({ EMAIL_INVITATION: { reminders: false } }), 'Invite with a single link');
+    assert.equal(emailFeature({}), 'Invite with a single link');
 });
