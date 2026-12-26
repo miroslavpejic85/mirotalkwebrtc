@@ -6912,6 +6912,23 @@ body.dark #usersTable td .user-plan-badge.yearly {
     min-height: 52px;
 }
 
+.settings-version-item {
+    gap: 10px;
+}
+
+.settings-version {
+    margin-left: auto;
+    color: var(--black-light-color);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* App.ShowVersion: false renders an empty version, so hide the whole section */
+.settings-version-item:has(.settings-version:empty),
+.settings-section-label:has(+ .settings-version-item .settings-version:empty) {
+    display: none;
+}
+
 @media (max-width: 480px) {
     .accountDiv,
     .settingsDiv {
