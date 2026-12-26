@@ -26,8 +26,45 @@ function tfaCodeInputHtml(id, placeholder = '123456') {
     return `<input id="${id}" class="swal2-input tfa-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="${placeholder}" aria-label="Verification code" />`;
 }
 
+// SweetAlert only confirms on Enter for its built-in inputs, so custom inputs need their own handler.
+function tfaConfirmOnEnter(inputId) {
+    document.getElementById(inputId)?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (!event.repeat) Swal.clickConfirm();
+    });
+}
+
+// Confirms once 6 digits are entered. The same code is never resubmitted, as failed attempts lock the account.
+function tfaConfirmWhenComplete(inputId) {
+    let lastCode = null;
+    document.getElementById(inputId).addEventListener('input', (event) => {
+        const code = event.target.value.replace(/\s/g, '');
+        if (!/^\d{6}$/.test(code) || code === lastCode) return;
+        lastCode = code;
+        Swal.clickConfirm();
+    });
+}
+
+// Shows the error and returns the focus to the input, which loses it while the dialog is verifying.
+function tfaReject(inputId, message) {
+    Swal.showValidationMessage(message);
+    const input = document.getElementById(inputId);
+    input.focus();
+    input.select();
+    return false;
+}
+
 // Asks for an authenticator (or backup) code and passes it to submit(code); submit errors are shown inline.
-function tfaPromptCode({ title, text, confirmText = 'Verify', submit, extraHtml = '', collect }) {
+function tfaPromptCode({
+    title,
+    text,
+    confirmText = 'Verify',
+    submit,
+    extraHtml = '',
+    collect,
+    submitWhenComplete = false,
+}) {
     return Swal.fire({
         ...tfaSwalBase,
         icon: 'info',
@@ -35,21 +72,25 @@ function tfaPromptCode({ title, text, confirmText = 'Verify', submit, extraHtml 
         html: `<p class="tfa-text">${text}</p>${extraHtml}${tfaCodeInputHtml('tfa-code', '123456 or backup code')}`,
         confirmButtonText: `<i class="uil uil-shield-check"></i> ${confirmText}`,
         showLoaderOnConfirm: true,
-        didOpen: () => document.getElementById(extraHtml ? 'tfa-password' : 'tfa-code')?.focus(),
+        didOpen: () => {
+            tfaConfirmOnEnter('tfa-password');
+            tfaConfirmOnEnter('tfa-code');
+            if (submitWhenComplete) tfaConfirmWhenComplete('tfa-code');
+            document.getElementById(extraHtml ? 'tfa-password' : 'tfa-code')?.focus();
+        },
         preConfirm: async () => {
             const code = document.getElementById('tfa-code').value.trim();
             const extra = collect ? collect() : {};
             if (extra === false) return false;
             if (!code) {
-                Swal.showValidationMessage('Enter the 6-digit code from your authenticator app or a backup code');
-                return false;
+                return tfaReject('tfa-code', 'Enter the 6-digit code from your authenticator app or a backup code');
             }
             try {
                 return await submit(code, extra);
             } catch (error) {
                 if (error?.response?.data?.code === 'TWO_FACTOR_EXPIRED') return { expired: true, error };
-                Swal.showValidationMessage(tfaErrorMessage(error, 'Invalid verification code'));
-                return false;
+                const inputId = error?.response?.data?.code === 'INVALID_PASSWORD' ? 'tfa-password' : 'tfa-code';
+                return tfaReject(inputId, tfaErrorMessage(error, 'Invalid verification code'));
             }
         },
     }).then((result) => (result.isConfirmed ? result.value : null));
@@ -77,20 +118,20 @@ function tfaSetupDialog({ secret, otpauthUrl, title = 'Set up two-factor sign-in
         showLoaderOnConfirm: true,
         didOpen: () => {
             new QRious({ element: document.getElementById('tfa-qr'), value: otpauthUrl, size: 200 });
+            tfaConfirmOnEnter('tfa-code');
+            tfaConfirmWhenComplete('tfa-code');
             document.getElementById('tfa-code').focus();
         },
         preConfirm: async () => {
             const code = document.getElementById('tfa-code').value.trim();
             if (!/^\d{6}$/.test(code.replace(/\s/g, ''))) {
-                Swal.showValidationMessage('Enter the 6-digit code from your authenticator app');
-                return false;
+                return tfaReject('tfa-code', 'Enter the 6-digit code from your authenticator app');
             }
             try {
                 return await verify(code);
             } catch (error) {
                 if (error?.response?.data?.code === 'TWO_FACTOR_EXPIRED') return { expired: true, error };
-                Swal.showValidationMessage(tfaErrorMessage(error, 'Invalid verification code'));
-                return false;
+                return tfaReject('tfa-code', tfaErrorMessage(error, 'Invalid verification code'));
             }
         },
     }).then((result) => (result.isConfirmed ? result.value : null));
@@ -148,6 +189,7 @@ async function tfaCompleteSignIn(loginResponse) {
         title: 'Two-factor sign-in',
         text: 'Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes.',
         submit: (code) => userLoginTwoFactor({ challenge: loginResponse.challenge, code }),
+        submitWhenComplete: true,
     });
     if (result && !result.expired && result.backupCodesRemaining !== undefined && result.backupCodesRemaining <= 2) {
         sessionStorage.setItem(
@@ -197,18 +239,19 @@ async function tfaEnableFlow() {
         html: `<p class="tfa-text">Confirm your password to continue.</p>${tfaPasswordHtml}`,
         confirmButtonText: 'Continue',
         showLoaderOnConfirm: true,
-        didOpen: () => document.getElementById('tfa-password').focus(),
+        didOpen: () => {
+            tfaConfirmOnEnter('tfa-password');
+            document.getElementById('tfa-password').focus();
+        },
         preConfirm: async () => {
             const password = document.getElementById('tfa-password').value;
             if (!password) {
-                Swal.showValidationMessage('Enter your current password');
-                return false;
+                return tfaReject('tfa-password', 'Enter your current password');
             }
             try {
                 return await twoFactorSetup(password);
             } catch (error) {
-                Swal.showValidationMessage(tfaErrorMessage(error, 'Unable to start setup'));
-                return false;
+                return tfaReject('tfa-password', tfaErrorMessage(error, 'Unable to start setup'));
             }
         },
     });
@@ -241,8 +284,7 @@ async function tfaDisableFlow() {
         collect: () => {
             const password = document.getElementById('tfa-password').value;
             if (!password) {
-                Swal.showValidationMessage('Enter your current password');
-                return false;
+                return tfaReject('tfa-password', 'Enter your current password');
             }
             return { password };
         },

@@ -42,6 +42,87 @@ test('shared dialog defaults preserve per-dialog options and toast behavior', ()
     assert.equal(calls[2].timer, 1000);
 });
 
+async function openTwoFactorDialog(open) {
+    let confirms = 0;
+    const inputs = {};
+    const getInput = (id) =>
+        (inputs[id] ??= {
+            value: '',
+            listeners: {},
+            addEventListener(type, listener) {
+                this.listeners[type] = listener;
+            },
+            focus() {},
+        });
+    const context = {
+        Swal: {
+            fire: async (options) => {
+                options.didOpen();
+                return { isConfirmed: false };
+            },
+            clickConfirm: () => confirms++,
+        },
+        document: {
+            getElementById: (id) => (id.startsWith('tfa-') ? getInput(id) : null),
+            createElement: () => ({}),
+        },
+        QRious: class {},
+    };
+    context.window = context;
+    vm.createContext(context);
+    vm.runInContext(readFrontend('js/two-factor.js'), context);
+    await open(context);
+    return {
+        type(value) {
+            const input = getInput('tfa-code');
+            input.value = value;
+            input.listeners.input?.({ target: input });
+        },
+        press(id, event) {
+            getInput(id).listeners.keydown({ preventDefault() {}, ...event });
+        },
+        confirms: () => confirms,
+    };
+}
+
+const openSignIn = (context) => context.tfaCompleteSignIn({ twoFactorRequired: true, challenge: 'c' });
+const openSetup = (context) => context.tfaSetupDialog({ secret: 'ABCDEFGH', otpauthUrl: 'otpauth://totp/x' });
+
+for (const [name, open] of [
+    ['sign-in', openSignIn],
+    ['setup', openSetup],
+]) {
+    test(`two-factor ${name} submits each complete 6-digit code once`, async () => {
+        const dialog = await openTwoFactorDialog(open);
+        for (const value of ['12345', 'abcd-efgh', '2345-678']) dialog.type(value);
+        assert.equal(dialog.confirms(), 0);
+        dialog.type('123456');
+        dialog.type('123456 ');
+        assert.equal(dialog.confirms(), 1);
+        dialog.type('654 321');
+        assert.equal(dialog.confirms(), 2);
+    });
+}
+
+test('two-factor code submits on Enter, ignoring key repeat, composition and other keys', async () => {
+    const dialog = await openTwoFactorDialog(openSignIn);
+    dialog.press('tfa-code', { key: 'a' });
+    dialog.press('tfa-code', { key: 'Enter', repeat: true });
+    dialog.press('tfa-code', { key: 'Enter', isComposing: true });
+    assert.equal(dialog.confirms(), 0);
+    dialog.press('tfa-code', { key: 'Enter' });
+    assert.equal(dialog.confirms(), 1);
+});
+
+test('turning off two-factor needs an explicit confirmation from either input', async () => {
+    const dialog = await openTwoFactorDialog((context) => context.tfaDisableFlow());
+    dialog.type('123456');
+    assert.equal(dialog.confirms(), 0);
+    dialog.press('tfa-password', { key: 'Enter' });
+    dialog.press('tfa-code', { key: 'Enter' });
+    assert.equal(dialog.confirms(), 2);
+});
+
 const clientSource = readFrontend('js/client.js');
 
 function loadClientDialog(name, confirmed = false) {
