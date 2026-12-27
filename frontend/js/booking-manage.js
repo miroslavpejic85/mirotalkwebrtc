@@ -119,20 +119,80 @@ function publicBookingUrl() {
     return `${window.location.origin}/book/${encodeURIComponent(document.getElementById('booking-slug').value.trim())}`;
 }
 
-function canOpenPublicBookingPage() {
-    if (!bookingCanPublish) {
-        requirePaidPlan('Publishing a public booking page requires a paid plan.');
-        return false;
-    }
-    const enabled = document.getElementById('booking-enabled').checked;
+function canPublishBookingPage() {
+    if (bookingCanPublish) return true;
+    requirePaidPlan('Publishing a public booking page requires a paid plan.');
+    return false;
+}
+
+function isBookingPageLive() {
     const slug = document.getElementById('booking-slug').value.trim();
-    if (!enabled) {
-        popupMessage('warning', 'Enable Accept bookings and save availability before opening the public page');
+    return (
+        document.getElementById('booking-enabled').checked && !!bookingProfile?.enabled && slug === bookingProfile.slug
+    );
+}
+
+function collectBookingProfile() {
+    return {
+        enabled: document.getElementById('booking-enabled').checked,
+        displayName: document.getElementById('booking-display-name').value,
+        photoUrl: document.getElementById('booking-photo-url').value.trim(),
+        slug: document.getElementById('booking-slug').value,
+        timezone: document.getElementById('booking-timezone').value,
+        weeklyHours: collectWeeklyHours(),
+    };
+}
+
+// Offers to turn on bookings and save, so Preview and Share can continue. Resolves to true once the page is live.
+async function confirmPublishBookingPage({ openPage = false } = {}) {
+    if (!document.getElementById('availability-form').reportValidity()) return false;
+    const data = { ...collectBookingProfile(), enabled: true };
+    if (!data.weeklyHours.length) {
+        popupMessage('warning', 'Select at least one available day');
         return false;
     }
-    if (!bookingProfile?.enabled || slug !== bookingProfile.slug) {
-        popupMessage('warning', 'Save your availability changes before opening the public page');
-        return false;
+    const turnOn = !document.getElementById('booking-enabled').checked;
+    const action = openPage ? 'preview' : 'share';
+    let pageTab = null;
+    const result = await Swal.fire({
+        position: 'top',
+        icon: 'question',
+        title: turnOn ? 'Turn on bookings?' : 'Save changes?',
+        text: turnOn
+            ? 'Accept bookings is off, so your page is not public yet. Turn it on to continue. Any unsaved availability changes will be saved too.'
+            : 'Your page needs your latest availability changes. Save them to continue.',
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: `<i class="uil uil-check"></i> ${turnOn ? 'Turn on' : 'Save'} and ${action}`,
+        cancelButtonText: 'Not now',
+        showLoaderOnConfirm: true,
+        backdrop: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        allowEscapeKey: () => !Swal.isLoading(),
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        preConfirm: async () => {
+            // Open the tab during the click: browsers may block it once the save request has finished.
+            if (openPage) pageTab = window.open('', '_blank');
+            try {
+                return await bookingUpdateProfile(data);
+            } catch (error) {
+                pageTab?.close();
+                Swal.showValidationMessage(
+                    escapeHtml(error.response?.data?.message || 'Unable to turn on your booking page')
+                );
+                return false;
+            }
+        },
+    });
+    if (!result.isConfirmed) return false;
+    populateBookingProfile(result.value);
+    if (openPage) {
+        if (pageTab) pageTab.location.replace(publicBookingUrl());
+        popupMessage(
+            'toast',
+            pageTab ? 'Your booking page is live' : 'Your booking page is live. Click Preview page to open it.'
+        );
     }
     return true;
 }
@@ -335,16 +395,8 @@ document.getElementById('availability-form').addEventListener('submit', async ()
         return;
     }
     const saveButton = document.getElementById('booking-save');
-    const weeklyHours = collectWeeklyHours();
-    if (!weeklyHours.length) return popupMessage('warning', 'Select at least one available day');
-    const data = {
-        enabled: document.getElementById('booking-enabled').checked,
-        displayName: document.getElementById('booking-display-name').value,
-        photoUrl: document.getElementById('booking-photo-url').value.trim(),
-        slug: document.getElementById('booking-slug').value,
-        timezone: document.getElementById('booking-timezone').value,
-        weeklyHours,
-    };
+    const data = collectBookingProfile();
+    if (!data.weeklyHours.length) return popupMessage('warning', 'Select at least one available day');
     saveButton.disabled = true;
     saveButton.innerHTML = '<i class="uil uil-spinner-alt booking-spin"></i> Saving';
     try {
@@ -359,14 +411,18 @@ document.getElementById('availability-form').addEventListener('submit', async ()
 });
 
 document.getElementById('booking-preview').addEventListener('click', () => {
-    if (!canOpenPublicBookingPage()) return;
+    if (!canPublishBookingPage()) return;
+    if (!isBookingPageLive()) return confirmPublishBookingPage({ openPage: true });
     window.open(publicBookingUrl(), '_blank');
 });
 const bookingShareButton = document.getElementById('booking-share');
 bookingShareButton.addEventListener('click', async () => {
-    if (!canOpenPublicBookingPage()) return;
+    if (!canPublishBookingPage()) return;
+    const wasLive = isBookingPageLive();
+    if (!wasLive && !(await confirmPublishBookingPage())) return;
     try {
-        if (isMobile && typeof navigator.share === 'function') {
+        // The native share sheet needs a fresh click, so right after publishing use the dialog instead.
+        if (wasLive && isMobile && typeof navigator.share === 'function') {
             await navigator.share({
                 title: bookingProfile.title || 'Book a meeting',
                 text: `Book a meeting with ${bookingProfile.displayName}`,

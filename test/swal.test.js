@@ -236,6 +236,100 @@ for (const [file, title] of [
     });
 }
 
+function loadBookingPublish({ enabled = false, confirmed = true, saveError = null, blockTab = false } = {}) {
+    const source = readFrontend('js/booking-manage.js');
+    const names = ['publicBookingUrl', 'isBookingPageLive', 'collectBookingProfile', 'confirmPublishBookingPage'];
+    const elements = {
+        'booking-enabled': { checked: enabled },
+        'booking-slug': { value: 'my-page' },
+        'availability-form': { reportValidity: () => true },
+    };
+    const state = { dialogs: [], saved: [], validation: [], messages: [], tab: null };
+    const context = {
+        bookingProfile: { enabled: false, slug: 'my-page' },
+        document: { getElementById: (id) => (elements[id] ??= { value: '' }) },
+        window: {
+            location: { origin: 'https://example.com' },
+            open: () => {
+                if (blockTab) return null;
+                state.tab = {
+                    savesBeforeOpen: state.saved.length,
+                    close: () => (state.tab.closed = true),
+                    location: { replace: (url) => (state.tab.url = url) },
+                };
+                return state.tab;
+            },
+        },
+        Swal: {
+            fire: async (options) => {
+                state.dialogs.push(options);
+                const value = confirmed && (await options.preConfirm());
+                return { isConfirmed: !!value, value };
+            },
+            showValidationMessage: (message) => state.validation.push(message),
+        },
+        collectWeeklyHours: () => [{ dayOfWeek: 1 }],
+        bookingUpdateProfile: async (data) => {
+            state.saved.push(data);
+            if (saveError) throw { response: { data: { message: saveError } } };
+            return data;
+        },
+        populateBookingProfile: (profile) => {
+            context.bookingProfile = profile;
+            elements['booking-enabled'].checked = profile.enabled;
+        },
+        popupMessage: (type, message) => state.messages.push(message),
+        escapeHtml: (value) => value,
+    };
+    vm.createContext(context);
+    for (const name of names) {
+        const match = source.match(new RegExp(`^(?:async )?function ${name}\\([\\s\\S]*?^\\}`, 'm'));
+        assert.ok(match, `Missing function: ${name}`);
+        vm.runInContext(match[0], context);
+    }
+    return { context, state };
+}
+
+test('previewing a disabled booking page turns it on and opens it from one dialog', async () => {
+    const { context, state } = loadBookingPublish();
+    assert.equal(context.isBookingPageLive(), false);
+    assert.equal(await context.confirmPublishBookingPage({ openPage: true }), true);
+    assert.equal(state.dialogs[0].title, 'Turn on bookings?');
+    assert.equal(state.saved[0].enabled, true);
+    assert.equal(state.tab.savesBeforeOpen, 0);
+    assert.equal(state.tab.url, 'https://example.com/book/my-page');
+    assert.equal(context.isBookingPageLive(), true);
+});
+
+test('declining to turn on bookings changes nothing', async () => {
+    const { context, state } = loadBookingPublish({ confirmed: false });
+    assert.equal(await context.confirmPublishBookingPage({ openPage: true }), false);
+    assert.deepEqual(state.saved, []);
+    assert.equal(state.tab, null);
+    assert.equal(context.isBookingPageLive(), false);
+});
+
+test('a failed save keeps bookings off, closes the tab and shows the reason', async () => {
+    const { context, state } = loadBookingPublish({ saveError: 'That public link is already in use' });
+    assert.equal(await context.confirmPublishBookingPage({ openPage: true }), false);
+    assert.equal(state.tab.closed, true);
+    assert.deepEqual(state.validation, ['That public link is already in use']);
+    assert.equal(context.isBookingPageLive(), false);
+});
+
+test('a blocked preview tab still turns bookings on and says how to open the page', async () => {
+    const { context, state } = loadBookingPublish({ blockTab: true });
+    assert.equal(await context.confirmPublishBookingPage({ openPage: true }), true);
+    assert.match(state.messages[0], /Click Preview page/);
+});
+
+test('a switch turned on but not saved asks to save, and sharing opens no tab', async () => {
+    const { context, state } = loadBookingPublish({ enabled: true });
+    assert.equal(await context.confirmPublishBookingPage(), true);
+    assert.equal(state.dialogs[0].title, 'Save changes?');
+    assert.equal(state.tab, null);
+});
+
 function contrastWithWhite(hex) {
     const rgb = hex.match(/[a-f\d]{2}/gi).map((channel) => {
         const value = parseInt(channel, 16) / 255;
