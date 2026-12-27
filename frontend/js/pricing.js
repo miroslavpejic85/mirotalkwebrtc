@@ -154,11 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     subscribeYearly.addEventListener('click', () => startCheckout('yearly', subscribeYearly));
     buyLifetime.addEventListener('click', () => startCheckout('lifetime', buyLifetime));
     document.getElementById('pricingManageBilling').addEventListener('click', openBillingPortal);
-    document.getElementById('pricingLogoutLink').addEventListener('click', () => {
-        // /logout clears the cookie; also drop the header token api.js would keep sending.
-        window.sessionStorage.removeItem('userToken');
-        window.sessionStorage.removeItem('userId');
-    });
+    document.getElementById('pricingLogoutLink').addEventListener('click', clearStoredSession);
     document.getElementById('retryActivation').addEventListener('click', () => {
         waitForActivationThenRedirect(activationSessionId);
     });

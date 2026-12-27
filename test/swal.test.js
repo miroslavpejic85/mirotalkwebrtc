@@ -144,6 +144,7 @@ function loadClientDialog(name, confirmed = false) {
             return {};
         },
         openURL: (url) => redirects.push(url),
+        logout: (url = '/logout') => redirects.push(url),
         console: { log() {} },
         popupMessage() {},
         loadUsers() {},

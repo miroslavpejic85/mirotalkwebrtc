@@ -172,6 +172,8 @@ function showPendingPlanHint() {
     const params = new URLSearchParams(window.location.search);
     const plan = params.get('plan');
     if (PLAN_NAMES[plan]) savePendingPlan(plan);
+    // The server only shows this page without a valid session, except for ?signup=1: drop any leftover token.
+    if (params.get('signup') !== '1') clearStoredSession();
     if (params.get('signup') === '1') {
         focusAuthCard('signup');
     } else if (PLAN_NAMES[plan]) {

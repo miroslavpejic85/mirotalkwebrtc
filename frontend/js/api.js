@@ -9,6 +9,13 @@ const headers = userToken ? { 'x-access-token': userToken } : {};
 
 let isOidcMode = false;
 
+// /logout only clears the cookie: without this the tab keeps sending its header token and stays signed in.
+function clearStoredSession() {
+    window.sessionStorage.removeItem('userToken');
+    window.sessionStorage.removeItem('userId');
+    delete headers['x-access-token'];
+}
+
 // API USER
 
 function userAdminCreate(data) {
