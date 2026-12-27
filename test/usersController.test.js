@@ -22,7 +22,11 @@ const LOGS_PATH = path.resolve(__dirname, '../backend/common/logs.js');
 const AUTH_COOKIE_PATH = path.resolve(__dirname, '../backend/common/authCookie.js');
 const BCRYPT_PATH = require.resolve('bcryptjs');
 
+const config = require('../backend/config');
+
 function loadController(overrides = {}) {
+    const previousSaasEnabled = config.SAAS.enabled;
+    config.SAAS.enabled = overrides.saasEnabled || false;
     const createdUsers = [];
     const previousRegistrationMode = process.env.USER_REGISTRATION_MODE;
     if (overrides.userRegistrationMode !== undefined) {
@@ -111,6 +115,7 @@ function loadController(overrides = {}) {
         cleanup() {
             delete require.cache[CONTROLLER_PATH];
             delete require.cache[LOGIN_SESSION_PATH];
+            config.SAAS.enabled = previousSaasEnabled;
             if (previousRegistrationMode === undefined) delete process.env.USER_REGISTRATION_MODE;
             else process.env.USER_REGISTRATION_MODE = previousRegistrationMode;
             for (const [modulePath, cached] of previous) {
@@ -453,6 +458,53 @@ test('userConfirmation creates the account, signs it in and keeps the chosen pla
     assert.equal(cookieToken, 'session-for-user_new');
     assert.equal(res.redirectUrl, '/confirmation?status=success&plan=lifetime');
 });
+
+for (const { name, saasEnabled, admin = false, plan, redirectUrl, choosePlan } of [
+    {
+        name: 'SaaS user without a plan',
+        saasEnabled: true,
+        redirectUrl: '/confirmation?status=success&next=plan',
+        choosePlan: true,
+    },
+    {
+        name: 'SaaS user with a chosen plan',
+        saasEnabled: true,
+        plan: 'yearly',
+        redirectUrl: '/confirmation?status=success&plan=yearly&next=plan',
+        choosePlan: true,
+    },
+    {
+        name: 'SaaS admin',
+        saasEnabled: true,
+        admin: true,
+        redirectUrl: '/confirmation?status=success',
+        choosePlan: false,
+    },
+    { name: 'self-hosted user', saasEnabled: false, redirectUrl: '/confirmation?status=success', choosePlan: false },
+]) {
+    test(`userConfirmation points to the right next step (${name})`, async (t) => {
+        let emailOptions;
+        const harness = loadController({
+            saasEnabled,
+            isAdmin: async () => admin,
+            tokenDecode: () => ({ email: 'new@example.com', username: 'new-user', password: 'SecurePassword123!' }),
+            nodemailer: {
+                EMAIL_VERIFICATION: true,
+                getUpgradeMessage: () => '',
+                sendConfirmationOkEmail(username, email, options) {
+                    emailOptions = options;
+                },
+            },
+        });
+        t.after(harness.cleanup);
+        const res = createResponse();
+
+        await harness.controller.userConfirmation({ query: { token: 'confirmation-token', plan } }, res);
+
+        assert.equal(res.redirectUrl, redirectUrl);
+        assert.deepEqual(emailOptions, { choosePlan, plan: plan || null });
+    });
+}
 
 test('userConfirmation does not sign in again for an already confirmed email', async (t) => {
     let cookieSet = false;

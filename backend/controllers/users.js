@@ -385,8 +385,11 @@ async function userRoomsAllowed(req, res) {
     }
 }
 
-function getConfirmationRedirect(status, plan) {
-    return plan ? `/confirmation?status=${status}&plan=${plan}` : `/confirmation?status=${status}`;
+function getConfirmationRedirect(status, plan, choosePlan = false) {
+    const params = new URLSearchParams({ status });
+    if (plan) params.set('plan', plan);
+    if (choosePlan) params.set('next', 'plan');
+    return `/confirmation?${params}`;
 }
 
 async function userConfirmation(req, res) {
@@ -416,10 +419,12 @@ async function userConfirmation(req, res) {
             if (!(await twoFactorControllers.loginGate(userData, decoded.password))) {
                 await signInNewUser(res, userData, decoded.password);
             }
-            res.redirect(getConfirmationRedirect('success', plan));
+            // In SaaS mode the workspace stays locked until a plan is active; admins are exempt.
+            const choosePlan = !!config?.SAAS?.enabled && userData.role !== 'admin';
+            res.redirect(getConfirmationRedirect('success', plan, choosePlan));
             if (nodemailer.EMAIL_VERIFICATION) {
                 log.debug('Send email to the user');
-                nodemailer.sendConfirmationOkEmail(userData.username, userData.email);
+                nodemailer.sendConfirmationOkEmail(userData.username, userData.email, { choosePlan, plan });
             }
         } else {
             log.debug('User already confirmed');

@@ -89,6 +89,22 @@ test('transactional emails use safe branded HTML and plain-text alternatives', a
     assert.doesNotMatch(messages[4].html, /Password<\/td>|login credentials/i);
 });
 
+test('confirmed-account email leads to pricing only when a plan is needed', async (t) => {
+    const harness = loadMailer();
+    t.after(harness.cleanup);
+    const { mailer, messages } = harness;
+
+    await mailer.sendConfirmationOkEmail('Admin', 'user@example.com', { choosePlan: true });
+    await mailer.sendConfirmationOkEmail('Admin', 'user@example.com', { choosePlan: true, plan: 'yearly' });
+    await mailer.sendConfirmationOkEmail('Admin', 'user@example.com');
+
+    assert.match(messages[0].html, /href="https:\/\/meet\.example\.com\/pricing"[^>]*>Choose your plan</);
+    assert.match(messages[0].text, /https:\/\/meet\.example\.com\/pricing$/);
+    assert.doesNotMatch(messages[0].html + messages[0].text, /sign in/i);
+    assert.match(messages[1].html, /href="https:\/\/meet\.example\.com\/pricing\?plan=yearly"/);
+    assert.match(messages[2].html, /href="https:\/\/meet\.example\.com\/"[^>]*>Sign in to MiroTalk</);
+});
+
 test('meeting emails provide readable details and purpose-specific actions', async (t) => {
     const harness = loadMailer();
     t.after(harness.cleanup);

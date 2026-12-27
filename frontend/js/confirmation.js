@@ -20,6 +20,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const element = document.getElementById(elementId);
     if (element) element.style.display = 'flex';
 
+    // SaaS accounts without a plan cannot open the workspace yet: send them straight to pricing.
+    if (params.get('next') === 'plan') {
+        document.getElementById('confirmationContinue').setAttribute('href', '/pricing');
+        document.getElementById('confirmationContinueLabel').textContent = 'Choose your plan';
+        document.getElementById('confirmationDesc').textContent =
+            'You are signed in. Choose a plan to open your workspace.';
+    }
+
     // Carry the plan chosen before sign-up to the next step, even when confirming on another device.
     if (plan) {
         document.querySelectorAll('[data-plan-link]').forEach((link) => {

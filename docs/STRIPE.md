@@ -16,7 +16,8 @@ When `SAAS=true`, **demo and admin accounts are always exempt** from payment che
 1. A logged-in user without an active subscription is redirected to **`/pricing`**, which shows their account status and
    the remaining steps. A visitor who picks a plan before having an account keeps that plan through sign-up, email
    confirmation (which signs them in, even on another device) and sign-in, and lands on `/pricing?plan=...` with it
-   preselected.
+   preselected. After confirming, the page and the follow-up email lead to `/pricing`, not to sign-in or the workspace;
+   admin accounts need no plan, so they keep the sign-in email.
 2. They choose a plan and are sent to **Stripe Checkout**.
 3. After payment they return to the app, the subscription is activated, and they land directly in the dashboard (`/client`),
    where a one-time welcome confirms the active plan and offers to create their first room.

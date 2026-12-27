@@ -309,22 +309,40 @@ function sendConfirmationEmail(name, email, confirmationCode) {
     });
 }
 
-function sendConfirmationOkEmail(name, toEmail) {
-    const signInUrl = `${SERVER_URL}/`;
+// choosePlan: SaaS accounts need an active plan first, so the email leads to pricing instead of sign-in.
+function sendConfirmationOkEmail(name, toEmail, { choosePlan = false, plan = null } = {}) {
+    const copy = choosePlan
+        ? {
+              subject: 'Choose your MiroTalk plan',
+              preheader: 'Your email is confirmed. Choose a plan to open your workspace.',
+              title: 'Your email is confirmed',
+              message:
+                  'One step left: choose a plan to open your workspace and create your first meeting. If you already have an active plan, you can ignore this email.',
+              label: 'Choose your plan',
+              url: `${SERVER_URL}/pricing${plan ? `?plan=${encodeURIComponent(plan)}` : ''}`,
+          }
+        : {
+              subject: 'Your MiroTalk account is ready',
+              preheader: 'Your MiroTalk account is active and ready.',
+              title: 'Your account is ready',
+              message:
+                  'Your email is confirmed. Sign in to create a meeting room, schedule a call, or invite your team.',
+              label: 'Sign in to MiroTalk',
+              url: `${SERVER_URL}/`,
+          };
     return transport
         .sendMail({
             from: EMAIL_FROM,
             to: toEmail,
-            subject: 'Your MiroTalk account is ready',
-            text: `Hello ${name},\n\nYour email is confirmed and your MiroTalk account is ready. Sign in to create or schedule your first meeting:\n${signInUrl}`,
+            subject: copy.subject,
+            text: `Hello ${name},\n\n${copy.title}. ${copy.message}\n\n${copy.label}:\n${copy.url}`,
             html: buildEmailHtml({
-                preheader: 'Your MiroTalk account is active and ready.',
-                title: 'Your account is ready',
+                preheader: copy.preheader,
+                title: copy.title,
                 greeting: `Hello ${name},`,
                 success: true,
-                content:
-                    '<p style="margin:0;line-height:1.6;">Your email is confirmed. Sign in to create a meeting room, schedule a call, or invite your team.</p>',
-                action: { label: 'Sign in to MiroTalk', url: signInUrl },
+                content: `<p style="margin:0;line-height:1.6;">${copy.message}</p>`,
+                action: { label: copy.label, url: copy.url },
                 footer: 'You received this message because your MiroTalk email address was confirmed.',
             }),
         })
