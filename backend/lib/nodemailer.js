@@ -320,6 +320,7 @@ function sendConfirmationOkEmail(name, toEmail, { choosePlan = false, plan = nul
                   'One step left: choose a plan to open your workspace and create your first meeting. If you already have an active plan, you can ignore this email.',
               label: 'Choose your plan',
               url: `${SERVER_URL}/pricing${plan ? `?plan=${encodeURIComponent(plan)}` : ''}`,
+              note: 'Changed your mind? You can delete your account anytime from the Pricing page.',
           }
         : {
               subject: 'Your MiroTalk account is ready',
@@ -335,7 +336,7 @@ function sendConfirmationOkEmail(name, toEmail, { choosePlan = false, plan = nul
             from: EMAIL_FROM,
             to: toEmail,
             subject: copy.subject,
-            text: `Hello ${name},\n\n${copy.title}. ${copy.message}\n\n${copy.label}:\n${copy.url}`,
+            text: `Hello ${name},\n\n${copy.title}. ${copy.message}\n\n${copy.label}:\n${copy.url}${copy.note ? `\n\n${copy.note}` : ''}`,
             html: buildEmailHtml({
                 preheader: copy.preheader,
                 title: copy.title,
@@ -343,7 +344,7 @@ function sendConfirmationOkEmail(name, toEmail, { choosePlan = false, plan = nul
                 success: true,
                 content: `<p style="margin:0;line-height:1.6;">${copy.message}</p>`,
                 action: { label: copy.label, url: copy.url },
-                footer: 'You received this message because your MiroTalk email address was confirmed.',
+                footer: `${copy.note ? `${copy.note} ` : ''}You received this message because your MiroTalk email address was confirmed.`,
             }),
         })
         .catch((err) => log.error(err));

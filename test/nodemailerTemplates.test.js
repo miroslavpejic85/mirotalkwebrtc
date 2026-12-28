@@ -99,7 +99,10 @@ test('confirmed-account email leads to pricing only when a plan is needed', asyn
     await mailer.sendConfirmationOkEmail('Admin', 'user@example.com');
 
     assert.match(messages[0].html, /href="https:\/\/meet\.example\.com\/pricing"[^>]*>Choose your plan</);
-    assert.match(messages[0].text, /https:\/\/meet\.example\.com\/pricing$/);
+    assert.match(messages[0].text, /https:\/\/meet\.example\.com\/pricing$/m);
+    assert.match(messages[0].html, /delete your account anytime from the Pricing page/);
+    assert.match(messages[0].text, /delete your account anytime from the Pricing page/);
+    assert.doesNotMatch(messages[2].html + messages[2].text, /delete your account|undefined/);
     assert.doesNotMatch(messages[0].html + messages[0].text, /sign in/i);
     assert.match(messages[1].html, /href="https:\/\/meet\.example\.com\/pricing\?plan=yearly"/);
     assert.match(messages[2].html, /href="https:\/\/meet\.example\.com\/"[^>]*>Sign in to MiroTalk</);
