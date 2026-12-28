@@ -154,6 +154,8 @@ document.addEventListener('DOMContentLoaded', () => {
     subscribeYearly.addEventListener('click', () => startCheckout('yearly', subscribeYearly));
     buyLifetime.addEventListener('click', () => startCheckout('lifetime', buyLifetime));
     document.getElementById('pricingManageBilling').addEventListener('click', openBillingPortal);
+    const deleteAccount = document.getElementById('pricingDeleteAccount');
+    deleteAccount.addEventListener('click', () => deleteMyAccount(deleteAccount));
     document.getElementById('pricingLogoutLink').addEventListener('click', clearStoredSession);
     document.getElementById('retryActivation').addEventListener('click', () => {
         waitForActivationThenRedirect(activationSessionId);
@@ -266,6 +268,10 @@ function renderPricingBilling(billing) {
 
     status.classList.remove('hidden');
     manage.classList.toggle('hidden', !billing.hasBillingAccount || !billing.subscriptionType);
+    // Accounts with dashboard access delete themselves from Account settings.
+    document
+        .getElementById('pricingDeleteAccount')
+        .classList.toggle('hidden', Boolean(billing.active || billing.accessExempt));
 
     if (billing.accessExempt && !billing.active) {
         const isAdmin = billing.accessExempt === 'admin';
@@ -553,6 +559,39 @@ async function startCheckout(plan, button) {
             button.textContent = originalText;
             if (response?.data?.code === 'PLAN_ALREADY_ACTIVE') loadPricingBilling();
         });
+}
+
+async function deleteMyAccount(button) {
+    const result = await Swal.fire({
+        allowOutsideClick: false,
+        position: 'top',
+        icon: 'warning',
+        title: 'Delete your account?',
+        text: 'This permanently deletes your account and all associated data. This cannot be undone.',
+        showCancelButton: true,
+        focusCancel: true,
+        reverseButtons: true,
+        confirmButtonText: 'Delete account',
+        cancelButtonText: 'Keep account',
+        customClass: {
+            popup: 'pricing-confirm-modal',
+            actions: 'pricing-modal-actions',
+            confirmButton: 'pricing-modal-action swal-action-danger',
+            cancelButton: 'pricing-modal-action',
+        },
+    });
+    if (!result.isConfirmed) return;
+
+    button.disabled = true;
+    try {
+        const me = await userGetMe();
+        await userDelete(me._id);
+        clearStoredSession();
+        window.location.href = '/logout';
+    } catch (error) {
+        button.disabled = false;
+        popupMessage('error', error?.response?.data?.message || 'Unable to delete your account. Please try again.');
+    }
 }
 
 async function upgradeToYearly(button) {

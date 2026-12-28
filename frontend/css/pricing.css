@@ -253,6 +253,19 @@ body.pricing-page {
     gap: 3px;
 }
 
+.pricing-account-status > .pricing-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    gap: 10px;
+}
+
+.pricing-status-actions .pricing-secondary-btn {
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+}
+
 .pricing-account-status span,
 .pricing-account-status small {
     color: var(--text-light);
@@ -273,6 +286,18 @@ body.pricing-page {
     border-radius: 6px;
     font-weight: 700;
     cursor: pointer;
+}
+
+.pricing-delete-btn:hover,
+.pricing-delete-btn:focus-visible {
+    color: #fff;
+    background: #c93545;
+    border-color: #c93545;
+}
+
+.pricing-delete-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .pricing-steps {
@@ -731,6 +756,10 @@ html[data-theme='light'] .pricing-page .nav-links > a.active {
 
 html[data-theme='light'] .pricing-page .nav-links > a.pricing-signin {
     border-color: #cdd4df;
+}
+
+html[data-theme='light'] .pricing-status-actions .pricing-secondary-btn:not(:hover, :focus-visible) {
+    border-color: #aeb8c6;
 }
 
 html[data-theme='light'] .pricing-price-context.is-saving {

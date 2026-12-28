@@ -204,3 +204,65 @@ test('dashboard redirect after activation flags the one-time plan welcome', asyn
     await context.upgradeToYearly({ disabled: false, textContent: 'Upgrade to Annual' });
     assert.equal(context.window.sessionStorage.planWelcome, '1');
 });
+
+for (const [name, billing, visible] of [
+    ['never subscribed', { active: false, accessExempt: null, subscriptionType: null }, true],
+    ['expired plan', { active: false, accessExempt: null, subscriptionType: 'monthly' }, true],
+    ['active plan', { active: true, accessExempt: null, subscriptionType: 'lifetime' }, false],
+    ['demo', { active: false, accessExempt: 'demo', subscriptionType: null }, false],
+    ['admin', { active: false, accessExempt: 'admin', subscriptionType: null }, false],
+]) {
+    test(`delete account button is ${visible ? 'shown' : 'hidden'} for ${name}`, () => {
+        const elements = {};
+        const context = {
+            window: { matchMedia: () => ({ matches: false }) },
+            document: {
+                addEventListener() {},
+                getElementById: (id) =>
+                    (elements[id] ||= Object.assign(createElement(), {
+                        classList: { ...createElement().classList, remove() {} },
+                    })),
+            },
+        };
+        vm.createContext(context);
+        vm.runInContext(source, context);
+        context.renderPricingBilling(billing);
+        assert.equal(elements.pricingDeleteAccount.classList.contains('hidden'), !visible);
+    });
+}
+
+function loadDeleteAccount({ confirmed = true, error } = {}) {
+    const { context, messages } = loadPricing({ confirmed });
+    const calls = [];
+    context.userGetMe = async () => ({ _id: 'user-1' });
+    context.userDelete = async (id) => {
+        calls.push(id);
+        if (error) throw error;
+    };
+    context.clearStoredSession = () => calls.push('session-cleared');
+    return { context, messages, calls };
+}
+
+test('confirmed account deletion deletes the signed-in user and logs out', async () => {
+    const { context, calls } = loadDeleteAccount();
+    await context.deleteMyAccount({ disabled: false });
+    assert.deepEqual(calls, ['user-1', 'session-cleared']);
+    assert.equal(context.window.location.href, '/logout');
+});
+
+test('canceled account deletion changes nothing', async () => {
+    const { context, calls } = loadDeleteAccount({ confirmed: false });
+    await context.deleteMyAccount({ disabled: false });
+    assert.deepEqual(calls, []);
+    assert.equal(context.window.location.href, '/pricing');
+});
+
+test('failed account deletion keeps the session and re-enables the button', async () => {
+    const { context, messages, calls } = loadDeleteAccount({ error: new Error('Stripe unavailable') });
+    const button = { disabled: false };
+    await context.deleteMyAccount(button);
+    assert.deepEqual(calls, ['user-1']);
+    assert.equal(button.disabled, false);
+    assert.equal(context.window.location.href, '/pricing');
+    assert.equal(messages[0][0], 'error');
+});

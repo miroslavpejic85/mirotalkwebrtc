@@ -105,9 +105,18 @@
                     <strong id="pricingAccountPlan"></strong>
                     <small id="pricingAccountDetail"></small>
                 </div>
-                <button id="pricingManageBilling" type="button" class="pricing-secondary-btn hidden">
-                    <i class="uil uil-cog"></i> Manage billing
-                </button>
+                <div class="pricing-status-actions">
+                    <button id="pricingManageBilling" type="button" class="pricing-secondary-btn hidden">
+                        <i class="uil uil-cog"></i> Manage billing
+                    </button>
+                    <button
+                        id="pricingDeleteAccount"
+                        type="button"
+                        class="pricing-secondary-btn pricing-delete-btn hidden"
+                    >
+                        <i class="uil uil-trash-alt"></i> Delete account
+                    </button>
+                </div>
             </section>
 
             <ol id="pricingSteps" class="pricing-steps" aria-label="How subscribing works">
@@ -250,6 +259,13 @@
                         <p>
                             Your account and rooms are kept. Dashboard access pauses until you choose a plan again, and
                             everything is where you left it.
+                        </p>
+                    </details>
+                    <details>
+                        <summary>Can I delete my account?</summary>
+                        <p>
+                            Yes, at any time. Without an active plan, sign in and choose Delete account on this page.
+                            With an active plan, open Account in your dashboard.
                         </p>
                     </details>
                     <details>
