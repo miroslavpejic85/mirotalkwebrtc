@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const logs = require('../common/logs');
 const auth = require('../middleware/auth');
+const requireStrings = require('../middleware/requireStrings');
 const { sendPasswordResetEmail, sendPasswordChangeConfirmation } = require('../lib/nodemailer');
 const { passwordResetLimiter } = require('../middleware/rateLimiter');
 
@@ -19,7 +20,7 @@ const SERVER_URL = process.env.SERVER_URL;
 const USER_DEMO_EMAIL = process.env.USER_DEMO_EMAIL;
 
 // Request password reset
-router.post('/password/reset/request', passwordResetLimiter, async (req, res) => {
+router.post('/password/reset/request', passwordResetLimiter, requireStrings('email'), async (req, res) => {
     try {
         const { email } = req.body;
 
@@ -106,7 +107,7 @@ router.get('/password/reset/verify/:token', async (req, res) => {
 });
 
 // Reset password
-router.post('/password/reset/confirm', async (req, res) => {
+router.post('/password/reset/confirm', requireStrings('token', 'password'), async (req, res) => {
     try {
         const { token, password } = req.body;
 
@@ -158,7 +159,7 @@ router.post('/password/reset/confirm', async (req, res) => {
 });
 
 // Change password (authenticated)
-router.post('/password/change', auth, async (req, res) => {
+router.post('/password/change', auth, requireStrings('currentPassword', 'newPassword'), async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
 

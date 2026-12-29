@@ -193,6 +193,9 @@ async function userDemoConfig(req, res) {
 async function userLogin(req, res) {
     try {
         const { email, username, password } = req.body;
+        if (!email || !username || !password) {
+            return res.status(400).json({ message: 'Username, email and password are required.' });
+        }
 
         const isUserDemo =
             USER_DEMO.enabled &&

@@ -4,6 +4,7 @@ const logs = require('../common/logs');
 const log = new logs('Validator');
 
 const utils = require('../common/utils');
+const requireStrings = require('./requireStrings');
 const { isValidUsername, isValidEmail, isValidPhoneNumber, isValidPassword, isValidRoom, isValidTag, isValidType } =
     utils;
 
@@ -61,4 +62,4 @@ const checkData = (req, res, next) => {
     return next();
 };
 
-module.exports = checkData;
+module.exports = [requireStrings('username', 'email', 'phone', 'password', 'room', 'tag', 'type'), checkData];

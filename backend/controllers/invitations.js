@@ -2,6 +2,7 @@
 
 const Room = require('../models/room');
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const User = require('../models/users');
 const EmailInvitation = require('../models/emailInvitation');
 const utils = require('../common/utils');
@@ -201,6 +202,9 @@ async function sendRoomInvitation(req, res) {
         const { roomId, recipients, subject, message } = req.body || {};
         if (!roomId) {
             return res.status(400).json({ message: 'roomId is required' });
+        }
+        if (!mongoose.isObjectIdOrHexString(roomId)) {
+            return res.status(400).json({ message: 'Invalid roomId' });
         }
 
         const room = await Room.findById(roomId);

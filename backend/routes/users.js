@@ -5,6 +5,8 @@ const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
 const api = require('../middleware/api');
 const validator = require('../middleware/validator');
+const validId = require('../middleware/validId');
+const requireStrings = require('../middleware/requireStrings');
 const { loginLimiter, registrationLimiter, twoFactorLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
@@ -35,17 +37,17 @@ router.post('/user/2fa/disable', auth, twoFactorLimiter, controllersTwoFactor.di
 router.post('/user/2fa/backup-codes', auth, twoFactorLimiter, controllersTwoFactor.regenerateBackupCodes);
 
 //POST: /api/v1/user/isAuth/
-router.post('/user/isAuth', api, (req, res) => {
+router.post('/user/isAuth', api, requireStrings('email', 'username', 'password'), (req, res) => {
     controllersUsers.userIsAuth(req, res);
 });
 
 //POST: /api/v1/user/isRoomAllowed/
-router.post('/user/isRoomAllowed', api, (req, res) => {
+router.post('/user/isRoomAllowed', api, requireStrings('email', 'username', 'room'), (req, res) => {
     controllersUsers.userIsRoomAllowed(req, res);
 });
 
 //POST: /api/v1/user/allowedRooms/
-router.post('/user/roomsAllowed', api, (req, res) => {
+router.post('/user/roomsAllowed', api, requireStrings('email', 'username'), (req, res) => {
     controllersUsers.userRoomsAllowed(req, res);
 });
 
@@ -90,20 +92,20 @@ router.post(USERS_IMPORT_PATH, admin, express.json({ limit: USERS_IMPORT_BODY_LI
 });
 
 //POST: /api/v1/user/:id/2fa/reset (admin only, recovery when a user lost their authenticator)
-router.post('/user/:id/2fa/reset', admin, controllersTwoFactor.adminReset);
+router.post('/user/:id/2fa/reset', admin, validId, controllersTwoFactor.adminReset);
 
 //GET: /api/v1/user/id
-router.get('/user/:id', auth, (req, res) => {
+router.get('/user/:id', auth, validId, (req, res) => {
     controllersUsers.userGet(req, res);
 });
 
 //UPDATE: /api/v1/user/id
-router.patch('/user/:id', auth, validator, (req, res) => {
+router.patch('/user/:id', auth, validId, validator, (req, res) => {
     controllersUsers.userUpdate(req, res);
 });
 
 //DELETE: /api/v1/user/id
-router.delete('/user/:id', auth, (req, res) => {
+router.delete('/user/:id', auth, validId, (req, res) => {
     controllersUsers.userDelete(req, res);
 });
 
