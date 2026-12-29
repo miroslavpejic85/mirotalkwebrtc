@@ -20,6 +20,7 @@ test('confirmation token preserves versioned legal consent', () => {
     });
 
     assert.deepEqual(utils.tokenDecode(token), {
+        purpose: 'session',
         username: 'new-user',
         email: 'new@example.com',
         password: 'SecurePassword123!',

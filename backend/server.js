@@ -10,6 +10,7 @@ const url = require('./middleware/url');
 const { applyEmbedHeaders } = require('./middleware/embedHeaders');
 const HtmlInjector = require('./middleware/htmlInjector');
 const corsOptions = require('./config/cors');
+const trustProxy = require('./config/trustProxy');
 const cors = require('cors');
 const compression = require('compression');
 const helmet = require('helmet');
@@ -37,7 +38,9 @@ const bookingReminders = require('./lib/bookingReminders');
 const path = require('path');
 const packageJson = require('../package.json');
 const cookieParser = require('cookie-parser');
-const { clearAuthCookie } = require('./common/authCookie');
+const { clearAuthCookie, getAuthToken } = require('./common/authCookie');
+const { revokeSession } = require('./common/loginSession');
+const { findUnsafeSecrets, hasDefaultMongoPassword } = require('./common/secrets');
 
 const log = new logs('Server');
 
@@ -57,6 +60,20 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 if (!SERVER_HOST || !SERVER_PORT || !SERVER_URL || !MONGO_URL || !MONGO_DATABASE) {
     log.error('Invalid or missing .env file');
     process.exit(1);
+}
+
+const unsafeSecrets = findUnsafeSecrets();
+if (unsafeSecrets.length > 0) {
+    log.error(
+        `Refusing to start: ${unsafeSecrets.join(', ')} missing or still set to the public default value. ` +
+            'Set a private value in .env, for example the output of: openssl rand -hex 32 (see docs/self-hosting.md)'
+    );
+    process.exit(1);
+}
+if (hasDefaultMongoPassword()) {
+    log.warn(
+        'MongoDB uses the public default password: change it and keep its port private (see docs/self-hosting.md)'
+    );
 }
 
 const home = SERVER_URL;
@@ -106,6 +123,8 @@ mongoose
 
         const app = express();
 
+        app.set('trust proxy', trustProxy());
+
         app.use(helmet.noSniff()); // Enable content type sniffing prevention
         app.use(applyEmbedHeaders); // Apply iframe embedding restrictions (CSP frame-ancestors / X-Frame-Options)
         app.use(cors(corsOptions()));
@@ -135,18 +154,12 @@ mongoose
 
         // Logs requests
         app.use(url, (req, res, next) => {
-            const sanitizedBody = { ...req.body };
-            const sensitiveFields = ['password', 'token', 'api_secret_key', 'secret'];
-            for (const field of sensitiveFields) {
-                if (sanitizedBody[field]) sanitizedBody[field] = '***';
-            }
-            const sanitizedHeaders = { ...req.headers };
-            if (sanitizedHeaders['x-access-token']) sanitizedHeaders['x-access-token'] = '***';
-            if (sanitizedHeaders['authorization']) sanitizedHeaders['authorization'] = '***';
-            if (sanitizedHeaders['cookie']) sanitizedHeaders['cookie'] = '***';
+            // Passwords and tokens are masked by the logger; `code` is a two-factor or backup code here.
+            const body = { ...req.body };
+            if (body.code) body.code = '***';
             log.debug('New request:', {
-                headers: sanitizedHeaders,
-                body: sanitizedBody,
+                headers: req.headers,
+                body,
                 method: req.method,
                 path: req.originalUrl,
             });
@@ -165,7 +178,12 @@ mongoose
         app.use(apiPath, stripe);
         app.use('/oidc', oidc);
 
-        app.get('/logout', (req, res) => {
+        app.get('/logout', async (req, res) => {
+            try {
+                await revokeSession(getAuthToken(req));
+            } catch (error) {
+                log.error('Unable to revoke the session on logout', error);
+            }
             clearAuthCookie(res);
             res.redirect('/');
         });

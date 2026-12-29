@@ -16,6 +16,19 @@ function clearStoredSession() {
     delete headers['x-access-token'];
 }
 
+// Actions that sign out the other sessions return a new token for this one.
+function storeSessionToken(token) {
+    if (!token || isOidcMode) return;
+    userToken = token;
+    window.sessionStorage.userToken = token;
+    headers['x-access-token'] = token;
+}
+
+function keepSession(response) {
+    storeSessionToken(response.data?.token);
+    return response.data;
+}
+
 // API USER
 
 function userAdminCreate(data) {
@@ -60,9 +73,7 @@ function twoFactorSetup(password) {
 }
 
 function twoFactorEnable(code) {
-    return axios({ method: 'POST', url: `${apiPath}/user/2fa/enable`, headers, data: { code } }).then(
-        (response) => response.data
-    );
+    return axios({ method: 'POST', url: `${apiPath}/user/2fa/enable`, headers, data: { code } }).then(keepSession);
 }
 
 function twoFactorDisable(password, code) {
@@ -413,7 +424,7 @@ function getAppConfig() {
 function getTokenSFU() {
     return axios({
         method: 'GET',
-        url: `${apiPath}/token/SFU/${userToken}`,
+        url: `${apiPath}/token/SFU`,
         headers: headers,
     }).then((response) => response.data);
 }
@@ -449,7 +460,7 @@ function passwordChange(data) {
         url: `${apiPath}/password/change`,
         headers: headers,
         data: data,
-    }).then((response) => response.data);
+    }).then(keepSession);
 }
 
 // API OIDC

@@ -9,6 +9,7 @@ ENV NODE_ENV="production"
 
 # Copy package*.json and .env dependencies
 COPY package*.json ./
+# Non-secret defaults only: the app refuses to start until the default secrets are replaced (mount .env or use -e)
 COPY .env.template ./.env
 
 # Install necessary system packages

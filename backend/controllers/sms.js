@@ -1,5 +1,8 @@
 'use strict';
 
+const mongoose = require('mongoose');
+const Room = require('../models/room');
+const { buildRoomUrl } = require('../lib/calendarLifecycle');
 const logs = require('../common/logs');
 const utils = require('../common/utils');
 const log = new logs('Controllers-sms');
@@ -19,11 +22,21 @@ async function smsSend(req, res) {
         return res.status(201).json({ message: 'SMS invitation seems disabled by the admin.' });
     }
     try {
-        const { message, toNumber } = req.body;
-        const validPhone = utils.isValidPhoneNumber(toNumber);
+        const { roomId, toNumber } = req.body;
+        const validPhone = utils.isValidPhoneNumber(toNumber || '');
         if (validPhone !== true) {
             return res.status(400).json({ message: validPhone });
         }
+        // The text is built here from a room the caller owns, so the account cannot be used to send arbitrary SMS.
+        const room = mongoose.isObjectIdOrHexString(roomId) ? await Room.findById(roomId).lean() : null;
+        if (!room) {
+            return res.status(404).json({ message: 'Room not found' });
+        }
+        const { userId, email, username, password } = req.user;
+        if (room.userId !== userId && !(await utils.isAdmin(email, username, password))) {
+            return res.status(403).json({ message: 'Access denied' });
+        }
+        const message = `[${room.date}|${room.time}] MiroTalk: ${buildRoomUrl(room)}`;
         client.messages
             .create({
                 body: message,

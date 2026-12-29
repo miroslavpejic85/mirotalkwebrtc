@@ -10,6 +10,14 @@ const userSchema = new mongoose.Schema({
     username: { type: String, index: { unique: false } },
     password: { type: String },
     token: { type: String },
+    // Increased to sign out every session (password change or reset, two-factor activation).
+    sessionVersion: { type: Number, default: 0 },
+    // Sessions signed out before their token expired.
+    revokedSessions: {
+        type: [new mongoose.Schema({ id: String, expiresAt: Date }, { _id: false })],
+        default: undefined,
+        select: false,
+    },
     active: { type: Boolean, enum: [true, false], default: false },
     resetPasswordToken: { type: String, default: undefined },
     resetPasswordExpires: { type: Date, default: undefined },

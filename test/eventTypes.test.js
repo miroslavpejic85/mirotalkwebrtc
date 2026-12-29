@@ -87,7 +87,7 @@ function load({ profile: profileOverrides = {}, types = [] } = {}) {
         lifecycle: {},
         calendarSync: {},
         config: { SAAS: { enabled: false }, MiroTalk: {} },
-        saas: { isSubscriptionActive: () => true },
+        saas: { isOwnerEntitled: async () => true },
     };
     const previous = {};
     for (const [key, modulePath] of Object.entries(MODULES)) {

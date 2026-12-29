@@ -4,7 +4,14 @@ const Room = require('../models/room');
 const User = require('../models/users');
 const { computeReminderAt } = require('../lib/roomReminders');
 const { normalizeTimezone, zonedDateTimeToUtc } = require('../common/schedule');
-const { hasCalendarChanges, ensureCalendarIdentity, queueCalendarLifecycle } = require('../lib/calendarLifecycle');
+const {
+    hasCalendarChanges,
+    ensureCalendarIdentity,
+    getCalendarAudience,
+    queueCalendarLifecycle,
+} = require('../lib/calendarLifecycle');
+const { exceedsDailyCap } = require('../lib/invitationLimits');
+const { roomAccessError } = require('../common/roomAccess');
 const utils = require('../common/utils');
 const logs = require('../common/logs');
 
@@ -16,6 +23,14 @@ async function getAuthUserId(req) {
     const { email, username } = req.user;
     const user = await User.findOne({ email, username }).select('_id').lean();
     return user ? String(user._id) : null;
+}
+
+// Services and room names are limited per user by an admin; admins themselves are not limited.
+async function getRoomAccessError(req, selection) {
+    const { email, username, password } = req.user;
+    if (await utils.isAdmin(email, username, password)) return null;
+    const user = await User.findOne({ email, username }).select('role allow allowedRooms').lean();
+    return roomAccessError(user, selection);
 }
 
 // Authorize the request: pass if caller is admin or owns the target userId.
@@ -52,6 +67,9 @@ async function roomCreate(req, res) {
         if (!authUserId) {
             return res.status(403).json({ message: 'Access denied' });
         }
+
+        const accessError = await getRoomAccessError(req, { type: type ?? '', room: room ?? '' });
+        if (accessError) return res.status(403).json({ message: accessError });
 
         const normalizedTimezone = timezone ? normalizeTimezone(timezone) : 'UTC';
         if (!normalizedTimezone) {
@@ -176,6 +194,9 @@ async function roomUpdate(req, res) {
             updatedData.duration = normalizeDuration(updatedData.duration);
         }
         const current = await Room.findById(id);
+        const changed = (field) => (updatedData[field] !== current[field] ? updatedData[field] : undefined);
+        const accessError = await getRoomAccessError(req, { type: changed('type'), room: changed('room') });
+        if (accessError) return res.status(403).json({ message: accessError });
         if (updatedData.date !== undefined || updatedData.time !== undefined || updatedData.timezone !== undefined) {
             const requestedTimezone = updatedData.timezone || current.timezone || 'UTC';
             const scheduleTimezone = normalizeTimezone(requestedTimezone);
@@ -210,13 +231,25 @@ async function roomUpdate(req, res) {
             updatedData['reminder.status'] = updatedData['reminder.enabled'] ? 'scheduled' : 'canceled';
         }
         const calendarChanged = hasCalendarChanges(current, updatedData);
-        if (calendarChanged) await ensureCalendarIdentity(current);
+        if (calendarChanged) {
+            await ensureCalendarIdentity(current);
+            const { recipients } = await getCalendarAudience(current, true);
+            if (recipients.length > 0) {
+                const { exceeded, cap } = await exceedsDailyCap(current.userId, recipients.length);
+                if (exceeded) {
+                    return res.status(429).json({
+                        message: `Daily invitation cap reached (${cap}): attendees cannot be notified of this change today`,
+                    });
+                }
+            }
+        }
         const update = { $set: updatedData };
         if (calendarChanged) update.$inc = { calendarSequence: 1 };
         const options = { returnDocument: 'after' };
         const result = await Room.findByIdAndUpdate(id, update, options);
         if (calendarChanged) {
             const queued = await queueCalendarLifecycle(result, 'update');
+            res.locals.attendeesNotified = queued > 0;
             log.info('Calendar updates queued', { roomId: id, sequence: result.calendarSequence, queued });
         }
         res.send(result);

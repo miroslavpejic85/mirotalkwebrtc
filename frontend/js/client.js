@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 1.9.89
+ * @version 2.0.10
  */
 
 const userAgent = navigator.userAgent;
@@ -1862,7 +1862,7 @@ function saveUser(id) {
             })
             .catch((err) => {
                 console.error('[API] - USER UPDATE ERROR', err);
-                popupMessage('error', `Failed to update user: ${err.message}`);
+                popupMessage('error', `Failed to update user: ${err.response?.data?.message || err.message}`);
             })
             .finally(() => {
                 if (saveBtn) {
@@ -2517,7 +2517,7 @@ function addRow() {
         })
         .catch((err) => {
             console.error('[API] - ROOM CREATE ERROR', err);
-            popupMessage('error', `API ROOM CREATE error: ${err.message}`);
+            popupMessage('error', `API ROOM CREATE error: ${err.response?.data?.message || err.message}`);
         })
         .finally(() => {
             btnReset(addRowBtn);
@@ -3629,13 +3629,7 @@ function sendSmSInvitation(id) {
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         inputValidator: async (phoneNumber) => {
             if (!phoneNumber) return 'Please enter phone number';
-            const data = getRowValues(id);
-            const roomURL = getRoomURL(data, false);
-            const dataSmS = {
-                message: `[${data.date}|${data.time}] MiroTalk: ${roomURL}`,
-                toNumber: phoneNumber,
-            };
-            smsSend(dataSmS)
+            smsSend({ roomId: id, toNumber: phoneNumber })
                 .then((res) => {
                     console.log('[API] - SMS INVITATION RESPONSE', res);
                     if (res.message) {
@@ -3646,7 +3640,7 @@ function sendSmSInvitation(id) {
                 })
                 .catch((err) => {
                     console.error('[API] - SMS INVITATION ERROR', err);
-                    popupMessage('error', `API SMS INVITATION error: ${err.message}`);
+                    popupMessage('error', `API SMS INVITATION error: ${err.response?.data?.message || err.message}`);
                 });
         },
     });
@@ -3710,7 +3704,7 @@ function updateRow(id) {
         })
         .catch((err) => {
             console.log('[API] - UPDATE ROW ERROR', err);
-            popupMessage('error', `API UPDATE ROW error: ${err.message}`);
+            popupMessage('error', `API UPDATE ROW error: ${err.response?.data?.message || err.message}`);
             showDataTable();
         })
         .finally(() => {

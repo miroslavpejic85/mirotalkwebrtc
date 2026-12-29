@@ -63,7 +63,7 @@
 ```bash
 git clone https://github.com/miroslavpejic85/mirotalkwebrtc.git
 cd mirotalkwebrtc
-cp .env.template .env
+npm run env        # create .env with random secrets
 cp backend/config.template.js backend/config.js
 npm install
 npm run mongo:up   # start local MongoDB via Docker
@@ -71,6 +71,8 @@ npm start
 ```
 
 Open [http://localhost:9000](http://localhost:9000) - done!
+
+> **Admin account:** set `ADMIN_EMAIL` and `ADMIN_USERNAME` in `.env`, restart, then sign up with those values and `ADMIN_PASSWORD`.
 
 > **Note:** For cloud MongoDB (e.g. [MongoDB Atlas](https://www.mongodb.com/)), update the credentials in `.env` instead of running `npm run mongo:up`.
 
@@ -88,7 +90,7 @@ Open [http://localhost:9000](http://localhost:9000) - done!
 ```bash
 git clone https://github.com/miroslavpejic85/mirotalkwebrtc.git
 cd mirotalkwebrtc
-cp .env.template .env
+sh scripts/create-env.sh   # create .env with random secrets
 cp backend/config.template.js backend/config.js
 cp docker-compose.template.yml docker-compose.yml
 docker-compose pull    # optional: pull official image
@@ -96,6 +98,8 @@ docker-compose up      # add -d to run in background
 ```
 
 Open [http://localhost:9000](http://localhost:9000) - done!
+
+> **Admin account:** set `ADMIN_EMAIL` and `ADMIN_USERNAME` in `.env`, restart, then sign up with those values and `ADMIN_PASSWORD`.
 
 > **Note:** Edit `.env`, `backend/config.js`, and `docker-compose.yml` to customize your setup.
 

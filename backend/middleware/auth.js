@@ -7,6 +7,8 @@ const User = require('../models/users');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { getAuthToken } = require('../common/authCookie');
+const { isSessionRevoked } = require('../common/loginSession');
+const { getVerifiedEmail, EMAIL_NOT_VERIFIED_RESPONSE } = require('../common/oidcIdentity');
 
 const log = new logs('Auth');
 
@@ -52,6 +54,10 @@ const auth = async (req, res, next) => {
     if (isOidcEnabled() && req.oidc && req.oidc.isAuthenticated()) {
         try {
             const oidcUser = req.oidc.user;
+            if (!getVerifiedEmail(oidcUser)) {
+                log.warn('OIDC sign-in refused: email not verified by the identity provider', { sub: oidcUser?.sub });
+                return res.status(403).json(EMAIL_NOT_VERIFIED_RESPONSE);
+            }
             const dbUser = await findOrCreateOidcUser(oidcUser);
             if (!dbUser.active) return res.status(403).json({ message: 'Account is inactive' });
             req.user = {
@@ -105,8 +111,9 @@ async function resolveTokenUser(token) {
     const identity = decoded.userId
         ? { _id: decoded.userId, active: true }
         : { email: decoded.email, username: decoded.username, active: true };
-    const dbUser = await User.findOne(identity).select('_id email username');
+    const dbUser = await User.findOne(identity).select('_id email username sessionVersion revokedSessions');
     if (!dbUser) throw new Error('Account not found or inactive');
+    if (isSessionRevoked(dbUser, decoded)) throw new Error('Session signed out');
     return { decoded, dbUser };
 }
 
@@ -123,3 +130,4 @@ async function getSignedInUser(req) {
 
 module.exports = auth;
 module.exports.getSignedInUser = getSignedInUser;
+module.exports.resolveTokenUser = resolveTokenUser;

@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/users');
 const twoFactor = require('../lib/twoFactor');
 const utils = require('../common/utils');
-const { issueLoginSession } = require('../common/loginSession');
+const { issueLoginSession, revokeAllSessions } = require('../common/loginSession');
 const { isOidcEnabled } = require('../middleware/oidc');
 const config = require('../config');
 const logs = require('../common/logs');
@@ -55,28 +55,35 @@ function isLocked(user) {
     return user.twoFactorLockedUntil && new Date(user.twoFactorLockedUntil).getTime() > Date.now();
 }
 
-async function recordFailure(user) {
-    const attempts = (Number(user.twoFactorFailedAttempts) || 0) + 1;
-    const update =
-        attempts >= MAX_FAILED_CODES
-            ? {
-                  $set: { twoFactorLockedUntil: new Date(Date.now() + LOCK_MINUTES * 60000) },
-                  $unset: { twoFactorFailedAttempts: 1 },
-              }
-            : { $set: { twoFactorFailedAttempts: attempts } };
-    await User.updateOne({ _id: user._id }, update);
-    log.warn('Invalid two-factor code', { userId: String(user._id), attempts });
+// Counts the attempt before the code is checked, so parallel requests cannot share one free try.
+// The last allowed attempt locks the account up front; a correct code clears the lock again.
+async function reserveAttempt(user) {
+    const now = new Date();
+    const unlocked = { _id: user._id, twoFactorLockedUntil: { $not: { $gt: now } } };
+    const counted = await User.updateOne(
+        { ...unlocked, twoFactorFailedAttempts: { $not: { $gte: MAX_FAILED_CODES - 1 } } },
+        { $inc: { twoFactorFailedAttempts: 1 }, $unset: { twoFactorLockedUntil: 1 } }
+    );
+    if (counted.modifiedCount === 1) return true;
+    const lockedUntil = new Date(now.getTime() + LOCK_MINUTES * 60000);
+    const last = await User.updateOne(
+        { ...unlocked, twoFactorFailedAttempts: { $gte: MAX_FAILED_CODES - 1 } },
+        { $set: { twoFactorLockedUntil: lockedUntil }, $unset: { twoFactorFailedAttempts: 1 } }
+    );
+    user.twoFactorLockedUntil = lockedUntil;
+    return last.modifiedCount === 1;
 }
 
 async function clearFailures(user) {
-    if (!user.twoFactorFailedAttempts && !user.twoFactorLockedUntil) return;
+    user.twoFactorFailedAttempts = undefined;
+    user.twoFactorLockedUntil = undefined;
     await User.updateOne({ _id: user._id }, { $unset: { twoFactorFailedAttempts: 1, twoFactorLockedUntil: 1 } });
 }
 
 // Accepts an authenticator code (each time step only once) or an unused backup code (consumed).
 // Updates are conditional so two concurrent requests cannot both use the same code.
 async function verifySecondFactor(user, code, secret = user.twoFactorSecret) {
-    if (isLocked(user)) return { locked: true };
+    if (isLocked(user) || !(await reserveAttempt(user))) return { locked: true };
     if (secret) {
         let plainSecret = null;
         try {
@@ -113,7 +120,7 @@ async function verifySecondFactor(user, code, secret = user.twoFactorSecret) {
             return { ok: true, usedBackupCode: true };
         }
     }
-    await recordFailure(user);
+    log.warn('Invalid two-factor code', { userId: String(user._id) });
     return { ok: false };
 }
 
@@ -172,6 +179,7 @@ async function verifyLogin(req, res) {
             const result = await verifySecondFactor(user, req.body?.code, user.twoFactorPendingSecret);
             if (!result.ok) return respondInvalid(res, result, user);
             backupCodes = enableFields(user, result.step);
+            revokeAllSessions(user);
             log.info('Two-factor enabled during required admin setup', { userId: String(user._id) });
         } else {
             if (!user.twoFactorEnabled) return res.status(401).json(expired);
@@ -250,9 +258,11 @@ async function enable(req, res) {
         const result = await verifySecondFactor(user, req.body?.code, user.twoFactorPendingSecret);
         if (!result.ok) return respondInvalid(res, result, user);
         const backupCodes = enableFields(user, result.step);
-        await user.save();
+        // Sessions opened with the password alone end here; the current one continues with a new token.
+        revokeAllSessions(user);
+        const { token } = await issueLoginSession(res, user, req.user.password);
         log.info('Two-factor enabled', { userId: String(user._id) });
-        return res.status(200).json({ enabled: true, backupCodes });
+        return res.status(200).json({ enabled: true, backupCodes, token });
     } catch (error) {
         log.error('Two-factor enable error', error);
         return res.status(400).json({ message: 'Unable to enable two-factor sign-in' });

@@ -29,9 +29,7 @@ function loadController(overrides = {}) {
     config.SAAS.enabled = overrides.saasEnabled || false;
     const createdUsers = [];
     const previousRegistrationMode = process.env.USER_REGISTRATION_MODE;
-    if (overrides.userRegistrationMode !== undefined) {
-        process.env.USER_REGISTRATION_MODE = String(overrides.userRegistrationMode);
-    }
+    process.env.USER_REGISTRATION_MODE = String(overrides.userRegistrationMode ?? true);
 
     function User(data) {
         Object.assign(this, data);
@@ -40,6 +38,7 @@ function loadController(overrides = {}) {
     User.findOne = overrides.userFindOne || (async () => null);
     User.find = overrides.userFind || (async () => []);
     User.findById = overrides.userFindById || (async () => null);
+    User.findByIdAndUpdate = overrides.userFindByIdAndUpdate || (async () => null);
     User.findByIdAndDelete = overrides.userFindByIdAndDelete || (async () => null);
     User.deleteMany = overrides.userDeleteMany || (async () => ({ deletedCount: 0 }));
     User.insertMany = overrides.userInsertMany || (async (docs) => docs);
@@ -90,6 +89,7 @@ function loadController(overrides = {}) {
                 isAdmin: overrides.isAdmin || (async () => false),
                 tokenEncode: overrides.tokenEncode || (() => 'token'),
                 tokenDecode: overrides.tokenDecode || (() => null),
+                TOKEN_PURPOSE: { session: 'session', confirmation: 'confirmation' },
                 isValidEmail: (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || 'invalid',
             },
         ],
@@ -505,6 +505,65 @@ for (const { name, saasEnabled, admin = false, plan, redirectUrl, choosePlan } o
         assert.deepEqual(emailOptions, { choosePlan, plan: plan || null });
     });
 }
+
+test('userConfirmation cannot create an account while registration is disabled', async (t) => {
+    const harness = loadController({
+        userRegistrationMode: false,
+        tokenDecode: () => ({ email: 'new@example.com', username: 'new-user', password: 'SecurePassword123!' }),
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userConfirmation({ query: { token: 'confirmation-token' } }, res);
+
+    assert.equal(res.redirectUrl, '/confirmation?status=invalid');
+    assert.equal(harness.createdUsers.length, 0);
+});
+
+function updateHarness({ email, isAdmin = false }) {
+    const updates = [];
+    const harness = loadController({
+        isAdmin: async () => isAdmin,
+        userFindById: () => ({ select: () => ({ lean: async () => ({ email }) }) }),
+        userFindByIdAndUpdate: async (id, update) => {
+            updates.push(update);
+            return { _id: id, email, password: 'hash', token: 'jwt', resetPasswordToken: 'reset', sessionVersion: 1 };
+        },
+    });
+    return { ...harness, updates };
+}
+
+for (const isAdmin of [false, true]) {
+    test(`userUpdate refuses to change your own password without the current one (admin: ${isAdmin})`, async (t) => {
+        const harness = updateHarness({ email: 'user@example.com', isAdmin });
+        t.after(harness.cleanup);
+        const res = createResponse();
+
+        await harness.controller.userUpdate(
+            { params: { id: 'user_1' }, user: { email: 'user@example.com' }, body: { password: 'NewPass@123' } },
+            res
+        );
+
+        assert.equal(res.statusCode, 400);
+        assert.equal(res.body.code, 'USE_PASSWORD_CHANGE');
+        assert.equal(harness.updates.length, 0);
+    });
+}
+
+test('userUpdate by an admin signs the user out and returns no credentials', async (t) => {
+    const harness = updateHarness({ email: 'user@example.com', isAdmin: true });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userUpdate(
+        { params: { id: 'user_1' }, user: { email: 'admin@example.com' }, body: { password: 'NewPass@123' } },
+        res
+    );
+
+    assert.deepEqual(harness.updates[0].$inc, { sessionVersion: 1 });
+    assert.deepEqual(harness.updates[0].$unset, { resetPasswordToken: 1, resetPasswordExpires: 1 });
+    assert.deepEqual(res.body, { _id: 'user_1', email: 'user@example.com' });
+});
 
 test('userConfirmation does not sign in again for an already confirmed email', async (t) => {
     let cookieSet = false;

@@ -43,6 +43,18 @@ function isSubscriptionActive(user) {
 }
 
 /**
+ * Whether scheduled emails and public pages of this account may still run: it must be active and, in SaaS mode,
+ * be an admin or have an active plan.
+ */
+async function isOwnerEntitled(userId) {
+    const owner = await User.findById(userId)
+        .select('active role subscriptionType subscriptionStatus subscriptionExpiresAt')
+        .lean();
+    if (!owner?.active) return false;
+    return !config.SAAS.enabled || owner.role === 'admin' || isSubscriptionActive(owner);
+}
+
+/**
  * Global subscription guard.
  * - When SAAS is disabled, always allow (self-hosted behavior unchanged).
  * - When SAAS is enabled, demo and admin accounts are exempt; everyone else
@@ -125,6 +137,7 @@ module.exports = {
     requireSubscription,
     requirePaidSubscription,
     isSubscriptionActive,
+    isOwnerEntitled,
     isDemoUser,
     getAccessExemption,
 };

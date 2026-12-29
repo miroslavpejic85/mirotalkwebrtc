@@ -57,6 +57,7 @@ test('sign-in challenges expire and cannot be forged', (t) => {
 });
 
 function applyUpdate(doc, update) {
+    for (const [field, value] of Object.entries(update.$inc || {})) doc[field] = (doc[field] || 0) + value;
     Object.assign(doc, update.$set || {});
     for (const field of Object.keys(update.$unset || {})) delete doc[field];
     for (const [field, value] of Object.entries(update.$pull || {})) {
@@ -68,16 +69,20 @@ function matches(doc, filter) {
     return Object.entries(filter).every(([field, value]) => {
         if (field === '_id') return true;
         if (field === '$or') return value.some((option) => matches(doc, option));
+        if (value && value.$not) return !matches(doc, { [field]: value.$not });
+        if (value && value.$gt !== undefined) return doc[field] > value.$gt;
+        if (value && value.$gte !== undefined) return doc[field] >= value.$gte;
         if (value && value.$exists === false) return doc[field] === undefined;
         if (value && value.$lt !== undefined) return doc[field] < value.$lt;
         return Array.isArray(doc[field]) ? doc[field].includes(value) : doc[field] === value;
     });
 }
 
-function loadController(doc) {
+function loadController(doc, { snapshot = false } = {}) {
     const sessions = [];
     const User = {
-        findById: () => ({ select: async () => doc }),
+        // A new copy per request, like a real query.
+        findById: () => ({ select: async () => (snapshot ? { ...doc } : doc) }),
         async updateOne(filter, update) {
             if (!matches(doc, filter)) return { modifiedCount: 0 };
             applyUpdate(doc, update);
@@ -91,6 +96,9 @@ function loadController(doc) {
         [
             LOGIN_SESSION_PATH,
             {
+                revokeAllSessions: (user) => {
+                    user.sessionVersion = (user.sessionVersion || 0) + 1;
+                },
                 issueLoginSession: async (res, user) => {
                     sessions.push(user);
                     return { _id: user._id, token: 'session-token' };
@@ -210,6 +218,50 @@ test('five wrong codes lock two-factor sign-in, even for a correct code', async 
     assert.equal(locked.statusCode, 429);
     assert.equal(locked.body.code, 'TWO_FACTOR_LOCKED');
     assert.equal(harness.sessions.length, 0);
+});
+
+test('parallel wrong codes cannot get more than five tries', async (t) => {
+    const { doc } = enabledUser();
+    const harness = loadController(doc, { snapshot: true });
+    t.after(harness.cleanup);
+    const challenge = twoFactor.createChallenge({ userId: 'user_1', password: 'password' });
+
+    const results = await Promise.all(
+        Array.from({ length: 40 }, async () => {
+            const res = response();
+            await harness.controller.verifyLogin({ body: { challenge, code: '000000' } }, res);
+            return res.statusCode;
+        })
+    );
+
+    assert.equal(results.filter((status) => status === 401).length, 5);
+    assert.equal(results.filter((status) => status === 429).length, 35);
+    assert.ok(doc.twoFactorLockedUntil > new Date());
+});
+
+test('turning on two-factor sign-in ends the other sessions and renews the current one', async (t) => {
+    const secret = twoFactor.generateSecret();
+    const { doc } = enabledUser({
+        twoFactorEnabled: false,
+        twoFactorSecret: undefined,
+        twoFactorPendingSecret: twoFactor.encryptSecret(secret),
+        sessionVersion: 3,
+    });
+    const harness = loadController(doc);
+    t.after(harness.cleanup);
+    const res = response();
+
+    await harness.controller.enable(
+        {
+            user: { userId: 'user_1', password: 'password' },
+            body: { code: twoFactor.totp(secret, twoFactor.currentStep()) },
+        },
+        res
+    );
+
+    assert.equal(res.body.enabled, true);
+    assert.equal(res.body.token, 'session-token');
+    assert.equal(doc.sessionVersion, 4);
 });
 
 test('required admin setup enables two-factor sign-in and returns backup codes once', async (t) => {

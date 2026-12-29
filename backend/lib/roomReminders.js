@@ -1,9 +1,10 @@
 'use strict';
 
 const Room = require('../models/room');
-const EmailInvitation = require('../models/emailInvitation');
 const emailUtils = require('../common/emailUtils');
 const emailQueue = require('./emailQueue');
+const { exceedsDailyCap } = require('./invitationLimits');
+const { isOwnerEntitled } = require('../middleware/saas');
 const config = require('../config');
 const { zonedDateTimeToUtc } = require('../common/schedule');
 const logs = require('../common/logs');
@@ -14,7 +15,6 @@ const SERVER_SIDE = process.env.EMAIL_INVITATION_SERVER_SIDE === 'true';
 const ENABLED = SERVER_SIDE && process.env.EMAIL_INVITATION_REMINDERS !== 'false';
 const POLL_MS = Math.max(15000, Number(process.env.EMAIL_INVITATION_REMINDER_POLL_MS) || 60000);
 const MAX_RECIPIENTS = Number(process.env.EMAIL_INVITATION_MAX_RECIPIENTS) || 50;
-const DAILY_CAP = Number(process.env.EMAIL_INVITATION_DAILY_CAP_PER_USER) || 500;
 
 let timer = null;
 let running = false;
@@ -72,17 +72,26 @@ function buildRoomUrl(room) {
 }
 
 async function dispatchReminder(room) {
+    if (!(await isOwnerEntitled(room.userId))) {
+        await Room.updateOne(
+            { _id: room._id },
+            {
+                $set: {
+                    'reminder.enabled': false,
+                    'reminder.status': 'canceled',
+                    'reminder.lastError': 'Owner account is not active',
+                },
+            }
+        );
+        return 0;
+    }
+
     const recipients = Array.isArray(room.reminder && room.reminder.recipients) ? room.reminder.recipients : [];
     const classified = emailUtils.validateEmailList(recipients, { max: MAX_RECIPIENTS });
     if (classified.valid.length === 0) return 0;
 
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const sentToday = await EmailInvitation.countDocuments({
-        userId: room.userId,
-        createdAt: { $gte: startOfDay },
-    });
-    if (sentToday + classified.valid.length > DAILY_CAP) {
+    const { exceeded } = await exceedsDailyCap(room.userId, classified.valid.length);
+    if (exceeded) {
         log.warn('Reminder would exceed daily cap; skipping', { roomId: String(room._id) });
         return 0;
     }

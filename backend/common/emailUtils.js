@@ -28,6 +28,16 @@ function normalizeEmail(value) {
         .toLowerCase();
 }
 
+// Same key for every spelling that reaches one mailbox (john+x@..., and dots for Gmail). For rate limits only.
+function mailboxKey(value) {
+    const email = normalizeEmail(value);
+    const at = email.lastIndexOf('@');
+    if (at < 1) return '';
+    const domain = email.slice(at + 1).replace(/^googlemail\.com$/, 'gmail.com');
+    const local = email.slice(0, at).split('+')[0];
+    return `${domain === 'gmail.com' ? local.replaceAll('.', '') : local}@${domain}`;
+}
+
 /**
  * Accept either a string (comma/newline/semicolon-separated) or an array.
  * Returns a flat array of trimmed, lower-cased, non-empty strings.
@@ -94,5 +104,6 @@ function validateEmailList(list, { max } = {}) {
 module.exports = {
     parseRecipients,
     normalizeEmail,
+    mailboxKey,
     validateEmailList,
 };

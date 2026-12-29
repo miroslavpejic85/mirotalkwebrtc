@@ -16,6 +16,7 @@ const MODULES = {
     user: path.resolve(__dirname, '../backend/models/users.js'),
     emailQueue: path.resolve(__dirname, '../backend/lib/emailQueue.js'),
     config: path.resolve(__dirname, '../backend/config.js'),
+    saas: path.resolve(__dirname, '../backend/middleware/saas.js'),
 };
 const HOUR = 3600000;
 
@@ -23,7 +24,7 @@ function chain(value) {
     return { select: () => chain(value), lean: async () => value };
 }
 
-function load(bookings) {
+function load(bookings, { ownerEntitled = true } = {}) {
     const queued = [];
     const Booking = {
         find: () => chain(bookings),
@@ -66,6 +67,7 @@ function load(bookings) {
                 return jobs.length;
             },
         },
+        saas: { isOwnerEntitled: async () => ownerEntitled },
         config: { MiroTalk: { P2P: { Join: 'https://p2p.example/join/' } } },
     };
     const previous = {};
@@ -149,6 +151,26 @@ test('a due reminder emails guest (with the manage link) and host exactly once',
     assert.equal(host.recipient, 'host@example.com');
     assert.match(host.subject, /^Reminder: Product demo with Ada Guest in 1 hour/);
     assert.equal(bookings[0].reminders[1].status, 'queued');
+});
+
+test('reminders of a deactivated or expired host are skipped, not sent', async (t) => {
+    const bookings = [
+        {
+            _id: 'booking_3',
+            userId: 'host_1',
+            roomId: 'room_1',
+            status: 'confirmed',
+            guestEmail: 'bob@example.com',
+            startAt: new Date('2026-12-14T10:00:00Z'),
+            reminders: [{ offsetMinutes: 60, scheduledFor: new Date('2026-12-14T09:00:00Z'), status: 'pending' }],
+        },
+    ];
+    const harness = load(bookings, { ownerEntitled: false });
+    t.after(harness.cleanup);
+
+    assert.equal(await harness.lib.tick(new Date('2026-12-14T09:00:00Z')), 0);
+    assert.equal(harness.queued.length, 0);
+    assert.equal(bookings[0].reminders[0].status, 'skipped');
 });
 
 test('reminders of a meeting that already started are skipped, not sent', async (t) => {

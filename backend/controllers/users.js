@@ -16,12 +16,15 @@ const config = require('../config');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { setAuthCookie } = require('../common/authCookie');
-const { issueLoginSession } = require('../common/loginSession');
+const { createSessionToken, issueLoginSession } = require('../common/loginSession');
+const { toSafeUser } = require('../common/safeUser');
+const { isOidcEnabled } = require('../middleware/oidc');
 const twoFactorControllers = require('./twoFactor');
 
 const log = new logs('Controllers-users');
 
-const USER_REGISTRATION_MODE = process.env.USER_REGISTRATION_MODE == 'true';
+// With OIDC the identity provider creates the accounts: local sign-ups could claim someone else's email first.
+const USER_REGISTRATION_MODE = process.env.USER_REGISTRATION_MODE == 'true' && !isOidcEnabled();
 const LEGAL_POLICY_VERSION = process.env.LEGAL_POLICY_VERSION || '2026-09-18';
 const { version: APP_VERSION } = require('../../package.json');
 
@@ -32,7 +35,7 @@ const USERS_IMPORT_REPORT_LIMIT = 100;
 // Session/reset secrets are never exported; select:false email keys are excluded by the schema.
 // Two-factor state is not exported: secrets are never exported, so restoring "enabled" without them would lock users out.
 const USERS_BACKUP_EXCLUDED_FIELDS =
-    '-token -resetPasswordToken -resetPasswordExpires -twoFactorEnabled -twoFactorEnabledAt -__v';
+    '-token -sessionVersion -resetPasswordToken -resetPasswordExpires -twoFactorEnabled -twoFactorEnabledAt -__v';
 const BCRYPT_HASH_REGEX = /^\$2[abxy]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
 const IMPORT_ROLES = ['admin', 'guest'];
@@ -98,19 +101,9 @@ async function createActiveUser({ email, username, password, legalConsent }) {
 
 // Issue the same session token as a regular login so new users land signed in.
 async function signInNewUser(res, user, password) {
-    const loginToken = utils.tokenEncode({
-        userId: String(user._id),
-        email: user.email,
-        username: user.username,
-        password,
-    });
-    user.token = loginToken;
-    const savedUser = await user.save();
+    const loginToken = createSessionToken(user, password);
     setAuthCookie(res, loginToken);
-    const safeUser = savedUser.toObject();
-    delete safeUser.password;
-    delete safeUser.resetPasswordToken;
-    delete safeUser.resetPasswordExpires;
+    const safeUser = { ...toSafeUser(user), token: loginToken };
     delete safeUser.stripeCustomerId;
     delete safeUser.stripeSubscriptionId;
     // Self-hosted deployments show their purchase message once on the first dashboard visit.
@@ -144,7 +137,13 @@ async function userCreate(req, res) {
 
         if (nodemailer.EMAIL_VERIFICATION) {
             log.debug('New user, send email confirmation');
-            const token = utils.tokenEncode({ username, email, password, ...legalConsent });
+            const token = utils.tokenEncode({
+                username,
+                email,
+                password,
+                ...legalConsent,
+                purpose: utils.TOKEN_PURPOSE.confirmation,
+            });
             const confirmationCode = getConfirmationCode(token, getSignupPlan(req.body.plan));
             await nodemailer.sendConfirmationEmail(username, email, confirmationCode);
             log.debug('New user, sent email confirmation');
@@ -274,6 +273,7 @@ async function userLogin(req, res) {
                     email,
                     password,
                     ...legalConsent,
+                    purpose: utils.TOKEN_PURPOSE.confirmation,
                 });
                 log.debug('New user, send email confirmation');
                 const confirmationCode = getConfirmationCode(confirmationToken, getSignupPlan(req.body.plan));
@@ -302,8 +302,6 @@ async function userLogin(req, res) {
 
 async function userIsAuth(req, res) {
     try {
-        log.debug('userIsAuth query', req.body);
-
         const { email, username, password } = req.body;
 
         // Check by email (uuid) or username as indexed
@@ -398,11 +396,10 @@ function getConfirmationRedirect(status, plan, choosePlan = false) {
 async function userConfirmation(req, res) {
     const plan = getSignupPlan(req.query?.plan);
     try {
-        log.debug('userConfirmation query', req.query);
+        if (USER_REGISTRATION_MODE != true) return res.redirect(getConfirmationRedirect('invalid', plan));
         const { token } = req.query;
-        const decoded = utils.tokenDecode(token);
+        const decoded = utils.tokenDecode(token, utils.TOKEN_PURPOSE.confirmation);
         if (!decoded) return res.redirect(getConfirmationRedirect('invalid', plan));
-        log.debug('User confirmation token decoded', decoded);
         const userFindOne = await User.findOne({ email: decoded.email });
         if (!userFindOne || Object.keys(userFindOne).length === 0) {
             log.debug('User confirmed by email, going to add it the storage');
@@ -468,7 +465,13 @@ async function userResendConfirmation(req, res) {
             return res.status(409).json({ confirmed: true, message: 'This account is already confirmed.' });
         }
 
-        const token = utils.tokenEncode({ username, email, password, ...legalConsent });
+        const token = utils.tokenEncode({
+            username,
+            email,
+            password,
+            ...legalConsent,
+            purpose: utils.TOKEN_PURPOSE.confirmation,
+        });
         await nodemailer.sendConfirmationEmail(
             username,
             email,
@@ -515,7 +518,7 @@ async function userGetAll(req, res) {
 async function userGet(req, res) {
     try {
         const data = await User.findById(req.params.id).select(
-            '-password -token -resetPasswordToken -resetPasswordExpires'
+            '-password -token -sessionVersion -resetPasswordToken -resetPasswordExpires'
         );
         if (!data) {
             return res.status(404).json({ message: 'User not found' });
@@ -562,17 +565,23 @@ async function userUpdate(req, res) {
             return res.status(403).json({ message: 'You can only update your own account' });
         }
 
+        // Changing your own password needs the current one (POST /password/change), so a stolen session cannot do it.
+        if (password && user.email === req.user.email) {
+            return res.status(400).json({
+                code: 'USE_PASSWORD_CHANGE',
+                message: 'Use Change password in your account to update your own password',
+            });
+        }
+
         const updatedFields = {};
 
         // Username is allowed for both admin and self
         if (username !== undefined) updatedFields.username = username;
 
-        // Password is allowed for both admin and self
+        // Only an admin gets here with a password: set a new one for another user
         if (password) {
             updatedFields.password = await bcrypt.hash(password, 10);
             updatedFields.accountSetupPending = false;
-            updatedFields.resetPasswordToken = undefined;
-            updatedFields.resetPasswordExpires = undefined;
         }
 
         // Administrative fields
@@ -596,9 +605,16 @@ async function userUpdate(req, res) {
 
         updatedFields.updatedAt = new Date().toISOString();
 
+        const update = { $set: updatedFields };
+        // A new password signs the user out everywhere and cancels a pending reset link.
+        if (password) {
+            update.$inc = { sessionVersion: 1 };
+            update.$unset = { resetPasswordToken: 1, resetPasswordExpires: 1 };
+        }
+
         log.debug('Updating user data', { id, updatedFields });
-        const result = await User.findByIdAndUpdate(id, updatedFields, options);
-        return res.send(result);
+        const result = await User.findByIdAndUpdate(id, update, options);
+        return res.send(toSafeUser(result));
     } catch (error) {
         log.error('updateUser', error);
         res.status(400).json({ message: 'Error updating user' });
@@ -701,7 +717,7 @@ async function userGetMe(req, res) {
         const { userId, email, username } = req.user;
         const identity = userId ? { _id: userId, email, username } : { email, username };
         const userFindOne = await User.findOne(identity).select(
-            '-password -token -resetPasswordToken -resetPasswordExpires'
+            '-password -token -sessionVersion -resetPasswordToken -resetPasswordExpires'
         );
 
         if (!userFindOne) {
@@ -740,14 +756,11 @@ async function userAdminCreate(req, res) {
         log.debug('Admin creating user directly (skip email verification)');
         const isUserAdmin = await utils.isAdmin(email, username, password);
         const encryptedPassword = await bcrypt.hash(password, 10);
-        const payload = { username, email, password };
-        const token = utils.tokenEncode(payload);
         const userData = new User({
             email: email,
             username: username,
             password: encryptedPassword,
             role: isUserAdmin ? 'admin' : 'guest',
-            token: token,
             active: true,
             allow: Array.isArray(allow) && allow.length ? allow : ['ALL'],
             allowedRooms: Array.isArray(allowedRooms) && allowedRooms.length ? allowedRooms : ['*'],
@@ -757,12 +770,8 @@ async function userAdminCreate(req, res) {
             createdAt: new Date().toISOString(),
         });
         const userSaveData = await userData.save();
-        log.debug('Admin user create OK', userSaveData);
-        const safeUser = userSaveData.toObject();
-        delete safeUser.password;
-        delete safeUser.token;
-        delete safeUser.resetPasswordToken;
-        delete safeUser.resetPasswordExpires;
+        log.debug('Admin user create OK', { userId: String(userSaveData._id), email });
+        const safeUser = toSafeUser(userSaveData);
         delete safeUser.stripeCustomerId;
         delete safeUser.stripeSubscriptionId;
         res.status(201).json(safeUser);

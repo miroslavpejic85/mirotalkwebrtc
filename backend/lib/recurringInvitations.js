@@ -1,9 +1,10 @@
 'use strict';
 
 const Room = require('../models/room');
-const EmailInvitation = require('../models/emailInvitation');
 const emailUtils = require('../common/emailUtils');
 const emailQueue = require('./emailQueue');
+const { exceedsDailyCap } = require('./invitationLimits');
+const { isOwnerEntitled } = require('../middleware/saas');
 const config = require('../config');
 const { computeLastWeeklyOccurrence: computeZonedWeeklyOccurrence, getZonedParts } = require('../common/schedule');
 const { buildLegacyCalendarUid } = require('../common/calendar');
@@ -15,7 +16,6 @@ const SERVER_SIDE = process.env.EMAIL_INVITATION_SERVER_SIDE === 'true';
 const ENABLED = SERVER_SIDE && process.env.EMAIL_INVITATION_RECURRING !== 'false';
 const POLL_MS = Math.max(15000, Number(process.env.EMAIL_INVITATION_RECURRING_POLL_MS) || 60000);
 const MAX_RECIPIENTS = Number(process.env.EMAIL_INVITATION_MAX_RECIPIENTS) || 50;
-const DAILY_CAP = Number(process.env.EMAIL_INVITATION_DAILY_CAP_PER_USER) || 500;
 
 let timer = null;
 let running = false;
@@ -54,6 +54,15 @@ function buildRoomUrl(room) {
  * ticks (or multiple workers) never enqueue the same occurrence twice.
  */
 async function dispatchOccurrence(room, occurrence) {
+    if (!(await isOwnerEntitled(room.userId))) {
+        // Mark it as handled, so old occurrences are not sent late if the account becomes active again.
+        await Room.updateOne(
+            { _id: room._id },
+            { $set: { 'recurring.lastSentAt': occurrence, 'recurring.lastError': 'Owner account is not active' } }
+        );
+        return 0;
+    }
+
     const recipients = Array.isArray(room.recurring && room.recurring.recipients) ? room.recurring.recipients : [];
     if (recipients.length === 0) {
         log.warn('Recurring room has no recipients; skipping', { roomId: String(room._id) });
@@ -71,19 +80,14 @@ async function dispatchOccurrence(room, occurrence) {
     }
 
     // Per-user daily cap (shared with on-demand invitations).
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const sentToday = await EmailInvitation.countDocuments({
-        userId: room.userId,
-        createdAt: { $gte: startOfDay },
-    });
-    if (sentToday + classified.valid.length > DAILY_CAP) {
+    const { exceeded, sentToday, cap } = await exceedsDailyCap(room.userId, classified.valid.length);
+    if (exceeded) {
         log.warn('Recurring dispatch would exceed daily cap; skipping occurrence', {
             roomId: String(room._id),
             userId: room.userId,
             sentToday,
             attempted: classified.valid.length,
-            cap: DAILY_CAP,
+            cap,
         });
         return 0;
     }

@@ -13,8 +13,9 @@ const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 const DEMO_EMAIL = process.env.USER_DEMO_EMAIL;
-const DEMO_USERNAME = process.env.USER_DEMO_USERNAME;
-const DEMO_PASSWORD = process.env.USER_DEMO_PASSWORD;
+
+// What a token may be used for, so an emailed confirmation link can never act as a session (or the reverse).
+const TOKEN_PURPOSE = { session: 'session', confirmation: 'confirmation' };
 
 const lowerCase = new RegExp('[a-z]');
 const upperCase = new RegExp('[A-Z]');
@@ -51,8 +52,10 @@ async function isAdmin(email, username, password) {
     return user?.role === 'admin';
 }
 
-function isDemo(email, username, password) {
-    return safeEqual(email, DEMO_EMAIL) && safeEqual(username, DEMO_USERNAME) && safeEqual(password, DEMO_PASSWORD);
+// Matched by email only: the username and password could otherwise be changed to escape the demo restrictions.
+function isDemo(email) {
+    if (typeof email !== 'string' || !DEMO_EMAIL) return false;
+    return safeEqual(email.trim().toLowerCase(), DEMO_EMAIL.trim().toLowerCase());
 }
 
 function tokenEncode(token) {
@@ -66,6 +69,9 @@ function tokenEncode(token) {
         termsAcceptedAt,
         termsVersion,
         privacyPolicyVersion,
+        purpose = TOKEN_PURPOSE.session,
+        sessionId,
+        sessionVersion,
     } = token;
 
     // Constructing payload
@@ -73,7 +79,10 @@ function tokenEncode(token) {
         username: String(username),
         email: String(email),
         password: String(password),
+        purpose: String(purpose),
     };
+    if (sessionId) payload.sessionId = String(sessionId);
+    if (sessionVersion) payload.sessionVersion = Number(sessionVersion);
     if (userId) payload.userId = String(userId);
     if (termsAcceptedAt) payload.termsAcceptedAt = new Date(termsAcceptedAt).toISOString();
     if (termsVersion) payload.termsVersion = String(termsVersion);
@@ -89,7 +98,8 @@ function tokenEncode(token) {
     return jwtToken;
 }
 
-function tokenDecode(jwtToken) {
+// Throws when the token is invalid, expired or was issued for another purpose.
+function tokenDecode(jwtToken, purpose = TOKEN_PURPOSE.session) {
     if (!jwtToken) return null;
 
     // Verify and decode the JWT token
@@ -104,7 +114,15 @@ function tokenDecode(jwtToken) {
     // Parse the decrypted payload as JSON
     const payload = JSON.parse(decryptedPayload);
 
+    if (payload.purpose !== purpose) throw new jwt.JsonWebTokenError('Invalid token purpose');
+
     return payload;
+}
+
+// Expiry of an already verified token.
+function tokenExpiresAt(jwtToken) {
+    const { exp } = jwt.decode(jwtToken) || {};
+    return exp ? new Date(exp * 1000) : null;
 }
 
 function isValidUsername(username) {
@@ -172,6 +190,8 @@ module.exports = {
     isDemo,
     tokenEncode,
     tokenDecode,
+    tokenExpiresAt,
+    TOKEN_PURPOSE,
     isValidUsername,
     isValidEmail,
     isValidPhoneNumber,

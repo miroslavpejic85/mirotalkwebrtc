@@ -8,7 +8,7 @@ const validator = require('../middleware/validator');
 const validId = require('../middleware/validId');
 const requireStrings = require('../middleware/requireStrings');
 const { requireSubscription } = require('../middleware/saas');
-const { roomInvitationLimiter } = require('../middleware/rateLimiter');
+const { roomInvitationLimiter, roomUpdateLimiter } = require('../middleware/rateLimiter');
 const router = express.Router();
 const controllersRooms = require('../controllers/rooms');
 const controllersInvitations = require('../controllers/invitations');
@@ -64,7 +64,7 @@ router.get('/room/:id', auth, validId, (req, res) => {
 });
 
 //UPDATE: /api/v1/room/id
-router.patch('/room/:id', auth, validId, requireSubscription, validator, (req, res) => {
+router.patch('/room/:id', auth, validId, requireSubscription, roomUpdateLimiter, validator, (req, res) => {
     controllersRooms.roomUpdate(req, res);
 });
 

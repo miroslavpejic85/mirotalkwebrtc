@@ -46,17 +46,13 @@ const ENV = {
     USER_DEMO_PASSWORD: 'demo-password',
 };
 
-test('isAdmin and isDemo compare credentials with crypto.timingSafeEqual', async (t) => {
+test('isAdmin compares credentials with crypto.timingSafeEqual', async (t) => {
     const restore = loadUtils(ENV);
     const utils = require(UTILS_PATH);
     const spy = t.mock.method(crypto, 'timingSafeEqual');
 
     assert.equal(await utils.isAdmin('admin@example.com', 'admin', 'correct-horse-battery'), true);
     assert.ok(spy.mock.callCount() >= 3, 'admin credentials must go through timingSafeEqual');
-
-    const before = spy.mock.callCount();
-    assert.equal(utils.isDemo('demo@example.com', 'demo', 'demo-password'), true);
-    assert.ok(spy.mock.callCount() >= before + 3, 'demo credentials must go through timingSafeEqual');
     restore();
 });
 
@@ -67,9 +63,18 @@ test('credential checks reject wrong, different-length and non-string input with
     assert.equal(await utils.isAdmin('admin@example.com', 'admin', 'correct-horse-batter'), false);
     assert.equal(await utils.isAdmin('admin@example.com', 'admin', 'x'), false);
     assert.equal(await utils.isAdmin('admin@example.com', 'admin', undefined), false);
-    assert.equal(utils.isDemo('demo@example.com', 'demo', 'demo-passwor'), false);
-    assert.equal(utils.isDemo(undefined, undefined, undefined), false);
     restore();
+});
+
+test('isDemo matches the demo email whatever the current username or password', (t) => {
+    const restore = loadUtils(ENV);
+    t.after(restore);
+    const utils = require(UTILS_PATH);
+
+    assert.equal(utils.isDemo('demo@example.com', 'renamed', 'changed-password'), true);
+    assert.equal(utils.isDemo('Demo@Example.com'), true);
+    assert.equal(utils.isDemo('user@example.com'), false);
+    assert.equal(utils.isDemo(undefined), false);
 });
 
 test('isAdmin denies a deactivated admin account', async (t) => {

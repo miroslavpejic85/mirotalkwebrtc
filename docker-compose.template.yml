@@ -30,7 +30,8 @@ services:
             MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
             MONGO_INITDB_DATABASE: ${MONGO_DATABASE}
         ports:
-            - '${MONGO_PORT}:${MONGO_PORT}'
+            # Reachable from this host only: Docker-published ports usually bypass the firewall.
+            - '127.0.0.1:${MONGO_PORT}:${MONGO_PORT}'
         volumes:
             - './.mongodb_data:/data/db'
         command: mongod --quiet --logpath /dev/null

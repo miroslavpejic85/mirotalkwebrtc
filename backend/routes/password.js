@@ -10,14 +10,14 @@ const auth = require('../middleware/auth');
 const requireStrings = require('../middleware/requireStrings');
 const { sendPasswordResetEmail, sendPasswordChangeConfirmation } = require('../lib/nodemailer');
 const { passwordResetLimiter } = require('../middleware/rateLimiter');
+const { issueLoginSession, revokeAllSessions } = require('../common/loginSession');
 
 const utils = require('../common/utils');
-const { isValidEmail, isValidPassword } = utils;
+const { isValidEmail, isValidPassword, isDemo } = utils;
 
 const log = new logs('PasswordReset');
 
 const SERVER_URL = process.env.SERVER_URL;
-const USER_DEMO_EMAIL = process.env.USER_DEMO_EMAIL;
 
 // Request password reset
 router.post('/password/reset/request', passwordResetLimiter, requireStrings('email'), async (req, res) => {
@@ -33,7 +33,7 @@ router.post('/password/reset/request', passwordResetLimiter, requireStrings('ema
             return res.status(400).json({ message: validMail });
         }
 
-        if (email === USER_DEMO_EMAIL) {
+        if (isDemo(email)) {
             return res.status(400).json({ message: 'Password reset is not allowed for demo account' });
         }
 
@@ -140,6 +140,7 @@ router.post('/password/reset/confirm', requireStrings('token', 'password'), asyn
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
         user.accountSetupPending = false;
+        revokeAllSessions(user);
         await user.save();
 
         log.info('Password reset successful', { email: user.email });
@@ -177,7 +178,7 @@ router.post('/password/change', auth, requireStrings('currentPassword', 'newPass
             return res.status(404).json({ message: 'User not found' });
         }
 
-        if (user.email === USER_DEMO_EMAIL) {
+        if (isDemo(user.email)) {
             return res.status(400).json({ message: 'Password change is not allowed for demo account' });
         }
 
@@ -191,8 +192,9 @@ router.post('/password/change', auth, requireStrings('currentPassword', 'newPass
         user.accountSetupPending = false;
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
-        user.updatedAt = new Date().toISOString();
-        await user.save();
+        // Every other session ends here; the current one continues with a new token.
+        revokeAllSessions(user);
+        const { token } = await issueLoginSession(res, user, newPassword);
 
         log.info('Password changed successfully', { email: user.email });
 
@@ -202,7 +204,7 @@ router.post('/password/change', auth, requireStrings('currentPassword', 'newPass
             log.error('Failed to send confirmation email', { error: emailError.message });
         }
 
-        res.status(200).json({ message: 'Password changed successfully' });
+        res.status(200).json({ message: 'Password changed successfully', token });
     } catch (error) {
         log.error('Password change error', { error: error.message });
         res.status(500).json({ message: 'Server error' });

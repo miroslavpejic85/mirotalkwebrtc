@@ -8,6 +8,7 @@ const EmailInvitation = require('../models/emailInvitation');
 const utils = require('../common/utils');
 const emailUtils = require('../common/emailUtils');
 const emailQueue = require('../lib/emailQueue');
+const { exceedsDailyCap } = require('../lib/invitationLimits');
 const { computeReminderAt } = require('../lib/roomReminders');
 const { normalizeTimezone, zonedDateTimeToUtc } = require('../common/schedule');
 const { ensureCalendarIdentity } = require('../lib/calendarLifecycle');
@@ -18,8 +19,18 @@ const logs = require('../common/logs');
 const log = new logs('Controllers-invitations');
 
 const MAX_RECIPIENTS = Number(process.env.EMAIL_INVITATION_MAX_RECIPIENTS) || 50;
-const DAILY_CAP = Number(process.env.EMAIL_INVITATION_DAILY_CAP_PER_USER) || 500;
 const ATTENDEE_STATUSES = new Set(['invited', 'accepted', 'tentative', 'declined']);
+
+// The shared demo account cannot send real emails (spam/abuse prevention). In SaaS mode they come with a paid plan.
+function blockDemoEmail(req, res, feature) {
+    if (!isDemoUser(req.user)) return false;
+    res.status(403).json(
+        config.SAAS?.enabled
+            ? { code: 'SUBSCRIPTION_REQUIRED', message: `${feature} are available on a paid plan` }
+            : { code: 'DEMO_ACCOUNT', message: `${feature} are not available for demo accounts` }
+    );
+    return true;
+}
 
 async function getAuthUserId(req) {
     if (!req.user) return null;
@@ -189,15 +200,7 @@ async function sendRoomInvitation(req, res) {
             return res.status(403).json({ message: 'Server-side email invitations are disabled' });
         }
 
-        // In SaaS mode the shared demo account cannot dispatch real emails
-        // (spam/abuse prevention); server-side invitations are reserved for
-        // subscribed plans and admin accounts.
-        if (config.SAAS && config.SAAS.enabled && isDemoUser(req.user)) {
-            return res.status(403).json({
-                code: 'SUBSCRIPTION_REQUIRED',
-                message: 'Server-side email invitations are available on a paid plan',
-            });
-        }
+        if (blockDemoEmail(req, res, 'Server-side email invitations')) return;
 
         const { roomId, recipients, subject, message } = req.body || {};
         if (!roomId) {
@@ -240,18 +243,13 @@ async function sendRoomInvitation(req, res) {
         }
 
         // Enforce per-user daily cap by counting today's invitations.
-        const startOfDay = new Date();
-        startOfDay.setHours(0, 0, 0, 0);
-        const sentToday = await EmailInvitation.countDocuments({
-            userId: auth.authUserId,
-            createdAt: { $gte: startOfDay },
-        });
-        if (sentToday + classified.valid.length > DAILY_CAP) {
+        const { exceeded, sentToday, cap } = await exceedsDailyCap(auth.authUserId, classified.valid.length);
+        if (exceeded) {
             return res.status(429).json({
-                message: `Daily invitation cap reached (${DAILY_CAP})`,
+                message: `Daily invitation cap reached (${cap})`,
                 sentToday,
                 attempted: classified.valid.length,
-                cap: DAILY_CAP,
+                cap,
             });
         }
 
@@ -329,15 +327,7 @@ async function setRoomRecurring(req, res) {
             return res.status(403).json({ message: 'Recurring invitations are disabled' });
         }
 
-        // In SaaS mode the shared demo account cannot dispatch real emails
-        // (spam/abuse prevention); recurring invitations are reserved for
-        // subscribed plans and admin accounts.
-        if (config.SAAS && config.SAAS.enabled && isDemoUser(req.user)) {
-            return res.status(403).json({
-                code: 'SUBSCRIPTION_REQUIRED',
-                message: 'Recurring invitations are available on a paid plan',
-            });
-        }
+        if (blockDemoEmail(req, res, 'Recurring invitations')) return;
 
         const { id } = req.params;
         const { enabled, recipients, subject, message } = req.body || {};
@@ -454,12 +444,7 @@ async function setRoomReminder(req, res) {
         if (!config.EMAIL_INVITATION.reminders) {
             return res.status(403).json({ message: 'Email reminders are disabled' });
         }
-        if (config.SAAS && config.SAAS.enabled && isDemoUser(req.user)) {
-            return res.status(403).json({
-                code: 'SUBSCRIPTION_REQUIRED',
-                message: 'Email reminders are available on a paid plan',
-            });
-        }
+        if (blockDemoEmail(req, res, 'Email reminders')) return;
 
         const room = await Room.findById(req.params.id);
         if (!room) return res.status(404).json({ message: 'Room not found' });

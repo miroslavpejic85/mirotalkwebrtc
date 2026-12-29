@@ -9,6 +9,8 @@ const EventType = require('../models/eventType');
 const Room = require('../models/room');
 const User = require('../models/users');
 const emailQueue = require('./emailQueue');
+const { BOOKING_SOURCE } = require('./invitationLimits');
+const { isOwnerEntitled } = require('../middleware/saas');
 const config = require('../config');
 const { encryptPayload, decryptPayload } = require('../common/tokenPayload');
 const logs = require('../common/logs');
@@ -102,6 +104,7 @@ async function buildJobs(booking, reminder) {
     const lead = leadLabel(reminder.offsetMinutes);
     const base = {
         kind: 'reminder',
+        source: BOOKING_SOURCE,
         userId: booking.userId,
         roomId: String(room._id),
         roomType: room.type,
@@ -172,8 +175,8 @@ async function tick(now = new Date()) {
             for (const reminder of booking.reminders) {
                 if (reminder.status !== 'pending' || new Date(reminder.scheduledFor) > now) continue;
                 try {
-                    // The meeting already started (e.g. the server was down): do not send a stale reminder.
-                    if (new Date(booking.startAt) <= now) {
+                    // The meeting already started (e.g. the server was down), or the host account is no longer active.
+                    if (new Date(booking.startAt) <= now || !(await isOwnerEntitled(booking.userId))) {
                         await Booking.updateOne(
                             { _id: booking._id },
                             { $set: { 'reminders.$[item].status': 'skipped' } },

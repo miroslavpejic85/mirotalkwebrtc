@@ -93,6 +93,15 @@ copy_if_missing() {
     log info "Created ${destination_file} from ${source_file}"
 }
 
+create_env() {
+    local is_new=1
+    [[ -e "$ENV_FILE" ]] && is_new=0
+    sh scripts/create-env.sh
+    if (( is_new )) && [[ -n "${SUDO_UID:-}" && -n "${SUDO_GID:-}" ]]; then
+        chown "$SUDO_UID:$SUDO_GID" "$ENV_FILE"
+    fi
+}
+
 run_as_project_user() {
     if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != 'root' ]]; then
         sudo -u "$SUDO_USER" -- "$@"
@@ -170,7 +179,7 @@ if confirm 'Use Docker?' y; then
     docker compose version >/dev/null 2>&1 || \
         die "Docker Compose v2 is required (the command is 'docker compose')."
 
-    copy_if_missing "$ENV_TEMPLATE" "$ENV_FILE"
+    create_env
     copy_if_missing "$CONFIG_TEMPLATE" "$CONFIG_FILE"
     copy_if_missing "$COMPOSE_TEMPLATE" "$COMPOSE_FILE"
 
@@ -206,7 +215,7 @@ else
     (( node_major >= NODE_MAJOR )) || \
         die "Node.js ${NODE_MAJOR} or newer is required; found $(node --version)."
 
-    copy_if_missing "$ENV_TEMPLATE" "$ENV_FILE"
+    create_env
     copy_if_missing "$CONFIG_TEMPLATE" "$CONFIG_FILE"
 
     log info 'Installing npm dependencies from the lockfile'

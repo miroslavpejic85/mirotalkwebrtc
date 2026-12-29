@@ -124,7 +124,7 @@ function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy
             addBookingToCalendars: async (item, details) => calls.added.push({ item, details }),
         },
         config: { SAAS: { enabled: false }, MiroTalk: { P2P: { Join: 'https://p2p.example/join/' } } },
-        saas: { isSubscriptionActive: () => true },
+        saas: { isOwnerEntitled: async () => true },
     };
     const previous = {};
     for (const [key, modulePath] of Object.entries(MODULES)) {

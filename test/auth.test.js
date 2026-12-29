@@ -216,11 +216,56 @@ test('OIDC authentication rejects an inactive database account', async (t) => {
     t.after(harness.cleanup);
     const res = createResponse();
     await harness.auth(
-        { originalUrl: '/api/v1/room', oidc: { isAuthenticated: () => true, user: { email: 'user@example.com' } } },
+        {
+            originalUrl: '/api/v1/room',
+            oidc: { isAuthenticated: () => true, user: { email: 'user@example.com', email_verified: true } },
+        },
         res,
         () => assert.fail('inactive OIDC account must not authenticate')
     );
     assert.equal(res.statusCode, 403);
+});
+
+test('OIDC authentication refuses an email the provider did not verify', async (t) => {
+    const harness = loadAuth(undefined, () => assert.fail('an unverified email must not be looked up'), true);
+    t.after(harness.cleanup);
+    for (const claims of [{ email_verified: false }, {}]) {
+        const res = createResponse();
+        await harness.auth(
+            {
+                originalUrl: '/api/v1/room',
+                oidc: { isAuthenticated: () => true, user: { email: 'victim@example.com', ...claims } },
+            },
+            res,
+            () => assert.fail('unverified email must not authenticate')
+        );
+        assert.equal(res.statusCode, 403);
+        assert.equal(res.body.code, 'OIDC_EMAIL_NOT_VERIFIED');
+    }
+});
+
+test('authentication rejects sessions signed out by logout or a password change', async (t) => {
+    const account = {
+        _id: 'user_1',
+        email: 'user@example.com',
+        username: 'user',
+        sessionVersion: 1,
+        revokedSessions: [{ id: 'logged-out' }],
+    };
+    let session;
+    const harness = loadAuth(
+        () => ({ userId: 'user_1', email: 'user@example.com', username: 'user', ...session }),
+        () => account
+    );
+    t.after(harness.cleanup);
+    const signedIn = async (value) => {
+        session = value;
+        return !!(await harness.auth.getSignedInUser({ headers: {}, cookies: { mirotalk_auth: 'token' } }));
+    };
+
+    assert.equal(await signedIn({ sessionVersion: 1, sessionId: 'current' }), true);
+    assert.equal(await signedIn({ sessionVersion: 1, sessionId: 'logged-out' }), false);
+    assert.equal(await signedIn({ sessionId: 'before-password-change' }), false);
 });
 
 test('getSignedInUser returns the active account for a valid session cookie', async (t) => {

@@ -14,7 +14,9 @@ const bookingReminders = require('../lib/bookingReminders');
 const { buildOccupiedStarts, generateAvailableSlots } = require('../common/availability');
 const { getZonedParts, normalizeTimezone } = require('../common/schedule');
 const emailUtils = require('../common/emailUtils');
-const { isSubscriptionActive } = require('../middleware/saas');
+const { isOwnerEntitled } = require('../middleware/saas');
+const { BOOKING_SOURCE, exceedsDailyCap } = require('../lib/invitationLimits');
+const { roomAccessError } = require('../common/roomAccess');
 const config = require('../config');
 const logs = require('../common/logs');
 
@@ -69,15 +71,9 @@ function roomUrl(room) {
 
 async function authUser(req) {
     if (!req.user) return null;
-    return User.findOne({ email: req.user.email, username: req.user.username }).select('_id username email').lean();
-}
-
-async function organizerCanUsePublicBooking(userId) {
-    if (!config.SAAS.enabled) return true;
-    const organizer = await User.findById(userId)
-        .select('role subscriptionType subscriptionStatus subscriptionExpiresAt')
+    return User.findOne({ email: req.user.email, username: req.user.username })
+        .select('_id username email role allow')
         .lean();
-    return organizer?.role === 'admin' || isSubscriptionActive(organizer);
 }
 
 // `profile` is an effective profile (host settings merged with one meeting type).
@@ -171,7 +167,7 @@ function effectiveProfile(profile, type) {
 // Resolves /booking/public/:slug[/:type]. Without a type, the first enabled type is used (old links).
 async function resolvePublicBooking(slug, typeSlug) {
     const profile = await BookingProfile.findOne({ slug, enabled: true }).lean();
-    if (!profile || !(await organizerCanUsePublicBooking(profile.userId))) return null;
+    if (!profile || !(await isOwnerEntitled(profile.userId))) return null;
     const types = (await ensureEventTypes(profile)).filter((type) => type.enabled);
     const type = typeSlug ? types.find((item) => item.slug === String(typeSlug).toLowerCase()) : types[0];
     if (!type) return null;
@@ -313,6 +309,8 @@ async function getProfile(req, res) {
                 userId: String(user._id),
                 slug: `${slugBase || 'host'}-${crypto.randomBytes(3).toString('hex')}`,
                 displayName: user.username || user.email.split('@')[0],
+                // A user limited to some services starts with one of those instead of the default.
+                ...(roomAccessError(user, { type: 'P2P' }) ? { roomType: user.allow[0] } : {}),
                 weeklyHours: DEFAULT_WEEKLY_HOURS,
             });
         }
@@ -355,7 +353,11 @@ async function updateProfile(req, res) {
             update.timezone = normalizeTimezone(body.timezone);
             if (!update.timezone) return res.status(400).json({ message: 'Select a valid IANA timezone' });
         }
-        if (body.roomType !== undefined) update.roomType = body.roomType;
+        if (body.roomType !== undefined) {
+            const accessError = body.roomType !== current.roomType && roomAccessError(user, { type: body.roomType });
+            if (accessError) return res.status(403).json({ message: accessError });
+            update.roomType = body.roomType;
+        }
         const numberFields = {
             durationMinutes: [5, 480],
             bufferBeforeMinutes: [0, 240],
@@ -476,6 +478,11 @@ async function createBooking(req, res) {
         const requested = isSlotAvailable(profile, startAt, busy);
         if (!requested) return res.status(409).json({ message: 'That time is no longer available' });
 
+        // One email for the guest and one for the host.
+        if ((await exceedsDailyCap(profile.userId, 2, { source: BOOKING_SOURCE })).exceeded) {
+            return res.status(429).json({ message: 'The host cannot accept more bookings today' });
+        }
+
         const endAt = new Date(startAt.getTime() + profile.durationMinutes * 60000);
         const occupiedStarts = buildOccupiedStarts(
             startAt,
@@ -525,6 +532,7 @@ async function createBooking(req, res) {
         const cancelUrl = `${serverUrl}/book/cancel/${cancelToken}`;
         const invitation = {
             kind: 'invitation',
+            source: BOOKING_SOURCE,
             userId: profile.userId,
             roomId: String(room._id),
             roomType: room.type,
@@ -606,7 +614,7 @@ async function loadManagedBooking(token) {
         rescheduleBlockedReason = 'This meeting has already started.';
     } else if ((Number(booking.rescheduleCount) || 0) >= MAX_RESCHEDULES) {
         rescheduleBlockedReason = 'This booking cannot be rescheduled again. Cancel it and book a new time.';
-    } else if (!profile?.enabled || !(await organizerCanUsePublicBooking(profile.userId))) {
+    } else if (!profile?.enabled || !(await isOwnerEntitled(profile.userId))) {
         rescheduleBlockedReason = 'The host is not accepting bookings right now.';
     } else if (!type?.enabled) {
         rescheduleBlockedReason = 'This meeting type is no longer offered. Cancel it and book a new time.';
@@ -736,7 +744,8 @@ async function rescheduleBooking(req, res) {
                 room,
                 'update',
                 `${booking.guestName} rescheduled this meeting to ${when} (${timezone}).`,
-                `Rescheduled: ${profile.title} with ${profile.displayName} - ${when}`
+                `Rescheduled: ${profile.title} with ${profile.displayName} - ${when}`,
+                { source: BOOKING_SOURCE }
             );
         }
         syncRescheduledBooking(updated, profile, room).catch((error) =>
@@ -770,7 +779,7 @@ async function cancelBooking(req, res) {
         if (room) {
             room.calendarSequence = Number(room.calendarSequence) + 1;
             await room.save();
-            await queueCalendarLifecycle(room, 'cancellation');
+            await queueCalendarLifecycle(room, 'cancellation', undefined, undefined, { source: BOOKING_SOURCE });
             await Room.deleteOne({ _id: room._id });
         }
         removeFromCalendars(booking);
@@ -879,6 +888,10 @@ async function hostProfile(req) {
     return BookingProfile.findOne({ userId: String(user._id) }).lean();
 }
 
+async function eventTypeAccessError(req, roomType) {
+    return roomType === undefined ? null : roomAccessError(await authUser(req), { type: roomType });
+}
+
 function eventTypeConflict(res, error) {
     if (error?.code === 11000)
         return res.status(409).json({ message: 'You already have a meeting type with that link' });
@@ -906,6 +919,9 @@ async function createEventType(req, res) {
         }
         const { update, error } = normalizeEventType(req.body || {}, { creating: true });
         if (error) return res.status(400).json({ message: error });
+        if (!update.roomType) update.roomType = profile.roomType;
+        const accessError = await eventTypeAccessError(req, update.roomType);
+        if (accessError) return res.status(403).json({ message: accessError });
         if (!update.slug) {
             const taken = new Set(types.map((type) => type.slug));
             const base = slugify(update.title, 'meeting');
@@ -931,6 +947,12 @@ async function updateEventType(req, res) {
         if (!profile) return res.status(403).json({ message: 'Access denied' });
         const { update, error } = normalizeEventType(req.body || {});
         if (error) return res.status(400).json({ message: error });
+        const accessError = await eventTypeAccessError(req, update.roomType);
+        if (accessError) {
+            // Types that already use this service can still be edited.
+            const existing = await EventType.findOne({ _id: req.params.id, profileId: profile._id }).lean();
+            if (existing?.roomType !== update.roomType) return res.status(403).json({ message: accessError });
+        }
         if (update.enabled === false) {
             const othersEnabled = await EventType.countDocuments({
                 profileId: profile._id,

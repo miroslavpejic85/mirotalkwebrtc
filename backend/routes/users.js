@@ -3,6 +3,7 @@
 const express = require('express');
 const auth = require('../middleware/auth');
 const admin = require('../middleware/admin');
+const demo = require('../middleware/demo');
 const api = require('../middleware/api');
 const validator = require('../middleware/validator');
 const validId = require('../middleware/validId');
@@ -100,12 +101,12 @@ router.get('/user/:id', auth, validId, (req, res) => {
 });
 
 //UPDATE: /api/v1/user/id
-router.patch('/user/:id', auth, validId, validator, (req, res) => {
+router.patch('/user/:id', auth, demo, validId, validator, (req, res) => {
     controllersUsers.userUpdate(req, res);
 });
 
 //DELETE: /api/v1/user/id
-router.delete('/user/:id', auth, validId, (req, res) => {
+router.delete('/user/:id', auth, demo, validId, (req, res) => {
     controllersUsers.userDelete(req, res);
 });
 

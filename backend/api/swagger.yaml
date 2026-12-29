@@ -389,7 +389,10 @@ paths:
                     application/json:
                         schema: { type: object, required: [code], properties: { code: { type: string } } }
             responses:
-                '200': { description: Enabled; returns 10 one-time backup codes (shown once) }
+                '200':
+                    description: >-
+                        Enabled; returns 10 one-time backup codes (shown once) and a new `token`. All other sessions,
+                        including the token used for this request, are signed out.
 
     /user/2fa/disable:
         post:
@@ -630,7 +633,9 @@ paths:
             tags:
                 - user
             summary: Change password
-            description: Change the authenticated user's password.
+            description: >-
+                Change the authenticated user's password. All sessions are signed out, including the token used for this
+                request; continue with the returned `token`.
             operationId: changePassword
             requestBody:
                 description: Current and new password
@@ -656,6 +661,8 @@ paths:
                                 type: object
                                 properties:
                                     message:
+                                        type: string
+                                    token:
                                         type: string
                 '400':
                     description: Bad request
@@ -696,7 +703,9 @@ paths:
             tags:
                 - user
             summary: Update user by id
-            description: This can only be done by the logged in user.
+            description: >-
+                This can only be done by the logged in user. `password` is accepted only from an admin for another user
+                (it signs that user out everywhere); use `/password/change` for your own.
             operationId: updateUserById
             parameters:
                 - name: id

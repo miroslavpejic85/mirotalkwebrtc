@@ -1,7 +1,6 @@
 'use strict';
 
 const axios = require('axios');
-const utils = require('../common/utils');
 
 const config = require('../config');
 const logs = require('../common/logs');
@@ -19,18 +18,13 @@ const tokenEndpoint = '/api/v1/token';
 
 async function tokenSFU(req, res) {
     try {
-        const { token } = req.params;
-        log.debug('User data for Token SFU', token);
-
-        if (!token) {
-            throw new Error('Token is required');
+        // Always the signed-in user: the token in the legacy URL is ignored.
+        const { email, password } = req.user;
+        if (!password) {
+            throw new Error('Password sign-in is required');
         }
 
-        const decoded = utils.tokenDecode(token);
-        log.debug('User data for Token SFU decoded', decoded);
-
         // Call MiroTalk SFU endpoint for token
-        const { email, password } = decoded;
         const SFUHome = config.MiroTalk.SFU.Home;
 
         const SFUTokenData = {
@@ -44,7 +38,6 @@ async function tokenSFU(req, res) {
             headers: HEADERS.SFU,
         });
 
-        log.debug('Token SFU response data', response.data);
         res.status(200).json(response.data.token);
     } catch (error) {
         log.error('Token SFU error', error.message);

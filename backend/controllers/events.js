@@ -5,6 +5,8 @@ const Event = require('../models/event');
 const Room = require('../models/room');
 const User = require('../models/users');
 const { normalizeTimezone, zonedDateTimeToUtc, getZonedParts } = require('../common/schedule');
+const { roomAccessError } = require('../common/roomAccess');
+const { isOwnerEntitled } = require('../middleware/saas');
 const config = require('../config');
 const logs = require('../common/logs');
 
@@ -28,7 +30,9 @@ function roomUrl(room) {
 
 async function authUser(req) {
     if (!req.user) return null;
-    return User.findOne({ email: req.user.email, username: req.user.username }).select('_id username email').lean();
+    return User.findOne({ email: req.user.email, username: req.user.username })
+        .select('_id username email role allow')
+        .lean();
 }
 
 function eventPayload(event, room, organizer) {
@@ -98,6 +102,8 @@ async function createEvent(req, res) {
         const schedule = scheduleInput(req.body);
         if (schedule.error) return res.status(400).json({ message: schedule.error });
         const roomType = ROOM_TYPES.has(req.body.roomType) ? req.body.roomType : 'SFU';
+        const accessError = roomAccessError(owner, { type: roomType });
+        if (accessError) return res.status(403).json({ message: accessError });
         const roomName = `event-${crypto.randomBytes(12).toString('hex')}`;
 
         room = await Room.create({
@@ -166,6 +172,8 @@ async function updateEvent(req, res) {
         const schedule = scheduleInput(req.body);
         if (schedule.error) return res.status(400).json({ message: schedule.error });
         const roomType = ROOM_TYPES.has(req.body.roomType) ? req.body.roomType : event.roomType;
+        const accessError = roomType !== event.roomType && roomAccessError(owner, { type: roomType });
+        if (accessError) return res.status(403).json({ message: accessError });
 
         Object.assign(event, {
             title: text.title,
@@ -217,7 +225,9 @@ async function deleteEvent(req, res) {
 async function getPublicEvent(req, res) {
     try {
         const event = await Event.findOne({ slug: req.params.slug, published: true }).lean();
-        if (!event) return res.status(404).json({ message: 'Event not found' });
+        if (!event || !(await isOwnerEntitled(event.userId))) {
+            return res.status(404).json({ message: 'Event not found' });
+        }
         const [room, organizer] = await Promise.all([
             Room.findById(event.roomId).lean(),
             User.findById(event.userId).select('username').lean(),

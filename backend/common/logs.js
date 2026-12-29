@@ -2,6 +2,7 @@
 
 const util = require('util');
 const colors = require('colors');
+const { redact, redactString } = require('./redact');
 
 const LOG_COLOR = process.env.LOG_COLOR === 'true';
 const LOG_DEBUG = process.env.LOG_DEBUG === 'true';
@@ -38,6 +39,8 @@ module.exports = class logs {
 
     debug(msg, op = '') {
         if (!this.debugOn) return;
+        msg = redactString(String(msg));
+        op = redact(op);
         this.timeEnd = Date.now();
         this.timeElapsedMs = this.getFormatTime(Math.floor(this.timeEnd - this.timeStart));
         if (LOGS_JSON) {
@@ -53,6 +56,8 @@ module.exports = class logs {
     }
 
     log(msg, op = '') {
+        msg = redactString(String(msg));
+        op = redact(op);
         if (LOGS_JSON) {
             this.jsonLog('log', this.rawAppName, msg, op);
         } else {
@@ -61,6 +66,8 @@ module.exports = class logs {
     }
 
     info(msg, op = '') {
+        msg = redactString(String(msg));
+        op = redact(op);
         if (LOGS_JSON) {
             this.jsonLog('info', this.rawAppName, msg, op);
         } else {
@@ -72,6 +79,8 @@ module.exports = class logs {
     }
 
     warn(msg, op = '') {
+        msg = redactString(String(msg));
+        op = redact(op);
         if (LOGS_JSON) {
             this.jsonLog('warn', this.rawAppName, msg, op);
         } else {
@@ -83,6 +92,8 @@ module.exports = class logs {
     }
 
     error(msg, op = '') {
+        msg = redactString(String(msg));
+        op = redact(op);
         if (LOGS_JSON) {
             this.jsonLog('error', this.rawAppName, msg, op);
         } else {
@@ -101,7 +112,7 @@ module.exports = class logs {
             message: msg,
             ...extra,
         };
-        if (op && typeof op === 'object' && Object.keys(op).length > 0) {
+        if (op && typeof op === 'object' && (op instanceof Error || Object.keys(op).length > 0)) {
             logObj.data = op;
         }
         LOGS_JSON_PRETTY ? console.log(JSON.stringify(logObj, null, 2)) : console.log(JSON.stringify(logObj));
