@@ -1,9 +1,13 @@
 const fs = require('fs');
+const path = require('path');
 
 const packageJson = require('../../package.json');
 const logs = require('../common/logs');
 
 const log = new logs('HtmlInjector');
+
+// Let a replaced file settle before reading it
+const RELOAD_DELAY_MS = 100;
 
 function escapeHtml(value) {
     return String(value ?? '')
@@ -95,20 +99,39 @@ class HtmlInjector {
         filePaths.forEach((filePath) => this.loadFileToCache(filePath));
     }
 
-    // Function to watch a file for changes and reload the cache
-    watchFileForChanges(filePath) {
-        fs.watch(filePath, (eventType) => {
-            if (eventType === 'change') {
-                log.debug(`File changed: ${filePath}`);
-                this.loadFileToCache(filePath);
-                log.debug(`Reload the file ${filePath} into cache`);
-            }
-        });
+    // Function to reload a changed file, keeping the cached copy while it is missing
+    reloadFile(filePath) {
+        if (!fs.existsSync(filePath)) {
+            log.debug(`File missing, keep cached copy: ${filePath}`);
+            return;
+        }
+        if (this.loadFileToCache(filePath)) {
+            log.debug(`Reload the file ${filePath} into cache`);
+        }
     }
 
-    // Function to watch all files for changes
+    // Watch the parent directories: a watcher on the file itself is lost when git or an editor replaces it
     watchFiles(filePaths) {
-        filePaths.forEach((filePath) => this.watchFileForChanges(filePath));
+        const timers = new Map();
+        const directories = [...new Set(filePaths.map((filePath) => path.dirname(filePath)))];
+
+        this.watchers = directories.map((directory) => {
+            const files = filePaths.filter((filePath) => path.dirname(filePath) === directory);
+            return fs.watch(directory, (_, filename) => {
+                // filename is not guaranteed on every platform, reload the whole directory without it
+                const changed = filename ? files.filter((file) => path.basename(file) === filename) : files;
+                changed.forEach((filePath) => {
+                    clearTimeout(timers.get(filePath));
+                    timers.set(
+                        filePath,
+                        setTimeout(() => {
+                            timers.delete(filePath);
+                            this.reloadFile(filePath);
+                        }, RELOAD_DELAY_MS)
+                    );
+                });
+            });
+        });
     }
 
     // Function to inject dynamic data (e.g., OG, TITLE, etc.) into a given file

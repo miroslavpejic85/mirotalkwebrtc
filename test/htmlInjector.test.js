@@ -119,3 +119,42 @@ test('home features only promise email reminders when they are enabled', () => {
     assert.equal(emailFeature({ EMAIL_INVITATION: { reminders: false } }), 'Invite with a single link');
     assert.equal(emailFeature({}), 'Invite with a single link');
 });
+
+test('cached pages survive a missing file and reload every time the file is replaced', async (t) => {
+    const fs = require('node:fs');
+    const os = require('node:os');
+    const path = require('node:path');
+    const { setTimeout: sleep } = require('node:timers/promises');
+
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'html-injector-'));
+    const page = path.join(directory, 'privacy.html');
+    fs.writeFileSync(page, 'v1');
+
+    const injector = new HtmlInjector([page], null);
+    t.after(() => {
+        injector.watchers.forEach((watcher) => watcher.close());
+        fs.rmSync(directory, { recursive: true, force: true });
+    });
+    const errors = t.mock.method(console, 'error', () => {});
+    const waitForCache = async (expected) => {
+        for (let i = 0; i < 60 && injector.cache[page] !== expected; i++) await sleep(50);
+        assert.equal(injector.cache[page], expected);
+    };
+    await sleep(100);
+
+    fs.unlinkSync(page);
+    await sleep(300);
+    assert.equal(injector.cache[page], 'v1');
+
+    fs.writeFileSync(page, 'v2');
+    await waitForCache('v2');
+
+    const replacement = path.join(directory, 'privacy.html.tmp');
+    fs.writeFileSync(replacement, 'v3');
+    fs.renameSync(replacement, page);
+    await waitForCache('v3');
+
+    fs.writeFileSync(page, 'v4');
+    await waitForCache('v4');
+    assert.equal(errors.mock.callCount(), 0);
+});
