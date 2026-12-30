@@ -46,6 +46,12 @@ const brandLogo = document.getElementById('brandLogo');
 const brandNameSubtitle = document.getElementById('brandNameSubtitle');
 const brandImage = document.getElementById('brandImage');
 
+// Demo loop shown in place of the default hero image
+const DEFAULT_BRAND_IMAGE = '../Images/mirotalk-web.png';
+const heroVideoWrap = document.getElementById('heroVideoWrap');
+const heroVideo = document.getElementById('heroVideo');
+const heroVideoToggle = document.getElementById('heroVideoToggle');
+
 // Pricing page buttons
 const navPricingBtn = document.getElementById('navPricingBtn');
 const heroPricingBtn = document.getElementById('heroPricingBtn');
@@ -641,6 +647,57 @@ function cleanSignUpInput() {
     clearConsentError();
 }
 
+// The image stays until the video really plays, so it is also the fallback (autoplay blocked, load error).
+function initHeroVideo() {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || navigator.connection?.saveData) return;
+
+    let pausedByUser = false;
+    let isVisible = false;
+
+    const themeSource = () =>
+        document.documentElement.dataset.theme === 'light' ? heroVideo.dataset.srcLight : heroVideo.dataset.srcDark;
+
+    const updatePlayback = () => {
+        if (!isVisible || pausedByUser) return heroVideo.pause();
+        if (heroVideo.getAttribute('src') !== themeSource()) heroVideo.src = themeSource();
+        heroVideo.play().catch(() => {});
+    };
+
+    const showVideo = (show) => {
+        heroVideoWrap.hidden = !show;
+        brandImage.hidden = show;
+    };
+
+    heroVideo.muted = true;
+    heroVideo.addEventListener('playing', () => showVideo(true));
+    heroVideo.addEventListener('error', () => showVideo(false));
+
+    heroVideoToggle.addEventListener('click', () => {
+        pausedByUser = !pausedByUser;
+        heroVideoToggle.querySelector('i').className = pausedByUser ? 'uil uil-play' : 'uil uil-pause';
+        heroVideoToggle.setAttribute('aria-label', pausedByUser ? 'Play demo video' : 'Pause demo video');
+        updatePlayback();
+    });
+
+    new MutationObserver(() => {
+        if (!heroVideo.getAttribute('src')) return;
+        if (pausedByUser) {
+            heroVideo.preload = 'auto'; // Show the first frame even though it stays paused
+            heroVideo.src = themeSource();
+        }
+        updatePlayback();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    new IntersectionObserver(
+        (entries) => {
+            isVisible = entries.at(-1).intersectionRatio >= 0.25;
+            updatePlayback();
+        },
+        { threshold: 0.25 }
+    ).observe(heroVideoWrap.parentElement);
+}
+
 function loadAppConfig(cfg) {
     if (cfg && cfg.app && cfg.app.Name && cfg.app.Logo && cfg.app.Image) {
         brandNameSubtitle.textContent = cfg.app.Name;
@@ -651,6 +708,7 @@ function loadAppConfig(cfg) {
             document.documentElement.dataset.theme === 'light'
                 ? brandImage.dataset.themeSrcLight
                 : brandImage.dataset.themeSrcDark;
+        if (cfg.app.Image === DEFAULT_BRAND_IMAGE) initHeroVideo();
     }
     if (cfg && cfg.saas && !cfg.saas.enabled) {
         elementDisplay(navPricingBtn, false);

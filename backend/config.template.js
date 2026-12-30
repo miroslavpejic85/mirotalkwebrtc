@@ -11,7 +11,7 @@ module.exports = {
     App: {
         Name: 'MiroTalk WEB',
         Logo: '../Images/logo.png',
-        Image: '../Images/mirotalk-web.png',
+        Image: '../Images/mirotalk-web.png', // the default image plays the demo video on the home page; a custom image replaces it
         ShowVersion: true, // show app version in home footer and dashboard settings
     },
     OG: {
