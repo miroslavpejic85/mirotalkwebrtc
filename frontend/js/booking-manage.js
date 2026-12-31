@@ -389,6 +389,16 @@ window.loadBookingAvailability = async function () {
     }
 };
 
+window.showManagedBooking = async function (bookingId) {
+    await window.loadBookingAvailability();
+    const item = document
+        .querySelector(`#booking-list .booking-delete[data-booking-id="${bookingId}"]`)
+        ?.closest('.booking-item');
+    if (!item) return;
+    item.scrollIntoView({ block: 'center' });
+    flashRow(item, 'var(--accent-bg-light)');
+};
+
 document.getElementById('availability-form').addEventListener('submit', async () => {
     if (!bookingCanPublish) {
         requirePaidPlan('Public booking, automatic room creation, and email calendar invitations require a paid plan.');
@@ -440,16 +450,8 @@ bookingShareButton.addEventListener('click', async () => {
 });
 document.getElementById('booking-view-plans').addEventListener('click', () => openURL('/pricing'));
 document.getElementById('booking-refresh').addEventListener('click', loadManagedBookings);
-document.getElementById('booking-list').addEventListener('click', async (event) => {
-    const joinButton = event.target.closest('.booking-join');
-    if (joinButton) {
-        window.open(joinButton.dataset.roomUrl, '_blank', 'noopener');
-        return;
-    }
-
-    const deleteButton = event.target.closest('.booking-delete');
-    if (!deleteButton) return;
-    const result = await Swal.fire({
+function confirmBookingCancellation() {
+    return Swal.fire({
         position: 'top',
         icon: 'warning',
         title: 'Cancel and delete booking',
@@ -467,10 +469,23 @@ document.getElementById('booking-list').addEventListener('click', async (event) 
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     });
+}
+
+document.getElementById('booking-list').addEventListener('click', async (event) => {
+    const joinButton = event.target.closest('.booking-join');
+    if (joinButton) {
+        window.open(joinButton.dataset.roomUrl, '_blank', 'noopener');
+        return;
+    }
+
+    const deleteButton = event.target.closest('.booking-delete');
+    if (!deleteButton) return;
+    const result = await confirmBookingCancellation();
     if (!result.isConfirmed) return;
     deleteButton.disabled = true;
     try {
         await bookingDelete(deleteButton.dataset.bookingId, result.value.trim());
+        removeBookedRoomRow(deleteButton.dataset.bookingId);
         await loadManagedBookings();
         popupMessage('toast', 'Booking deleted');
     } catch (error) {

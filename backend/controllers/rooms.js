@@ -11,11 +11,13 @@ const {
     queueCalendarLifecycle,
 } = require('../lib/calendarLifecycle');
 const { exceedsDailyCap } = require('../lib/invitationLimits');
+const { findRoomBookings, addBookingsToRooms, cancelRoomBooking } = require('../lib/roomBookings');
 const { roomAccessError } = require('../common/roomAccess');
 const utils = require('../common/utils');
 const logs = require('../common/logs');
 
 const log = new logs('Controllers-room');
+const SCHEDULE_FIELDS = ['date', 'time', 'timezone', 'duration'];
 
 // Resolve the authenticated user's MongoDB _id from req.user (which contains email/username)
 async function getAuthUserId(req) {
@@ -123,7 +125,7 @@ async function roomFindBy(req, res) {
     try {
         if (!(await ensureOwnerOrAdmin(req, res, req.params.userId))) return;
         const data = await Room.find({ userId: req.params.userId });
-        res.json(data);
+        res.json(await addBookingsToRooms(data));
     } catch (error) {
         log.error('Room findByUserId error', error);
         res.status(400).json({ message: error.message });
@@ -143,6 +145,7 @@ async function roomDeleteFindBy(req, res) {
         }
         let deletedCount = 0;
         for (const room of rooms) {
+            await cancelRoomBooking(room);
             await ensureCalendarIdentity(room);
             const cancellation = await Room.findByIdAndUpdate(
                 room._id,
@@ -170,7 +173,8 @@ async function roomGet(req, res) {
             return res.status(404).json({ message: 'Room not found' });
         }
         if (!(await ensureOwnerOrAdmin(req, res, data.userId))) return;
-        res.json(data);
+        const [room] = await addBookingsToRooms([data]);
+        res.json(room);
     } catch (error) {
         log.error('Room findById error', error);
         res.status(400).json({ message: error.message });
@@ -197,6 +201,17 @@ async function roomUpdate(req, res) {
         const changed = (field) => (updatedData[field] !== current[field] ? updatedData[field] : undefined);
         const accessError = await getRoomAccessError(req, { type: changed('type'), room: changed('room') });
         if (accessError) return res.status(403).json({ message: accessError });
+        // The booking owns the schedule of a booked room, so changing it here would leave the two out of sync.
+        const isBooked = (await findRoomBookings([current])).size > 0;
+        if (isBooked) {
+            if (SCHEDULE_FIELDS.some((field) => changed(field) !== undefined)) {
+                return res.status(409).json({
+                    code: 'ROOM_BOOKED',
+                    message: 'A guest booked this room, so its date, time and duration cannot be changed here.',
+                });
+            }
+            for (const field of SCHEDULE_FIELDS) delete updatedData[field];
+        }
         if (updatedData.date !== undefined || updatedData.time !== undefined || updatedData.timezone !== undefined) {
             const requestedTimezone = updatedData.timezone || current.timezone || 'UTC';
             const scheduleTimezone = normalizeTimezone(requestedTimezone);
@@ -273,6 +288,7 @@ async function roomDelete(req, res) {
                 message: 'Disable recurring invitations before deleting this room.',
             });
         }
+        await cancelRoomBooking(existing);
         await ensureCalendarIdentity(existing);
         const cancellation = await Room.findByIdAndUpdate(
             id,

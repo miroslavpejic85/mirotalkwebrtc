@@ -149,7 +149,8 @@ function loadClientDialog(name, confirmed = false) {
         popupMessage() {},
         loadUsers() {},
         loadDashboardStats() {},
-        dataTable: { rows: () => ({ count: () => 2 }) },
+        dataTable: { rows: () => ({ count: () => 2, every() {} }) },
+        getActiveRoomBooking: () => null,
         getActiveFilter: () => 'all',
         getFilterLabel: () => 'all',
     };

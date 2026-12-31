@@ -2636,6 +2636,14 @@ function getRow(obj) {
         timezone: obj.timezone || 'UTC',
         startAt: obj.startAt,
     };
+    // A guest booking owns the date, time and duration of its room, so they are read-only here.
+    const booking = obj.booking || null;
+    window.__roomBooking = window.__roomBooking || {};
+    window.__roomBooking[obj._id] = booking;
+    const scheduleLocked = isPast || !!booking;
+    const bookedBadge = booking
+        ? `<button type="button" class="recurring-badge booked-badge" onclick="openRoomBooking('${obj._id}')" data-tippy-content="${escapeHtml(`Booked by ${booking.guestName}. Click to view the booking`)}"><i class="uil uil-calendar-alt"></i>Booked</button>`
+        : '';
     const automationBadges = [];
     if (recurring) {
         automationBadges.push(
@@ -2777,10 +2785,11 @@ function getRow(obj) {
     ].filter(Boolean);
 
     const ro = isPast ? ' readonly' : '';
+    const scheduleRo = scheduleLocked ? ' readonly' : '';
     const durationCellHtml = buildDurationSelectHTML(
         `${obj._id}_duration`,
         obj.duration != null && obj.duration !== '' ? Number(obj.duration) : DEFAULT_DURATION_MIN,
-        isPast
+        scheduleLocked
     );
     const roomTypeIntent = escapeHtml(ROOM_TYPE_LABELS[obj.type] || obj.type);
     const roomTypeControl = `<div class="room-type-control" data-tippy-content="${escapeHtml(obj.type)} - ${roomTypeIntent}">
@@ -2790,11 +2799,11 @@ function getRow(obj) {
 
     return [
         roomTypeControl,
-        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${escapeHtml(obj.tag)}"${ro}/>`,
+        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${escapeHtml(obj.tag)}"${ro}/>${bookedBadge}`,
         `<input id="${obj._id}_email" type="email" name="email" aria-label="Email address" placeholder="Email address" value="${escapeHtml(obj.email)}"${ro}/>`,
         `<input id="${obj._id}_phone" type="text" name="text" aria-label="Phone number" placeholder="Phone number" value="${escapeHtml(obj.phone)}"${ro}/>`,
-        `<input id="${obj._id}_date" type="text" name="date" aria-label="Meeting date" placeholder="Date" value="${escapeHtml(obj.date)}" class="flatpickr-date"${ro}/>`,
-        `<input id="${obj._id}_time" type="text" name="time" aria-label="Meeting time" placeholder="Time" value="${escapeHtml(obj.time)}" class="flatpickr-time"${ro}/>`,
+        `<input id="${obj._id}_date" type="text" name="date" aria-label="Meeting date" placeholder="Date" value="${escapeHtml(obj.date)}" class="flatpickr-date"${scheduleRo}/>`,
+        `<input id="${obj._id}_time" type="text" name="time" aria-label="Meeting time" placeholder="Time" value="${escapeHtml(obj.time)}" class="flatpickr-time"${scheduleRo}/>`,
         durationCellHtml,
         rooms,
         automationCell,
@@ -3704,6 +3713,11 @@ function updateRow(id) {
         })
         .catch((err) => {
             console.log('[API] - UPDATE ROW ERROR', err);
+            if (err.response?.data?.code === 'ROOM_BOOKED') {
+                popupMessage('warning', err.response.data.message);
+                refreshRoomRow(id);
+                return;
+            }
             popupMessage('error', `API UPDATE ROW error: ${err.response?.data?.message || err.message}`);
             showDataTable();
         })
@@ -3755,7 +3769,48 @@ function delRow(id) {
     confirmDeleteRoom(id);
 }
 
+// Booked meetings that have not ended yet: deleting their room cancels them.
+function getActiveRoomBooking(id) {
+    const booking = window.__roomBooking && window.__roomBooking[id];
+    return booking && new Date(booking.endAt) > new Date() ? booking : null;
+}
+
+function openRoomBooking(id) {
+    const booking = window.__roomBooking && window.__roomBooking[id];
+    if (!booking) return;
+    navShow([dsAvailability], navAvailability);
+    window.showManagedBooking?.(booking.id);
+}
+
+// Canceling a booking deletes its room on the server, so drop the row too.
+function removeBookedRoomRow(bookingId) {
+    const entry = Object.entries(window.__roomBooking || {}).find(([, booking]) => booking?.id === bookingId);
+    if (!entry) return;
+    delete window.__roomBooking[entry[0]];
+    dataTable.row(`#${entry[0]}`).remove().draw();
+    toggleRoomsList(dataTable.rows().count() > 0);
+    debouncedLoadStats();
+}
+
+async function cancelBookedRoom(booking) {
+    const result = await confirmBookingCancellation();
+    if (!result.isConfirmed) return;
+    try {
+        await bookingDelete(booking.id, result.value.trim());
+        removeBookedRoomRow(booking.id);
+        popupMessage('toast', 'Booking canceled');
+    } catch (err) {
+        console.log('[API] - CANCEL BOOKED ROOM ERROR', err);
+        popupMessage('error', err.response?.data?.message || 'Unable to cancel the booking');
+    }
+}
+
 function confirmDeleteRoom(id) {
+    const booking = getActiveRoomBooking(id);
+    if (booking) {
+        cancelBookedRoom(booking);
+        return;
+    }
     Swal.fire({
         allowOutsideClick: false,
         allowEscapeKey: false,
@@ -3919,6 +3974,13 @@ function delAllRows() {
     if (dataTable.rows().count() === 0) return;
     const filter = getActiveFilter();
     const label = getFilterLabel();
+    let bookedCount = 0;
+    dataTable.rows(filter === 'all' ? {} : { search: 'applied' }).every(function () {
+        if (getActiveRoomBooking(this.node().id)) bookedCount++;
+    });
+    const bookedWarning = bookedCount
+        ? ` This also cancels ${bookedCount} guest booking${bookedCount > 1 ? 's' : ''} and notifies the guests.`
+        : '';
 
     Swal.fire({
         allowOutsideClick: false,
@@ -3926,7 +3988,7 @@ function delAllRows() {
         position: 'top',
         icon: 'warning',
         title: `Delete ${label} rooms`,
-        text: `Are you sure you want to delete ${label} rooms?`,
+        text: `Are you sure you want to delete ${label} rooms?${bookedWarning}`,
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
@@ -4721,7 +4783,7 @@ function initRowFlatpickr(rowId) {
 function initVisibleRowsFlatpickr() {
     const onReady = getFlatpickrOnReady();
     document.querySelectorAll('#myTableBody .flatpickr-date, #myTableBody .flatpickr-time').forEach((el) => {
-        if (el._flatpickr) return;
+        if (el._flatpickr || el.readOnly) return;
         if (el.classList.contains('flatpickr-date')) {
             flatpickr(el, { dateFormat: 'Y-m-d', minDate: 'today', allowInput: true, disableMobile: true, onReady });
         } else {

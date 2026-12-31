@@ -57,6 +57,21 @@ test('room rows leave a missing phone empty', () => {
     assert.match(renderRow({}), /id="1_phone"[^>]* value=""/);
 });
 
+test('booked rooms show an escaped guest badge and lock only the schedule', () => {
+    const html = renderRow({ booking: { id: 'b1', guestName: PAYLOAD, endAt: '2999-01-01T10:30:00.000Z' } });
+
+    assert.match(html, /booked-badge/);
+    assert.ok(!html.includes('<img'));
+    assert.match(html, /id="1_date"[^>]* readonly/);
+    assert.match(html, /id="1_time"[^>]* readonly/);
+    assert.match(html, /cd-disabled" data-dropdown-id="1_duration"/);
+    assert.doesNotMatch(html, /id="1_tag"[^>]* readonly/);
+
+    const regular = renderRow({ booking: null });
+    assert.doesNotMatch(regular, /booked-badge/);
+    assert.doesNotMatch(regular, /readonly/);
+});
+
 test('email validators reject markup in quoted local parts', () => {
     const markup = `"${PAYLOAD}"@example.com`;
     assert.deepEqual(validateEmailList([markup]).invalid, [markup]);

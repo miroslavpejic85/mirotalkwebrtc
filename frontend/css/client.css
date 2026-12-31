@@ -6263,6 +6263,23 @@ body.dark #usersTable td .user-plan-badge.yearly {
     color: var(--status-warn-hover);
     background: rgba(183, 121, 31, 0.2);
 }
+.booked-badge {
+    display: flex;
+    width: max-content;
+    margin: 0 0 0 8px;
+    color: var(--accent-color);
+    background: var(--accent-bg-light);
+    border-color: var(--accent-color);
+}
+.booked-badge:hover {
+    color: var(--accent-color);
+    background: var(--accent-bg-light);
+    text-decoration: underline;
+}
+#myTable input.flatpickr-date[readonly],
+#myTable input.flatpickr-time[readonly] {
+    cursor: default;
+}
 .reminder-badge-sent {
     color: var(--status-ok-text);
     background: rgba(47, 158, 107, 0.12);
