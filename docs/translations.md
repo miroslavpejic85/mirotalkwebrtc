@@ -1,6 +1,6 @@
 # MiroTalk WEB - Translations
 
-The interface is translated with [i18next](https://www.i18next.com) into English (default), Spanish, French, German, Italian, Portuguese, Arabic (right-to-left), Hindi and Simplified Chinese.
+The interface is translated with [i18next](https://www.i18next.com) into English (default), Spanish, French, German, Italian, Portuguese, Arabic (right-to-left), Hindi, Simplified Chinese, Russian, Japanese, Indonesian, Turkish and Korean.
 
 ### Which language is shown
 

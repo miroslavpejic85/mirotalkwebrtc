@@ -154,6 +154,12 @@ html[lang='en'] :is(h1, h2) {
     hyphens: manual;
 }
 
+/* Korean wraps between words: by default browsers break the line inside them */
+html[lang='ko'] body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
 html:not([lang='en']) .legal-consent span {
     white-space: normal;
 }

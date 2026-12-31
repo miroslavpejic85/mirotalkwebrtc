@@ -9,7 +9,7 @@ const { loadI18n, localesDir, readLocale } = require('./helpers/i18n');
 const HtmlInjector = require('../backend/middleware/htmlInjector');
 const locales = require('../backend/routes/locales');
 
-const LANGUAGES = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'pt', 'zh'];
+const LANGUAGES = ['ar', 'de', 'en', 'es', 'fr', 'hi', 'id', 'it', 'ja', 'ko', 'pt', 'ru', 'tr', 'zh'];
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
 
 const frontend = path.join(__dirname, '../frontend');

@@ -21,6 +21,11 @@ const LANGUAGES = {
     ar: 'العربية',
     hi: 'हिन्दी',
     zh: '简体中文',
+    ru: 'Русский',
+    ja: '日本語',
+    id: 'Bahasa Indonesia',
+    tr: 'Türkçe',
+    ko: '한국어',
 };
 const RTL_LANGUAGES = ['ar'];
 const HTML_LANGUAGE_TAGS = { zh: 'zh-Hans' };
