@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <title>MiroTalk WebRTC - Pricing</title>
+        <title data-i18n="pricing.mirotalkWebrtcPricing">MiroTalk WebRTC - Pricing</title>
         <link rel="apple-touch-icon" href="../Images/apple-touch-icon.png" />
         <link rel="icon" type="image/x-icon" href="../Images/favicon.ico" />
 
@@ -10,6 +10,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark light" />
         <script src="../js/theme.js"></script>
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="../js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
         <script
             defer
             src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.11.8/umd/popper.min.js"
@@ -23,7 +30,11 @@
             crossorigin="anonymous"
         ></script>
         <script defer src="../js/tooltips.js"></script>
-        <meta name="description" content="MiroTalk WebRTC - Pricing & Plans" />
+        <meta
+            name="description"
+            content="MiroTalk WebRTC - Pricing & Plans"
+            data-i18n="[content]pricing.mirotalkWebrtcPricingPlans"
+        />
 
         <!-- https://ogp.me -->
 
@@ -49,6 +60,7 @@
         />
         <link rel="stylesheet" href="../css/home.css" />
         <link rel="stylesheet" href="../css/common.css" />
+        <link rel="stylesheet" href="../css/i18n.css" />
         <link rel="stylesheet" href="../css/pricing.css" />
 
         <script
@@ -72,46 +84,68 @@
     <body class="pricing-page">
         <header class="landing-nav">
             <a class="brand" href="/">
-                <img src="../Images/logo.png" alt="MiroTalk logo" />
+                <img src="../Images/logo.png" alt="MiroTalk logo" data-i18n="[alt]common.mirotalkLogo" />
                 <span data-app-name>MiroTalk WEB</span>
             </a>
             <nav class="nav-links">
-                <a href="/#how-it-works"><i class="uil uil-grid"></i> Product</a>
-                <a class="active" href="/pricing"><i class="uil uil-tag-alt"></i> Pricing</a>
-                <button type="button" class="nav-theme" data-theme-toggle aria-label="Switch to light mode">
+                <a href="/#how-it-works" data-i18n="common.product"><i class="uil uil-grid"></i> Product</a>
+                <a class="active" href="/pricing" data-i18n="common.pricing"><i class="uil uil-tag-alt"></i> Pricing</a>
+                <label class="language-select" data-i18n="[title]common.language" title="Language">
+                    <i class="uil uil-globe" aria-hidden="true"></i>
+                    <select data-language-select aria-label="Language" data-i18n="[aria-label]common.language"></select>
+                </label>
+                <button
+                    type="button"
+                    class="nav-theme"
+                    data-theme-toggle
+                    aria-label="Switch to light mode"
+                    data-i18n="[aria-label]common.switchToLightMode"
+                >
                     <i class="uil uil-sun"></i>
                 </button>
-                <a id="pricingSignInLink" class="pricing-signin" href="/"
+                <a id="pricingSignInLink" class="pricing-signin" href="/" data-i18n="common.signIn"
                     ><i class="uil uil-sign-in-alt"></i> Sign in</a
                 >
-                <a id="pricingSignUpLink" class="pricing-nav-cta" href="/?signup=1">Create account</a>
-                <a id="pricingLogoutLink" class="pricing-signin hidden" href="/logout"
+                <a id="pricingSignUpLink" class="pricing-nav-cta" href="/?signup=1" data-i18n="common.createAccount"
+                    >Create account</a
+                >
+                <a id="pricingLogoutLink" class="pricing-signin hidden" href="/logout" data-i18n="common.logOut"
                     ><i class="uil uil-signout"></i> Log out</a
                 >
-                <a id="pricingDashboardLink" class="pricing-nav-cta hidden" href="/client">Open dashboard</a>
+                <a
+                    id="pricingDashboardLink"
+                    class="pricing-nav-cta hidden"
+                    href="/client"
+                    data-i18n="pricing.openDashboard"
+                    >Open dashboard</a
+                >
             </nav>
         </header>
 
         <main class="pricing-main">
             <section id="checkoutStatus" class="checkout-status hidden" aria-live="polite">
                 <div class="checkout-status-spinner" aria-hidden="true"></div>
-                <span class="pricing-eyebrow">Payment received</span>
-                <h1 id="checkoutStatusTitle">Activating your access</h1>
-                <p id="checkoutStatusMessage">We are confirming your plan. Keep this page open for a moment.</p>
+                <span class="pricing-eyebrow" data-i18n="pricing.paymentReceived">Payment received</span>
+                <h1 id="checkoutStatusTitle" data-i18n="pricing.activatingYourAccess">Activating your access</h1>
+                <p id="checkoutStatusMessage" data-i18n="pricing.weAreConfirmingYourPlanKeep">
+                    We are confirming your plan. Keep this page open for a moment.
+                </p>
                 <div id="checkoutStatusActions" class="checkout-status-actions hidden">
-                    <button id="retryActivation" type="button" class="pricing-btn">Try again</button>
-                    <a href="/pricing">Return to plans</a>
+                    <button id="retryActivation" type="button" class="pricing-btn" data-i18n="common.tryAgain">
+                        Try again
+                    </button>
+                    <a href="/pricing" data-i18n="pricing.returnToPlans">Return to plans</a>
                 </div>
             </section>
 
             <header class="pricing-header">
-                <span class="pricing-eyebrow">Straightforward pricing</span>
+                <span class="pricing-eyebrow" data-i18n="pricing.straightforwardPricing">Straightforward pricing</span>
                 <div id="pricingPromo" class="pricing-promo hidden" role="status">
                     <i class="uil uil-bolt-alt" aria-hidden="true"></i>
                     <span id="pricingPromoText"></span>
                 </div>
-                <h1>One workspace. Choose how you subscribe.</h1>
-                <p>
+                <h1 data-i18n="pricing.oneWorkspaceChooseHowYouSubscribe">One workspace. Choose how you subscribe.</h1>
+                <p data-i18n="pricing.scheduleRoomsInviteParticipantsAndManage">
                     Schedule rooms, invite participants and manage secure browser-based meetings without hidden tiers.
                 </p>
             </header>
@@ -126,191 +160,285 @@
 
             <section id="pricingAccountStatus" class="pricing-account-status hidden" aria-live="polite">
                 <div>
-                    <span id="pricingAccountLabel">Your account</span>
+                    <span id="pricingAccountLabel" data-i18n="pricing.yourAccount">Your account</span>
                     <strong id="pricingAccountPlan"></strong>
                     <small id="pricingAccountDetail"></small>
                 </div>
                 <div class="pricing-status-actions">
-                    <button id="pricingManageBilling" type="button" class="pricing-secondary-btn hidden">
+                    <button
+                        id="pricingManageBilling"
+                        type="button"
+                        class="pricing-secondary-btn hidden"
+                        data-i18n="common.manageBilling"
+                    >
                         <i class="uil uil-cog"></i> Manage billing
                     </button>
                     <button
                         id="pricingDeleteAccount"
                         type="button"
                         class="pricing-secondary-btn pricing-delete-btn hidden"
+                        data-i18n="pricing.deleteAccount"
                     >
                         <i class="uil uil-trash-alt"></i> Delete account
                     </button>
                 </div>
             </section>
 
-            <ol id="pricingSteps" class="pricing-steps" aria-label="How subscribing works">
-                <li id="pricingStepAccount"><span>1</span><strong>Create your account</strong></li>
-                <li><span>2</span><strong>Pay securely with Stripe</strong></li>
-                <li><span>3</span><strong>Open your dashboard</strong></li>
+            <ol
+                id="pricingSteps"
+                class="pricing-steps"
+                aria-label="How subscribing works"
+                data-i18n="[aria-label]pricing.howSubscribingWorks"
+            >
+                <li id="pricingStepAccount">
+                    <span>1</span><strong data-i18n="pricing.createYourAccount">Create your account</strong>
+                </li>
+                <li>
+                    <span>2</span><strong data-i18n="pricing.paySecurelyWithStripe">Pay securely with Stripe</strong>
+                </li>
+                <li><span>3</span><strong data-i18n="pricing.openYourDashboard">Open your dashboard</strong></li>
             </ol>
 
             <div class="pricing-cards">
                 <!-- Monthly -->
                 <div class="pricing-card">
-                    <span class="pricing-card-kicker">Flexible access</span>
+                    <span class="pricing-card-kicker" data-i18n="pricing.flexibleAccess">Flexible access</span>
                     <div class="pricing-card-heading">
                         <div class="pricing-card-icon"><i class="uil uil-calendar-alt"></i></div>
-                        <h2 class="pricing-card-title">Monthly</h2>
+                        <h2 class="pricing-card-title" data-i18n="common.monthly">Monthly</h2>
                     </div>
                     <div class="pricing-card-price">
                         <del id="monthlyRegularPrice" class="pricing-regular-price hidden"></del>
-                        <span id="monthlyPrice">$9</span><small>/month</small>
+                        <span id="monthlyPrice">$9</span><small data-i18n="pricing.month">/month</small>
                     </div>
-                    <p class="pricing-price-context">Billed every month</p>
-                    <p class="pricing-card-description">For teams that prefer a low monthly commitment.</p>
+                    <p class="pricing-price-context" data-i18n="pricing.billedEveryMonth">Billed every month</p>
+                    <p class="pricing-card-description" data-i18n="pricing.forTeamsThatPreferALow">
+                        For teams that prefer a low monthly commitment.
+                    </p>
                     <ul class="pricing-card-features">
                         <li>
                             <i class="uil uil-check"></i>
-                            <span><a href="#pricing-includes">All workspace features</a> included</span>
+                            <span data-i18n="pricing.allWorkspaceFeaturesIncluded"
+                                ><a href="#pricing-includes">All workspace features</a> included</span
+                            >
                         </li>
-                        <li><i class="uil uil-check"></i> Lowest upfront cost</li>
-                        <li><i class="uil uil-check"></i> No long-term commitment</li>
-                        <li><i class="uil uil-check"></i> Cancel anytime</li>
+                        <li data-i18n="pricing.lowestUpfrontCost"><i class="uil uil-check"></i> Lowest upfront cost</li>
+                        <li data-i18n="pricing.noLongTermCommitment">
+                            <i class="uil uil-check"></i> No long-term commitment
+                        </li>
+                        <li data-i18n="pricing.cancelAnytime"><i class="uil uil-check"></i> Cancel anytime</li>
                     </ul>
-                    <button id="subscribeMonthly" class="pricing-btn" data-umami-event="pricing-subscribe-monthly">
+                    <button
+                        id="subscribeMonthly"
+                        class="pricing-btn"
+                        data-umami-event="pricing-subscribe-monthly"
+                        data-i18n="pricing.chooseMonthly"
+                    >
                         Choose monthly
                     </button>
-                    <span id="monthlyNote" class="pricing-card-note">Billed monthly through Stripe</span>
+                    <span id="monthlyNote" class="pricing-card-note" data-i18n="pricing.billedMonthlyThroughStripe"
+                        >Billed monthly through Stripe</span
+                    >
                 </div>
 
                 <!-- Yearly -->
                 <div class="pricing-card featured">
-                    <div class="pricing-badge">Best value</div>
-                    <span class="pricing-card-kicker">Save with annual billing</span>
+                    <div class="pricing-badge" data-i18n="pricing.bestValue">Best value</div>
+                    <span class="pricing-card-kicker" data-i18n="pricing.saveWithAnnualBilling"
+                        >Save with annual billing</span
+                    >
                     <div class="pricing-card-heading">
                         <div class="pricing-card-icon"><i class="uil uil-calendar-alt"></i></div>
-                        <h2 class="pricing-card-title">Annual</h2>
+                        <h2 class="pricing-card-title" data-i18n="common.annual">Annual</h2>
                     </div>
                     <div class="pricing-card-price">
                         <del id="yearlyRegularPrice" class="pricing-regular-price hidden"></del>
-                        <span id="yearlyPrice">$79</span><small>/year</small>
+                        <span id="yearlyPrice">$79</span><small data-i18n="pricing.year">/year</small>
                     </div>
-                    <p id="yearlySaving" class="pricing-price-context">Billed once a year</p>
-                    <p class="pricing-card-description">For teams ready to commit for a year at a lower total cost.</p>
+                    <p id="yearlySaving" class="pricing-price-context" data-i18n="pricing.billedOnceAYear">
+                        Billed once a year
+                    </p>
+                    <p class="pricing-card-description" data-i18n="pricing.forTeamsReadyToCommitFor">
+                        For teams ready to commit for a year at a lower total cost.
+                    </p>
                     <ul class="pricing-card-features">
                         <li>
                             <i class="uil uil-check"></i>
-                            <span><a href="#pricing-includes">All workspace features</a> included</span>
+                            <span data-i18n="pricing.allWorkspaceFeaturesIncluded"
+                                ><a href="#pricing-includes">All workspace features</a> included</span
+                            >
                         </li>
-                        <li><i class="uil uil-check"></i> One payment every 12 months</li>
-                        <li><i class="uil uil-check"></i> Lower cost than monthly billing</li>
-                        <li><i class="uil uil-check"></i> Cancel future renewals anytime</li>
+                        <li data-i18n="pricing.onePaymentEvery12Months">
+                            <i class="uil uil-check"></i> One payment every 12 months
+                        </li>
+                        <li data-i18n="pricing.lowerCostThanMonthlyBilling">
+                            <i class="uil uil-check"></i> Lower cost than monthly billing
+                        </li>
+                        <li data-i18n="pricing.cancelFutureRenewalsAnytime">
+                            <i class="uil uil-check"></i> Cancel future renewals anytime
+                        </li>
                     </ul>
-                    <button id="subscribeYearly" class="pricing-btn" data-umami-event="pricing-subscribe-annual">
+                    <button
+                        id="subscribeYearly"
+                        class="pricing-btn"
+                        data-umami-event="pricing-subscribe-annual"
+                        data-i18n="pricing.chooseAnnual"
+                    >
                         Choose annual
                     </button>
-                    <span id="yearlyNote" class="pricing-card-note">Billed yearly through Stripe</span>
+                    <span id="yearlyNote" class="pricing-card-note" data-i18n="pricing.billedYearlyThroughStripe"
+                        >Billed yearly through Stripe</span
+                    >
                 </div>
 
                 <!-- Lifetime -->
                 <div class="pricing-card">
-                    <span class="pricing-card-kicker">Permanent access</span>
+                    <span class="pricing-card-kicker" data-i18n="pricing.permanentAccess">Permanent access</span>
                     <div class="pricing-card-heading">
                         <div class="pricing-card-icon"><i class="uil uil-trophy"></i></div>
-                        <h2 class="pricing-card-title">Lifetime</h2>
+                        <h2 class="pricing-card-title" data-i18n="common.lifetime">Lifetime</h2>
                     </div>
                     <div class="pricing-card-price">
                         <del id="lifetimeRegularPrice" class="pricing-regular-price hidden"></del>
-                        <span id="lifetimePrice">$199</span><small>once</small>
+                        <span id="lifetimePrice">$199</span><small data-i18n="pricing.once">once</small>
                     </div>
-                    <p class="pricing-price-context">Billed once</p>
-                    <p class="pricing-card-description">For long-term users who want one predictable payment.</p>
+                    <p class="pricing-price-context" data-i18n="pricing.billedOnce">Billed once</p>
+                    <p class="pricing-card-description" data-i18n="pricing.forLongTermUsersWhoWant">
+                        For long-term users who want one predictable payment.
+                    </p>
                     <ul class="pricing-card-features">
                         <li>
                             <i class="uil uil-check"></i>
-                            <span><a href="#pricing-includes">All workspace features</a> included</span>
+                            <span data-i18n="pricing.allWorkspaceFeaturesIncluded"
+                                ><a href="#pricing-includes">All workspace features</a> included</span
+                            >
                         </li>
-                        <li><i class="uil uil-check"></i> No recurring subscription</li>
-                        <li><i class="uil uil-check"></i> Permanent platform access</li>
-                        <li><i class="uil uil-check"></i> One simple payment</li>
+                        <li data-i18n="pricing.noRecurringSubscription">
+                            <i class="uil uil-check"></i> No recurring subscription
+                        </li>
+                        <li data-i18n="pricing.permanentPlatformAccess">
+                            <i class="uil uil-check"></i> Permanent platform access
+                        </li>
+                        <li data-i18n="pricing.oneSimplePayment"><i class="uil uil-check"></i> One simple payment</li>
                     </ul>
-                    <button id="buyLifetime" class="pricing-btn" data-umami-event="pricing-subscribe-lifetime">
+                    <button
+                        id="buyLifetime"
+                        class="pricing-btn"
+                        data-umami-event="pricing-subscribe-lifetime"
+                        data-i18n="pricing.getLifetimeAccess"
+                    >
                         Get lifetime access
                     </button>
-                    <span id="lifetimeNote" class="pricing-card-note">One-time payment through Stripe</span>
+                    <span id="lifetimeNote" class="pricing-card-note" data-i18n="pricing.oneTimePaymentThroughStripe"
+                        >One-time payment through Stripe</span
+                    >
                 </div>
             </div>
 
-            <p class="pricing-total-note">
+            <p class="pricing-total-note" data-i18n="pricing.yourFinalTotalIncludingAnyApplicable">
                 Your final total, including any applicable taxes, and the charge currency are confirmed in Stripe before
                 payment.
             </p>
 
             <section id="pricing-includes" class="pricing-includes" aria-labelledby="pricingIncludesTitle">
-                <h2 id="pricingIncludesTitle">Every plan includes</h2>
+                <h2 id="pricingIncludesTitle" data-i18n="pricing.everyPlanIncludes">Every plan includes</h2>
                 <ul>
-                    <li><i class="uil uil-apps"></i> Unlimited meeting rooms in one dashboard</li>
-                    <li><i class="uil uil-envelope-send"></i> Email invitations, reminders and recurring meetings</li>
-                    <li><i class="uil uil-clock"></i> Public booking page for your availability</li>
-                    <li><i class="uil uil-ticket"></i> Public event pages linked to a meeting room</li>
-                    <li><i class="uil uil-calendar-alt"></i> Google, Outlook and .ics calendar links</li>
-                    <li><i class="uil uil-globe"></i> Guests join from the browser, no account needed</li>
+                    <li data-i18n="pricing.unlimitedMeetingRoomsInOneDashboard">
+                        <i class="uil uil-apps"></i> Unlimited meeting rooms in one dashboard
+                    </li>
+                    <li data-i18n="pricing.emailInvitationsRemindersAndRecurringMeetings">
+                        <i class="uil uil-envelope-send"></i> Email invitations, reminders and recurring meetings
+                    </li>
+                    <li data-i18n="pricing.publicBookingPageForYourAvailability">
+                        <i class="uil uil-clock"></i> Public booking page for your availability
+                    </li>
+                    <li data-i18n="pricing.publicEventPagesLinkedToA">
+                        <i class="uil uil-ticket"></i> Public event pages linked to a meeting room
+                    </li>
+                    <li data-i18n="pricing.googleOutlookAndIcsCalendarLinks">
+                        <i class="uil uil-calendar-alt"></i> Google, Outlook and .ics calendar links
+                    </li>
+                    <li data-i18n="pricing.guestsJoinFromTheBrowserNo">
+                        <i class="uil uil-globe"></i> Guests join from the browser, no account needed
+                    </li>
                 </ul>
             </section>
 
-            <div class="pricing-assurance" aria-label="Purchase assurances">
-                <span><i class="uil uil-shield-check"></i> Secure Stripe checkout</span>
-                <span><i class="uil uil-redo"></i> Cancel recurring plans anytime</span>
-                <span><i class="uil uil-folder-check"></i> Your rooms are kept if a plan ends</span>
-                <span><i class="uil uil-globe"></i> Works in your browser</span>
+            <div
+                class="pricing-assurance"
+                aria-label="Purchase assurances"
+                data-i18n="[aria-label]pricing.purchaseAssurances"
+            >
+                <span data-i18n="pricing.secureStripeCheckout"
+                    ><i class="uil uil-shield-check"></i> Secure Stripe checkout</span
+                >
+                <span data-i18n="pricing.cancelRecurringPlansAnytime"
+                    ><i class="uil uil-redo"></i> Cancel recurring plans anytime</span
+                >
+                <span data-i18n="pricing.yourRoomsAreKeptIfA"
+                    ><i class="uil uil-folder-check"></i> Your rooms are kept if a plan ends</span
+                >
+                <span data-i18n="pricing.worksInYourBrowser"><i class="uil uil-globe"></i> Works in your browser</span>
             </div>
 
             <section class="pricing-faq">
                 <div class="pricing-faq-heading">
-                    <span>Before you choose</span>
-                    <h2>Common questions, clear answers.</h2>
+                    <span data-i18n="pricing.beforeYouChoose">Before you choose</span>
+                    <h2 data-i18n="pricing.commonQuestionsClearAnswers">Common questions, clear answers.</h2>
                 </div>
                 <div class="pricing-faq-list">
                     <details>
-                        <summary>Do participants need an account?</summary>
-                        <p>No. Invitees can open the meeting link directly in a supported browser.</p>
+                        <summary data-i18n="pricing.doParticipantsNeedAnAccount">
+                            Do participants need an account?
+                        </summary>
+                        <p data-i18n="pricing.noInviteesCanOpenTheMeeting">
+                            No. Invitees can open the meeting link directly in a supported browser.
+                        </p>
                     </details>
                     <details>
-                        <summary>Can I cancel a recurring plan?</summary>
-                        <p>
+                        <summary data-i18n="pricing.canICancelARecurringPlan">Can I cancel a recurring plan?</summary>
+                        <p data-i18n="pricing.yesInYourDashboardOpenAccount">
                             Yes. In your dashboard, open Account and choose Manage billing to cancel in the Stripe
                             billing portal. You keep access until the end of the period you already paid for, and no
                             further charges are made.
                         </p>
                     </details>
                     <details>
-                        <summary>What happens to my rooms if my plan ends?</summary>
-                        <p>
+                        <summary data-i18n="pricing.whatHappensToMyRoomsIf">
+                            What happens to my rooms if my plan ends?
+                        </summary>
+                        <p data-i18n="pricing.yourAccountAndRoomsAreKept">
                             Your account and rooms are kept. Dashboard access pauses until you choose a plan again, and
                             everything is where you left it.
                         </p>
                     </details>
                     <details>
-                        <summary>Can I delete my account?</summary>
-                        <p>
+                        <summary data-i18n="pricing.canIDeleteMyAccount">Can I delete my account?</summary>
+                        <p data-i18n="pricing.yesAtAnyTimeWithoutAn">
                             Yes, at any time. Without an active plan, sign in and choose Delete account on this page.
                             With an active plan, open Account in your dashboard.
                         </p>
                     </details>
                     <details>
-                        <summary>Are payments refundable?</summary>
-                        <p>
+                        <summary data-i18n="pricing.arePaymentsRefundable">Are payments refundable?</summary>
+                        <p data-i18n="pricing.paymentsAreNonRefundableExceptWhere">
                             Payments are non-refundable except where required by law or stated by the operator. See the
                             <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> for details.
                         </p>
                     </details>
                     <details>
-                        <summary>What does lifetime access mean?</summary>
-                        <p>
+                        <summary data-i18n="pricing.whatDoesLifetimeAccessMean">
+                            What does lifetime access mean?
+                        </summary>
+                        <p data-i18n="pricing.youMakeOnePaymentForPermanent">
                             You make one payment for permanent access to this hosted workspace instead of maintaining a
                             recurring subscription. Separate support or service agreements are not included unless
                             stated at checkout.
                         </p>
                     </details>
                     <details>
-                        <summary>Is payment handled securely?</summary>
-                        <p>
+                        <summary data-i18n="pricing.isPaymentHandledSecurely">Is payment handled securely?</summary>
+                        <p data-i18n="pricing.yesCheckoutAndBillingAreHandled">
                             Yes. Checkout and billing are handled by Stripe; payment details are not entered on
                             <span data-app-name>MiroTalk WEB</span>.
                         </p>
@@ -319,8 +447,10 @@
             </section>
 
             <footer id="pricingFooter" class="pricing-footer">
-                <p>Choose later from the same account.</p>
-                <a href="/?signup=1">Create your account <i class="uil uil-arrow-right"></i></a>
+                <p data-i18n="pricing.chooseLaterFromTheSameAccount">Choose later from the same account.</p>
+                <a href="/?signup=1" data-i18n="pricing.createYourAccount"
+                    >Create your account <i class="uil uil-arrow-right"></i
+                ></a>
             </footer>
         </main>
     </body>

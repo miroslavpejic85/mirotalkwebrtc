@@ -7,6 +7,8 @@ const { DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 
 const log = new logs('HtmlInjector');
 
+const DEFAULT_GOVERNING_LAW = 'the laws applicable in the jurisdiction where the deployment operator is established';
+
 // Let a replaced file settle before reading it
 const RELOAD_DELAY_MS = 100;
 
@@ -44,18 +46,24 @@ class HtmlInjector {
         const analytics = this.config?.ANALYTICS || {};
         // Paid SaaS deployments have no free tier, so signup CTAs must not promise one.
         const saasEnabled = this.config?.SAAS?.enabled === true;
+        // Reminders are optional, so only promise them when this deployment has them enabled.
+        const remindersEnabled = this.config?.EMAIL_INVITATION?.reminders;
+        const governingLaw = legal.governingLaw || DEFAULT_GOVERNING_LAW;
         return {
             APP_NAME: escapeHtml(this.config?.App?.Name || 'MiroTalk WEB'),
             APP_VERSION: this.config?.App?.ShowVersion === false ? '' : escapeHtml(`v${packageJson.version}`),
+            APP_LANGUAGE: escapeHtml(this.config?.Language || 'en'),
+            // The _KEY values are the translation keys (frontend/locales) of the English texts next to them.
+            APP_SIGNUP_CTA_KEY: saasEnabled ? 'home.getStarted' : 'home.startFree',
             APP_SIGNUP_CTA: saasEnabled ? 'Get started' : 'Start free',
+            APP_PLAN_NOTE_KEY: saasEnabled ? 'home.paidPlansCancelAnytime' : 'home.freeToStart',
             APP_PLAN_NOTE: saasEnabled ? 'Paid plans, cancel anytime.' : 'Free to start.',
+            APP_SIGNUP_PLAN_NOTE_KEY: saasEnabled ? 'home.creatingAnAccountIsFree' : '',
             APP_SIGNUP_PLAN_NOTE: saasEnabled
                 ? 'Creating an account is free. A paid plan is required to use your workspace.'
                 : '',
-            // Reminders are optional, so only promise them when this deployment has them enabled.
-            APP_FEATURE_EMAIL: this.config?.EMAIL_INVITATION?.reminders
-                ? 'Automatic email reminders'
-                : 'Invite with a single link',
+            APP_FEATURE_EMAIL_KEY: remindersEnabled ? 'home.automaticEmailReminders' : 'home.inviteWithASingleLink',
+            APP_FEATURE_EMAIL: remindersEnabled ? 'Automatic email reminders' : 'Invite with a single link',
             APP_BOOKING_THEME: DEFAULT_BOOKING_THEME,
             OG_TYPE: this.config?.OG?.type || 'app-webrtc',
             OG_SITE_NAME: this.config?.OG?.siteName || 'MiroTalk WEB',
@@ -69,10 +77,9 @@ class HtmlInjector {
             LEGAL_OPERATOR_NAME: escapeHtml(legal.operatorName || 'MiroTalk WEB deployment operator'),
             LEGAL_CONTACT_EMAIL: escapeHtml(legal.contactEmail || 'miroslav.pejic.85@gmail.com'),
             LEGAL_FORUM_URL: escapeHtml(legal.forumUrl || 'https://discord.gg/rgGYfeYW3N'),
-            LEGAL_GOVERNING_LAW: escapeHtml(
-                legal.governingLaw ||
-                    'the laws applicable in the jurisdiction where the deployment operator is established'
-            ),
+            // Only the default text can be translated; a custom one is shown as configured.
+            LEGAL_GOVERNING_LAW_KEY: governingLaw === DEFAULT_GOVERNING_LAW ? 'terms.defaultGoverningLaw' : '',
+            LEGAL_GOVERNING_LAW: escapeHtml(governingLaw),
             ANALYTICS_ORIGIN: escapeHtml(getUrlOrigin(analytics.scriptUrl)),
         };
     }

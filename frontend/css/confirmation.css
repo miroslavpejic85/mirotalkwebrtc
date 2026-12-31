@@ -147,7 +147,7 @@
     padding: 10px 12px;
     border: 1px solid transparent;
     border-radius: 6px;
-    text-align: left;
+    text-align: start;
 }
 
 .form-status.info {

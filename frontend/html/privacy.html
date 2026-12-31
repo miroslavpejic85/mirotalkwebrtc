@@ -1,14 +1,28 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <title>{{APP_NAME}} - Privacy Policy</title>
+        <title data-i18n="privacy.appNamePrivacyPolicy" data-i18n-app-name="{{APP_NAME}}">
+            {{APP_NAME}} - Privacy Policy
+        </title>
         <link rel="apple-touch-icon" href="../Images/apple-touch-icon.png" />
         <link rel="icon" type="image/x-icon" href="../Images/favicon.ico" />
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark light" />
-        <meta name="description" content="Privacy Policy for {{APP_NAME}}" />
+        <meta
+            name="description"
+            content="Privacy Policy for {{APP_NAME}}"
+            data-i18n="[content]privacy.privacyPolicyForAppName"
+            data-i18n-app-name="{{APP_NAME}}"
+        />
         <script src="../js/theme.js"></script>
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="../js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
         <script
             defer
             src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.11.8/umd/popper.min.js"
@@ -31,17 +45,33 @@
         <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css" />
         <link rel="stylesheet" href="../css/home.css" />
         <link rel="stylesheet" href="../css/common.css" />
+        <link rel="stylesheet" href="../css/i18n.css" />
         <link rel="stylesheet" href="../css/legal.css" />
     </head>
     <body class="legal-page">
         <header class="landing-nav">
             <a class="brand" href="/">
-                <img src="../Images/logo.png" alt="{{APP_NAME}} logo" />
+                <img
+                    src="../Images/logo.png"
+                    alt="{{APP_NAME}} logo"
+                    data-i18n="[alt]common.appNameLogo"
+                    data-i18n-app-name="{{APP_NAME}}"
+                />
                 <span>{{APP_NAME}}</span>
             </a>
             <nav class="nav-links">
-                <a href="/terms">Terms of Service</a>
-                <button type="button" class="nav-theme" data-theme-toggle aria-label="Switch to light mode">
+                <a href="/terms" data-i18n="common.termsOfService">Terms of Service</a>
+                <label class="language-select" data-i18n="[title]common.language" title="Language">
+                    <i class="uil uil-globe" aria-hidden="true"></i>
+                    <select data-language-select aria-label="Language" data-i18n="[aria-label]common.language"></select>
+                </label>
+                <button
+                    type="button"
+                    class="nav-theme"
+                    data-theme-toggle
+                    aria-label="Switch to light mode"
+                    data-i18n="[aria-label]common.switchToLightMode"
+                >
                     <i class="uil uil-sun"></i>
                 </button>
             </nav>
@@ -49,14 +79,19 @@
 
         <main class="legal-main">
             <header class="legal-header">
-                <span class="legal-eyebrow">Legal</span>
-                <h1>Privacy Policy</h1>
-                <p>Version {{LEGAL_POLICY_VERSION}}</p>
+                <span class="legal-eyebrow" data-i18n="common.legal">Legal</span>
+                <h1 data-i18n="common.privacyPolicy">Privacy Policy</h1>
+                <p data-i18n="common.versionPolicyVersion" data-i18n-policy-version="{{LEGAL_POLICY_VERSION}}">
+                    Version {{LEGAL_POLICY_VERSION}}
+                </p>
+                <p class="legal-translation-notice" data-i18n="privacy.translationNotice">
+                    This translation is provided for convenience. The English version prevails if they differ.
+                </p>
             </header>
 
             <section class="legal-section">
-                <h2>Who operates this service</h2>
-                <p>
+                <h2 data-i18n="privacy.whoOperatesThisService">Who operates this service</h2>
+                <p data-i18n="privacy.appNameIsSelfHostableSoftware" data-i18n-app-name="{{APP_NAME}}">
                     {{APP_NAME}} is self-hostable software. The person or organization operating this deployment is
                     responsible for the personal data it collects and determines how that data is handled. This
                     deployment identifies its operator as <strong>{{LEGAL_OPERATOR_NAME}}</strong>. Privacy questions
@@ -65,27 +100,37 @@
             </section>
 
             <section class="legal-section">
-                <h2>Data we process</h2>
-                <p>Depending on the features enabled by the operator, this service may process:</p>
+                <h2 data-i18n="privacy.dataWeProcess">Data we process</h2>
+                <p data-i18n="privacy.dependingOnTheFeaturesEnabledBy">
+                    Depending on the features enabled by the operator, this service may process:
+                </p>
                 <ul>
-                    <li>Account information such as your username, email address, and hashed password.</li>
-                    <li>Meeting rooms, events, availability, invitations, reminders, and scheduling preferences.</li>
-                    <li>Guest names, email addresses, notes, phone numbers, and invitation messages you provide.</li>
-                    <li>
+                    <li data-i18n="privacy.accountInformationSuchAsYourUsername">
+                        Account information such as your username, email address, and hashed password.
+                    </li>
+                    <li data-i18n="privacy.meetingRoomsEventsAvailabilityInvitationsReminders">
+                        Meeting rooms, events, availability, invitations, reminders, and scheduling preferences.
+                    </li>
+                    <li data-i18n="privacy.guestNamesEmailAddressesNotesPhone">
+                        Guest names, email addresses, notes, phone numbers, and invitation messages you provide.
+                    </li>
+                    <li data-i18n="privacy.identityProviderProfileDetailsWhenOpenid">
                         Identity-provider profile details when OpenID Connect is enabled, including name, email, and
                         profile image.
                     </li>
-                    <li>
+                    <li data-i18n="privacy.technicalDataSuchAsIpAddress">
                         Technical data such as IP address, browser information, request and error logs, authentication
                         cookies, and browser storage used for session and interface preferences.
                     </li>
-                    <li>Billing identifiers and subscription status when paid plans are enabled.</li>
+                    <li data-i18n="privacy.billingIdentifiersAndSubscriptionStatusWhen">
+                        Billing identifiers and subscription status when paid plans are enabled.
+                    </li>
                 </ul>
             </section>
 
             <section class="legal-section">
-                <h2>Calls and messages</h2>
-                <p>
+                <h2 data-i18n="privacy.callsAndMessages">Calls and messages</h2>
+                <p data-i18n="privacy.theAppNameSchedulingServiceDoes" data-i18n-app-name="{{APP_NAME}}">
                     The {{APP_NAME}} scheduling service does not intentionally store the video, audio, or in-call chat
                     content of live meetings. Meetings open in separately configured P2P, SFU, C2C, broadcast, or other
                     communication services. Those services process media and may offer recording, messaging, or storage
@@ -95,8 +140,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>How data is used</h2>
-                <p>
+                <h2 data-i18n="privacy.howDataIsUsed">How data is used</h2>
+                <p data-i18n="privacy.dataIsUsedToProvideAnd">
                     Data is used to provide and secure accounts, schedule and run meetings, send requested
                     notifications, process subscriptions, prevent abuse, troubleshoot errors, and comply with legal
                     obligations.
@@ -104,8 +149,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>Legal bases</h2>
-                <p>
+                <h2 data-i18n="privacy.legalBases">Legal bases</h2>
+                <p data-i18n="privacy.whereDataProtectionLawRequiresA">
                     Where data-protection law requires a legal basis, the operator processes data as needed to provide
                     the service and perform its agreement with you, comply with legal obligations, protect the service
                     and its users, and pursue legitimate interests such as security and service improvement. Consent is
@@ -114,8 +159,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>Analytics</h2>
-                <p>
+                <h2 data-i18n="privacy.analytics">Analytics</h2>
+                <p data-i18n="privacy.whenEnabledByTheOperatorThis" data-i18n-analytics-origin="{{ANALYTICS_ORIGIN}}">
                     When enabled by the operator, this service uses Umami Analytics through the configured analytics
                     server at {{ANALYTICS_ORIGIN}}. Umami processes usage information such as visited pages, referral
                     source, browser, device type, approximate location, and selected interface events. This information
@@ -126,22 +171,22 @@
             </section>
 
             <section class="legal-section">
-                <h2>Service providers</h2>
-                <p>
+                <h2 data-i18n="privacy.serviceProviders">Service providers</h2>
+                <p data-i18n="privacy.theOperatorMayConfigureThirdParty" data-i18n-app-name="{{APP_NAME}}">
                     The operator may configure third-party services for email, SMS, identity, payments, error reporting,
                     hosting, or network connectivity. Those providers process data under their own terms and the
                     operator's configuration. Payment card details are handled by Stripe when Stripe billing is enabled
                     and are not entered into {{APP_NAME}}.
                 </p>
-                <p>
+                <p data-i18n="privacy.providersMayProcessDataInCountries">
                     Providers may process data in countries other than your own. The operator is responsible for using
                     appropriate contractual or other safeguards when applicable law restricts international transfers.
                 </p>
             </section>
 
             <section class="legal-section">
-                <h2>Connected calendars</h2>
-                <p>
+                <h2 data-i18n="privacy.connectedCalendars">Connected calendars</h2>
+                <p data-i18n="privacy.whenYouChooseToConnectGoogle" data-i18n-app-name="{{APP_NAME}}">
                     When you choose to connect Google Calendar or Microsoft Outlook to your booking page, {{APP_NAME}}
                     receives your calendar account email address and access to your calendar's free/busy times and
                     events. This access is used only to hide times when you are busy from your public booking page, and
@@ -149,7 +194,7 @@
                     does not read event titles, descriptions, or attendees, does not store your calendar events, and
                     does not use calendar data for advertising, profiling, or training AI models.
                 </p>
-                <p>
+                <p data-i18n="privacy.oauthAccessTokensAreStoredEncrypted">
                     OAuth access tokens are stored encrypted and are used only for these features. You can disconnect a
                     calendar at any time from Availability, which deletes the stored tokens and revokes Google access.
                     Deleting your account does the same. You can also remove access from your
@@ -160,7 +205,7 @@
                     >
                     settings.
                 </p>
-                <p>
+                <p data-i18n="privacy.appNameSUseAndTransfer" data-i18n-app-name="{{APP_NAME}}">
                     {{APP_NAME}}'s use and transfer to any other app of information received from Google APIs will
                     adhere to the
                     <a
@@ -173,8 +218,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>Storage, retention, and security</h2>
-                <p>
+                <h2 data-i18n="privacy.storageRetentionAndSecurity">Storage, retention, and security</h2>
+                <p data-i18n="privacy.theServiceDoesNotImposeOne">
                     The service does not impose one universal retention period. The deployment operator controls
                     retention for account data, scheduling data, delivery history, logs, and backups according to its
                     operational and legal requirements. Deleting an account removes the active account, rooms, events,
@@ -187,8 +232,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>Your choices</h2>
-                <p>
+                <h2 data-i18n="privacy.yourChoices">Your choices</h2>
+                <p data-i18n="privacy.youMayAskTheDeploymentOperator">
                     You may ask the deployment operator to access, correct, export, or delete your personal data,
                     restrict or object to processing, or withdraw consent, subject to applicable law. You may also have
                     the right to complain to your local data-protection authority. Registered users may delete their
@@ -201,8 +246,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>Children's privacy</h2>
-                <p>
+                <h2 data-i18n="privacy.childrensPrivacy">Children's privacy</h2>
+                <p data-i18n="privacy.thisServiceIsNotDirectedTo">
                     This service is not directed to children who cannot lawfully consent to its use. A parent, guardian,
                     school, or other responsible organization must provide any authorization required by applicable law
                     before a minor uses the service. Contact the operator if you believe a child provided personal data
@@ -211,8 +256,8 @@
             </section>
 
             <section class="legal-section">
-                <h2>Policy updates</h2>
-                <p>
+                <h2 data-i18n="privacy.policyUpdates">Policy updates</h2>
+                <p data-i18n="privacy.thisPolicyMayChangeAsThe">
                     This policy may change as the service or legal requirements evolve. Updates will be posted on this
                     page and may also be announced through the
                     <a href="{{LEGAL_FORUM_URL}}" target="_blank" rel="noopener">official community forum</a>. The
@@ -221,8 +266,8 @@
             </section>
 
             <div class="legal-actions">
-                <a href="/">Return home</a>
-                <a href="/terms">Read Terms of Service</a>
+                <a href="/" data-i18n="common.returnHome">Return home</a>
+                <a href="/terms" data-i18n="privacy.readTermsOfService">Read Terms of Service</a>
             </div>
         </main>
     </body>

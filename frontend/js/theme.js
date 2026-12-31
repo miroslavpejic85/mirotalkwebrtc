@@ -29,8 +29,8 @@
         const isLight = mode === 'light';
         const icon = toggle.querySelector('i');
         if (icon) icon.className = isLight ? 'uil uil-moon' : 'uil uil-sun';
-        toggle.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
-        toggle.dataset.tippyContent = isLight ? 'Dark mode' : 'Light mode';
+        toggle.setAttribute('aria-label', isLight ? t('common.switchToDarkMode') : t('common.switchToLightMode'));
+        toggle.dataset.tippyContent = isLight ? t('common.darkMode') : t('common.lightMode');
     }
 
     function initThemeToggles() {

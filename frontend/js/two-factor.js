@@ -9,7 +9,7 @@ function tfaEscape(value) {
 }
 
 function tfaErrorMessage(error, fallback) {
-    return error?.response?.data?.message || error?.message || fallback;
+    return tServer(error?.response?.data?.message || error?.message) || fallback;
 }
 
 const tfaSwalBase = {
@@ -17,13 +17,13 @@ const tfaSwalBase = {
     allowOutsideClick: false,
     showCancelButton: true,
     reverseButtons: true,
-    cancelButtonText: 'Cancel',
+    cancelButtonText: t('common.cancel'),
     showClass: { popup: 'animate__animated animate__fadeInDown' },
     hideClass: { popup: 'animate__animated animate__fadeOutUp' },
 };
 
 function tfaCodeInputHtml(id, placeholder = '123456') {
-    return `<input id="${id}" class="swal2-input tfa-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="${placeholder}" aria-label="Verification code" />`;
+    return `<input id="${id}" class="swal2-input tfa-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="${placeholder}" aria-label="${t('twoFactor.verificationCode')}" />`;
 }
 
 // SweetAlert only confirms on Enter for its built-in inputs, so custom inputs need their own handler.
@@ -59,7 +59,7 @@ function tfaReject(inputId, message) {
 function tfaPromptCode({
     title,
     text,
-    confirmText = 'Verify',
+    confirmText = t('twoFactor.verify'),
     submit,
     extraHtml = '',
     collect,
@@ -69,7 +69,7 @@ function tfaPromptCode({
         ...tfaSwalBase,
         icon: 'info',
         title,
-        html: `<p class="tfa-text">${text}</p>${extraHtml}${tfaCodeInputHtml('tfa-code', '123456 or backup code')}`,
+        html: `<p class="tfa-text">${text}</p>${extraHtml}${tfaCodeInputHtml('tfa-code', t('twoFactor.n123456OrBackupCode'))}`,
         confirmButtonText: `<i class="uil uil-shield-check"></i> ${confirmText}`,
         showLoaderOnConfirm: true,
         didOpen: () => {
@@ -83,21 +83,21 @@ function tfaPromptCode({
             const extra = collect ? collect() : {};
             if (extra === false) return false;
             if (!code) {
-                return tfaReject('tfa-code', 'Enter the 6-digit code from your authenticator app or a backup code');
+                return tfaReject('tfa-code', t('twoFactor.enterThe6DigitCodeFrom'));
             }
             try {
                 return await submit(code, extra);
             } catch (error) {
                 if (error?.response?.data?.code === 'TWO_FACTOR_EXPIRED') return { expired: true, error };
                 const inputId = error?.response?.data?.code === 'INVALID_PASSWORD' ? 'tfa-password' : 'tfa-code';
-                return tfaReject(inputId, tfaErrorMessage(error, 'Invalid verification code'));
+                return tfaReject(inputId, tfaErrorMessage(error, t('twoFactor.invalidVerificationCode')));
             }
         },
     }).then((result) => (result.isConfirmed ? result.value : null));
 }
 
 // Shows the QR code + manual key, then verifies the first code with verify(code).
-function tfaSetupDialog({ secret, otpauthUrl, title = 'Set up two-factor sign-in', intro, verify }) {
+function tfaSetupDialog({ secret, otpauthUrl, title = t('twoFactor.setUpTwoFactorSignIn'), intro, verify }) {
     const groupedSecret = secret.replace(/(.{4})/g, '$1 ').trim();
     return Swal.fire({
         ...tfaSwalBase,
@@ -107,14 +107,14 @@ function tfaSetupDialog({ secret, otpauthUrl, title = 'Set up two-factor sign-in
         html: `<div class="tfa-setup">
             ${intro ? `<p class="tfa-text">${intro}</p>` : ''}
             <ol class="tfa-steps">
-                <li>Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy...).</li>
-                <li>Enter the 6-digit code the app shows.</li>
+                <li>${t('twoFactor.scanTheQrCodeWithAn')}</li>
+                <li>${t('twoFactor.enterThe6DigitCodeThe')}</li>
             </ol>
-            <canvas id="tfa-qr" class="tfa-qr" aria-label="Two-factor QR code"></canvas>
-            <details class="tfa-manual"><summary>Can't scan? Enter this key manually</summary><code id="tfa-secret">${tfaEscape(groupedSecret)}</code></details>
+            <canvas id="tfa-qr" class="tfa-qr" aria-label="${t('twoFactor.twoFactorQrCode')}"></canvas>
+            <details class="tfa-manual"><summary>${t('twoFactor.cantScanEnterThisKeyManually')}</summary><code id="tfa-secret">${tfaEscape(groupedSecret)}</code></details>
             ${tfaCodeInputHtml('tfa-code')}
         </div>`,
-        confirmButtonText: '<i class="uil uil-shield-check"></i> Verify and turn on',
+        confirmButtonText: `<i class="uil uil-shield-check"></i> ${t('twoFactor.verifyAndTurnOn')}`,
         showLoaderOnConfirm: true,
         didOpen: () => {
             new QRious({ element: document.getElementById('tfa-qr'), value: otpauthUrl, size: 200 });
@@ -125,13 +125,13 @@ function tfaSetupDialog({ secret, otpauthUrl, title = 'Set up two-factor sign-in
         preConfirm: async () => {
             const code = document.getElementById('tfa-code').value.trim();
             if (!/^\d{6}$/.test(code.replace(/\s/g, ''))) {
-                return tfaReject('tfa-code', 'Enter the 6-digit code from your authenticator app');
+                return tfaReject('tfa-code', t('twoFactor.enterThe6DigitCodeFromYour'));
             }
             try {
                 return await verify(code);
             } catch (error) {
                 if (error?.response?.data?.code === 'TWO_FACTOR_EXPIRED') return { expired: true, error };
-                return tfaReject('tfa-code', tfaErrorMessage(error, 'Invalid verification code'));
+                return tfaReject('tfa-code', tfaErrorMessage(error, t('twoFactor.invalidVerificationCode')));
             }
         },
     }).then((result) => (result.isConfirmed ? result.value : null));
@@ -139,7 +139,14 @@ function tfaSetupDialog({ secret, otpauthUrl, title = 'Set up two-factor sign-in
 
 function tfaDownloadBackupCodes(codes) {
     const appName = document.title.split(' - ')[0] || 'MiroTalk';
-    const text = `${appName} two-factor backup codes\nGenerated: ${new Date().toLocaleString()}\nEach code works once.\n\n${codes.join('\n')}\n`;
+    const text = [
+        t('twoFactor.backupFileTitle', { appName }),
+        t('twoFactor.backupFileGenerated', { date: new Date().toLocaleString(getLocale()) }),
+        t('twoFactor.backupFileNote'),
+        '',
+        ...codes,
+        '',
+    ].join('\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
     link.download = 'two-factor-backup-codes.txt';
@@ -152,19 +159,20 @@ function tfaShowBackupCodes(codes) {
         ...tfaSwalBase,
         showCancelButton: false,
         icon: 'success',
-        title: 'Save your backup codes',
+        title: t('twoFactor.saveYourBackupCodes'),
         width: 480,
-        html: `<p class="tfa-text">If you lose your phone, sign in with one of these codes. <strong>Each code works once</strong> and they will not be shown again.</p>
+        html: `<p class="tfa-text">${t('twoFactor.ifYouLoseYourPhoneSign')}</p>
             <div class="tfa-backup-codes">${codes.map((code) => `<code>${tfaEscape(code)}</code>`).join('')}</div>
             <div class="tfa-backup-actions">
-                <button type="button" id="tfa-copy" class="swal2-styled swal2-cancel"><i class="uil uil-copy"></i> Copy</button>
-                <button type="button" id="tfa-download" class="swal2-styled swal2-cancel"><i class="uil uil-download-alt"></i> Download</button>
+                <button type="button" id="tfa-copy" class="swal2-styled swal2-cancel"><i class="uil uil-copy"></i> ${t('twoFactor.copy')}</button>
+                <button type="button" id="tfa-download" class="swal2-styled swal2-cancel"><i class="uil uil-download-alt"></i> ${t('twoFactor.download')}</button>
             </div>`,
-        confirmButtonText: "<i class='uil uil-check'></i> I saved my codes",
+        confirmButtonText: `<i class='uil uil-check'></i> ${t('twoFactor.iSavedMyCodes')}`,
         didOpen: () => {
             document.getElementById('tfa-copy').addEventListener('click', async () => {
                 await navigator.clipboard.writeText(codes.join('\n'));
-                document.getElementById('tfa-copy').innerHTML = '<i class="uil uil-check"></i> Copied';
+                document.getElementById('tfa-copy').innerHTML =
+                    `<i class="uil uil-check"></i> ${t('twoFactor.copied')}`;
             });
             document.getElementById('tfa-download').addEventListener('click', () => tfaDownloadBackupCodes(codes));
         },
@@ -177,8 +185,8 @@ async function tfaCompleteSignIn(loginResponse) {
         const result = await tfaSetupDialog({
             secret: loginResponse.secret,
             otpauthUrl: loginResponse.otpauthUrl,
-            title: 'Two-factor sign-in required',
-            intro: 'Your administrator requires two-factor sign-in for admin accounts. Set it up to continue.',
+            title: t('twoFactor.twoFactorSignInRequired'),
+            intro: t('twoFactor.yourAdministratorRequiresTwoFactorSign'),
             verify: (code) => userLoginTwoFactor({ challenge: loginResponse.challenge, code }),
         });
         if (!result || result.expired) return result;
@@ -186,15 +194,15 @@ async function tfaCompleteSignIn(loginResponse) {
         return result;
     }
     const result = await tfaPromptCode({
-        title: 'Two-factor sign-in',
-        text: 'Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your backup codes.',
+        title: t('common.twoFactorSignIn'),
+        text: t('twoFactor.enterThe6DigitCodeFromYourAuthenticator'),
         submit: (code) => userLoginTwoFactor({ challenge: loginResponse.challenge, code }),
         submitWhenComplete: true,
     });
     if (result && !result.expired && result.backupCodesRemaining !== undefined && result.backupCodesRemaining <= 2) {
         sessionStorage.setItem(
             'welcomeMessage',
-            `<p>You have <strong>${result.backupCodesRemaining}</strong> backup codes left. Create new ones in Account &gt; Two-factor sign-in.</p>`
+            `<p>${t('twoFactor.fewBackupCodesLeft', { count: result.backupCodesRemaining })}</p>`
         );
     }
     return result;
@@ -208,13 +216,13 @@ function tfaRenderStatus(status) {
     section.classList.toggle('hidden', !status.available && !status.enabled);
     const badge = document.getElementById('account-2fa-status');
     const detail = document.getElementById('account-2fa-detail');
-    badge.textContent = status.enabled ? 'On' : 'Off';
+    badge.textContent = status.enabled ? t('common.on') : t('common.off');
     badge.className = `account-billing-status ${status.enabled ? 'is-active' : 'is-inactive'}`;
     detail.textContent = status.enabled
-        ? `${status.backupCodesRemaining} backup code${status.backupCodesRemaining === 1 ? '' : 's'} left${status.required ? ' · required for admins' : ''}`
+        ? `${t('twoFactor.backupCodesLeft', { count: status.backupCodesRemaining })}${status.required ? ` · ${t('twoFactor.requiredForAdmins')}` : ''}`
         : status.required
-          ? 'Required for admin accounts'
-          : 'Protect your account with an authenticator app';
+          ? t('twoFactor.requiredForAdminAccounts')
+          : t('twoFactor.protectYourAccountWithAnAuthenticator');
     document.getElementById('account-2fa-enable').classList.toggle('hidden', status.enabled || !status.available);
     document.getElementById('account-2fa-codes').classList.toggle('hidden', !status.enabled);
     document.getElementById('account-2fa-disable').classList.toggle('hidden', !status.enabled || status.required);
@@ -228,16 +236,15 @@ window.loadTwoFactorStatus = async function () {
     }
 };
 
-const tfaPasswordHtml =
-    '<input id="tfa-password" type="password" class="swal2-input" placeholder="Current password" autocomplete="current-password" aria-label="Current password" />';
+const tfaPasswordHtml = `<input id="tfa-password" type="password" class="swal2-input" placeholder="${t('common.currentPassword')}" autocomplete="current-password" aria-label="${t('common.currentPassword')}" />`;
 
 async function tfaEnableFlow() {
     const passwordResult = await Swal.fire({
         ...tfaSwalBase,
         icon: 'info',
-        title: 'Turn on two-factor sign-in',
-        html: `<p class="tfa-text">Confirm your password to continue.</p>${tfaPasswordHtml}`,
-        confirmButtonText: 'Continue',
+        title: t('twoFactor.turnOnTwoFactorSignIn'),
+        html: `<p class="tfa-text">${t('twoFactor.confirmYourPasswordToContinue')}</p>${tfaPasswordHtml}`,
+        confirmButtonText: t('twoFactor.continue'),
         showLoaderOnConfirm: true,
         didOpen: () => {
             tfaConfirmOnEnter('tfa-password');
@@ -246,12 +253,12 @@ async function tfaEnableFlow() {
         preConfirm: async () => {
             const password = document.getElementById('tfa-password').value;
             if (!password) {
-                return tfaReject('tfa-password', 'Enter your current password');
+                return tfaReject('tfa-password', t('twoFactor.enterYourCurrentPassword'));
             }
             try {
                 return await twoFactorSetup(password);
             } catch (error) {
-                return tfaReject('tfa-password', tfaErrorMessage(error, 'Unable to start setup'));
+                return tfaReject('tfa-password', tfaErrorMessage(error, t('twoFactor.unableToStartSetup')));
             }
         },
     });
@@ -259,15 +266,15 @@ async function tfaEnableFlow() {
     const enabled = await tfaSetupDialog({ ...passwordResult.value, verify: (code) => twoFactorEnable(code) });
     if (!enabled) return;
     await tfaShowBackupCodes(enabled.backupCodes);
-    popupMessage('toast', 'Two-factor sign-in is on');
+    popupMessage('toast', t('twoFactor.twoFactorSignInIsOn'));
     window.loadTwoFactorStatus();
 }
 
 async function tfaNewCodesFlow() {
     const result = await tfaPromptCode({
-        title: 'New backup codes',
-        text: 'Enter a code from your authenticator app. Your current backup codes will stop working.',
-        confirmText: 'Create new codes',
+        title: t('common.newBackupCodes'),
+        text: t('twoFactor.enterACodeFromYourAuthenticator'),
+        confirmText: t('twoFactor.createNewCodes'),
         submit: (code) => twoFactorNewBackupCodes(code),
     });
     if (!result?.backupCodes) return;
@@ -277,43 +284,43 @@ async function tfaNewCodesFlow() {
 
 async function tfaDisableFlow() {
     const result = await tfaPromptCode({
-        title: 'Turn off two-factor sign-in',
-        text: 'Your account will be protected by your password only. Confirm with your password and a code.',
-        confirmText: 'Turn off',
+        title: t('twoFactor.turnOffTwoFactorSignIn'),
+        text: t('twoFactor.yourAccountWillBeProtectedBy'),
+        confirmText: t('common.turnOff'),
         extraHtml: tfaPasswordHtml,
         collect: () => {
             const password = document.getElementById('tfa-password').value;
             if (!password) {
-                return tfaReject('tfa-password', 'Enter your current password');
+                return tfaReject('tfa-password', t('twoFactor.enterYourCurrentPassword'));
             }
             return { password };
         },
         submit: (code, { password }) => twoFactorDisable(password, code),
     });
     if (!result || result.enabled !== false) return;
-    popupMessage('toast', 'Two-factor sign-in is off');
+    popupMessage('toast', t('twoFactor.twoFactorSignInIsOff'));
     window.loadTwoFactorStatus();
 }
 
 // Users table (admin): recovery for a user who lost the authenticator and backup codes.
 window.resetUserTwoFactor = async function (id) {
-    const email = document.getElementById(`uemail_${id}`)?.value || 'This user';
+    const email = document.getElementById(`uemail_${id}`)?.value || t('twoFactor.thisUser');
     const result = await Swal.fire({
         ...tfaSwalBase,
         icon: 'warning',
-        title: 'Reset two-factor sign-in?',
-        html: `<strong>${tfaEscape(email)}</strong> will be able to sign in with the password only and can set up two-factor sign-in again. Only do this after verifying the user's identity.`,
-        confirmButtonText: '<i class="uil uil-shield-slash"></i> Reset',
+        title: t('twoFactor.resetTwoFactorSignIn'),
+        html: t('twoFactor.emailWillBeAbleToSign', { email: tfaEscape(email) }),
+        confirmButtonText: `<i class="uil uil-shield-slash"></i> ${t('twoFactor.reset')}`,
         customClass: { confirmButton: 'swal-action-danger' },
         focusCancel: true,
     });
     if (!result.isConfirmed) return;
     try {
         await twoFactorAdminReset(id);
-        popupMessage('toast', 'Two-factor sign-in reset');
+        popupMessage('toast', t('twoFactor.twoFactorSignInReset'));
         window.loadUsers?.();
     } catch (error) {
-        popupMessage('error', tfaErrorMessage(error, 'Unable to reset two-factor sign-in'));
+        popupMessage('error', tfaErrorMessage(error, t('twoFactor.unableToResetTwoFactorSign')));
     }
 };
 

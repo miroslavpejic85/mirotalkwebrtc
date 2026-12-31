@@ -165,26 +165,6 @@ body {
 }
 
 /*--------------------------------------------------------------
-# Google Translate
---------------------------------------------------------------*/
-
-.skiptranslate iframe,
-.goog-te-banner-frame.skiptranslate,
-.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
-.VIpgJd-ZVi9od-aZ2wEe-OiiCO,
-#goog-gt-tt,
-#goog-gt-tt *,
-#goog-gt-vt,
-#goog-gt-vt * {
-    display: none !important;
-}
-
-#google_translate_element select {
-    background: var(--secondary-color) !important;
-    color: var(--text-color) !important;
-}
-
-/*--------------------------------------------------------------
 # Others
 --------------------------------------------------------------*/
 
@@ -230,10 +210,10 @@ html[data-theme='light'] .back-login:hover {
 
 .tfa-steps {
     margin: 0 0 12px;
-    padding-left: 20px;
+    padding-inline-start: 20px;
     font-size: 13px;
     line-height: 1.5;
-    text-align: left;
+    text-align: start;
 }
 
 .tfa-qr {

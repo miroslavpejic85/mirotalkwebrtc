@@ -8,6 +8,7 @@ const vm = require('node:vm');
 
 const { validateEmailList } = require('../backend/common/emailUtils');
 const { isValidEmail } = require('../backend/common/utils');
+const { i18nGlobals } = require('./helpers/i18n');
 
 const source = fs.readFileSync(path.join(__dirname, '../frontend/js/client.js'), 'utf8');
 const PAYLOAD = `"><img src=x onerror=alert(1)>`;
@@ -21,6 +22,7 @@ function extractFunction(name) {
 function renderRow(room, allowedRooms = ['*']) {
     const service = { Visible: true };
     const context = {
+        ...i18nGlobals(),
         window: {},
         config: { MiroTalk: { P2P: service, SFU: service, C2C: service, BRO: service }, BUTTONS: {} },
         user: { allowedRooms, allowedRoomsALL: allowedRooms.includes('*') },

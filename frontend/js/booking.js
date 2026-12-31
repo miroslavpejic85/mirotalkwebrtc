@@ -14,8 +14,8 @@ let selectedSlot;
 let rescheduling = false;
 const confirmButtonHtml = () =>
     rescheduling
-        ? '<i class="uil uil-calendar-check"></i> Confirm new time'
-        : '<i class="uil uil-calendar-check"></i> Confirm booking';
+        ? `<i class="uil uil-calendar-check"></i> ${t('booking.confirmNewTime')}`
+        : `<i class="uil uil-calendar-check"></i> ${t('booking.confirmBooking')}`;
 
 // Keeps the browser toolbar in the theme's background colour, also when an Auto theme switches.
 function syncBrowserColor() {
@@ -92,8 +92,8 @@ function renderDates() {
     rail.innerHTML = Array.from({ length: 14 }, (_, index) => addDateKey(firstDate, index))
         .map((key) => {
             const date = dateFromKey(key);
-            const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' }).format(date);
-            const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', timeZone: 'UTC' }).format(date);
+            const weekday = new Intl.DateTimeFormat(getLocale(), { weekday: 'short', timeZone: 'UTC' }).format(date);
+            const day = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', timeZone: 'UTC' }).format(date);
             const hasSlots = publicSlots.some((slot) => timezoneDateKey(new Date(slot), timezone) === key);
             const isSelected = key === selectedDate;
             return `<button type="button" role="tab" aria-selected="${isSelected}" tabindex="${isSelected ? '0' : '-1'}" data-date="${key}" class="date-button ${isSelected ? 'active' : ''}" ${hasSlots ? '' : 'disabled'}><span>${weekday}</span><strong>${day}</strong><i></i></button>`;
@@ -125,22 +125,22 @@ function renderSlots() {
     const timezone = document.getElementById('guest-timezone').value;
     const slots = publicSlots.filter((slot) => timezoneDateKey(new Date(slot), timezone) === selectedDate);
     const date = dateFromKey(selectedDate);
-    document.getElementById('selected-date-label').textContent = new Intl.DateTimeFormat(undefined, {
+    document.getElementById('selected-date-label').textContent = new Intl.DateTimeFormat(getLocale(), {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
         timeZone: 'UTC',
     }).format(date);
-    document.getElementById('slot-count').textContent = `${slots.length} time${slots.length === 1 ? '' : 's'}`;
+    document.getElementById('slot-count').textContent = t('booking.slotCount', { count: slots.length });
     const grid = document.getElementById('slot-grid');
     grid.innerHTML = slots.length
         ? slots
               .map(
                   (slot) =>
-                      `<button type="button" data-slot="${slot}">${new Intl.DateTimeFormat(undefined, { timeZone: timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(slot))}</button>`
+                      `<button type="button" data-slot="${slot}">${new Intl.DateTimeFormat(getLocale(), { timeZone: timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(slot))}</button>`
               )
               .join('')
-        : '<div class="no-slots"><i class="uil uil-clock"></i><strong>No times available</strong><span>Choose another day or timezone.</span></div>';
+        : `<div class="no-slots"><i class="uil uil-clock"></i><strong>${t('booking.noTimesAvailable')}</strong><span>${t('booking.chooseAnotherDayOrTimezone')}</span></div>`;
     grid.querySelectorAll('button').forEach((button) =>
         button.addEventListener('click', () => selectSlot(button.dataset.slot))
     );
@@ -149,7 +149,7 @@ function renderSlots() {
 function selectSlot(slot) {
     selectedSlot = slot;
     const timezone = document.getElementById('guest-timezone').value;
-    const value = new Intl.DateTimeFormat(undefined, {
+    const value = new Intl.DateTimeFormat(getLocale(), {
         timeZone: timezone,
         weekday: 'long',
         month: 'long',
@@ -163,13 +163,13 @@ function selectSlot(slot) {
     document.getElementById('slot-step').hidden = true;
     document.getElementById('details-step').hidden = false;
     setActionError('booking-form-error');
-    announceBookingStatus(`Selected ${value}`);
+    announceBookingStatus(t('booking.selectedValue', { value }));
     if (rescheduling) document.getElementById('confirm-booking').focus();
     else document.getElementById('guest-name').focus();
 }
 
 function formatFull(value, timezone) {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(getLocale(), {
         timeZone: timezone,
         dateStyle: 'full',
         timeStyle: 'short',
@@ -180,10 +180,10 @@ function applyRescheduleMode(currentStartAt) {
     const timezone = document.getElementById('guest-timezone').value;
     document.getElementById('guest-fields').hidden = true;
     document.getElementById('privacy-note').hidden = true;
-    document.getElementById('details-title').textContent = 'Confirm your new time';
+    document.getElementById('details-title').textContent = t('booking.confirmYourNewTime');
     const current = document.getElementById('current-time-label');
-    current.textContent = 'Moving from ';
-    current.appendChild(document.createElement('s')).textContent = formatFull(currentStartAt, timezone);
+    setRichText(current, t('booking.movingFrom'), [document.createElement('s')]);
+    current.querySelector('s').textContent = formatFull(currentStartAt, timezone);
     document.getElementById('current-time-fact').hidden = false;
     document.getElementById('confirm-booking').innerHTML = confirmButtonHtml();
     ['guest-name', 'guest-email'].forEach((id) => document.getElementById(id).removeAttribute('required'));
@@ -210,7 +210,7 @@ function setHostAvatar(element, name, photoUrl, fallbackHtml) {
     else element.textContent = hostInitials(name);
     if (!photoUrl || !/^https:\/\//i.test(photoUrl)) return;
     const image = new Image();
-    image.alt = name || 'Host';
+    image.alt = name || t('booking.host');
     image.referrerPolicy = 'no-referrer';
     image.onload = () => {
         element.replaceChildren(image);
@@ -229,12 +229,14 @@ function showTypeChooser(profile) {
             card.className = 'type-card';
             card.href = `/book/${encodeURIComponent(profile.slug)}/${encodeURIComponent(type.slug)}`;
             card.appendChild(document.createElement('strong')).textContent = type.title;
-            card.appendChild(document.createElement('span')).textContent = `${type.durationMinutes} min`;
+            card.appendChild(document.createElement('span')).textContent = t('common.minutesAbbr', {
+                value: type.durationMinutes,
+            });
             if (type.description) card.appendChild(document.createElement('p')).textContent = type.description;
             return card;
         })
     );
-    document.title = `Book a meeting with ${profile.displayName} | MiroTalk`;
+    document.title = `${t('booking.bookAMeetingWith', { host: profile.displayName })} | MiroTalk`;
     document.getElementById('booking-loading').hidden = true;
     document.getElementById('type-chooser').hidden = false;
 }
@@ -248,7 +250,7 @@ async function loadBookingEntry() {
         eventTypeSlug = types[0]?.slug || '';
         return loadPublicBooking();
     } catch (error) {
-        showBookingError(error.response?.data?.message || 'This booking page could not be loaded.');
+        showBookingError(tServer(error.response?.data?.message) || t('booking.thisBookingPageCouldNotBe'));
     }
 }
 
@@ -278,19 +280,21 @@ async function loadPublicBooking() {
         document.getElementById('event-title').textContent = publicProfile.title;
         document.getElementById('event-description').textContent = publicProfile.description;
         document.getElementById('event-description').hidden = !publicProfile.description;
-        document.getElementById('event-duration').textContent = `${publicProfile.durationMinutes} minutes`;
+        document.getElementById('event-duration').textContent = t('common.minutes', {
+            count: publicProfile.durationMinutes,
+        });
         selectedDate = timezoneDateKey(
             publicSlots.length ? new Date(publicSlots[0]) : now,
             document.getElementById('guest-timezone').value
         );
         renderDates();
         renderSlots();
-        document.title = `${publicProfile.title} with ${publicProfile.displayName} | MiroTalk`;
+        document.title = `${t('booking.titleWithHost', { title: publicProfile.title, host: publicProfile.displayName })} | MiroTalk`;
         if (rescheduling) applyRescheduleMode(response.data.currentStartAt);
         document.getElementById('booking-loading').hidden = true;
         document.getElementById('booking-shell').hidden = false;
     } catch (error) {
-        showBookingError(error.response?.data?.message || 'This booking page could not be loaded.');
+        showBookingError(tServer(error.response?.data?.message) || t('booking.thisBookingPageCouldNotBe'));
     }
 }
 
@@ -308,7 +312,7 @@ document.getElementById('details-step').addEventListener('submit', async (event)
     const button = document.getElementById('confirm-booking');
     setActionError('booking-form-error');
     button.disabled = true;
-    button.innerHTML = '<i class="uil uil-spinner-alt spin"></i> Reserving time';
+    button.innerHTML = `<i class="uil uil-spinner-alt spin"></i> ${t('booking.reservingTime')}`;
     if (rescheduling) {
         await submitReschedule(button);
         return;
@@ -325,7 +329,7 @@ document.getElementById('details-step').addEventListener('submit', async (event)
         document.getElementById('details-step').hidden = true;
         document.getElementById('confirmation-email').textContent = document.getElementById('guest-email').value;
         document.getElementById('confirmation-title').textContent = result.title;
-        document.getElementById('confirmation-time').textContent = new Intl.DateTimeFormat(undefined, {
+        document.getElementById('confirmation-time').textContent = new Intl.DateTimeFormat(getLocale(), {
             timeZone: timezone,
             dateStyle: 'full',
             timeStyle: 'short',
@@ -334,7 +338,7 @@ document.getElementById('details-step').addEventListener('submit', async (event)
         document.getElementById('cancel-booking-link').href = result.cancelUrl;
         document.getElementById('confirmation-step').hidden = false;
     } catch (error) {
-        const message = error.response?.data?.message || 'The booking could not be confirmed.';
+        const message = tServer(error.response?.data?.message) || t('booking.theBookingCouldNotBeConfirmed');
         if (error.response?.status === 409) {
             await loadPublicBooking();
             document.getElementById('details-step').hidden = true;
@@ -356,10 +360,9 @@ async function submitReschedule(button) {
         const timezone = document.getElementById('guest-timezone').value;
         document.getElementById('details-step').hidden = true;
         document.getElementById('current-time-fact').hidden = true;
-        document.getElementById('confirmation-label').textContent = 'Booking rescheduled';
-        document.getElementById('confirmation-heading').textContent = 'Your meeting was moved';
-        document.getElementById('confirmation-text').textContent =
-            'An updated calendar invitation is on its way. The host has been notified.';
+        document.getElementById('confirmation-label').textContent = t('booking.bookingRescheduled');
+        document.getElementById('confirmation-heading').textContent = t('booking.yourMeetingWasMoved');
+        document.getElementById('confirmation-text').textContent = t('booking.anUpdatedCalendarInvitationIsOn');
         document.getElementById('confirmation-title').textContent = result.title;
         document.getElementById('confirmation-time').textContent = formatFull(result.startAt, timezone);
         document.getElementById('join-meeting').href = result.roomUrl;
@@ -367,7 +370,7 @@ async function submitReschedule(button) {
         document.getElementById('cancel-booking-link').href = window.location.pathname;
         document.getElementById('confirmation-step').hidden = false;
     } catch (error) {
-        const message = error.response?.data?.message || 'The booking could not be rescheduled.';
+        const message = tServer(error.response?.data?.message) || t('booking.theBookingCouldNotBeRescheduled');
         if (error.response?.status === 409) {
             await loadPublicBooking();
             document.getElementById('details-step').hidden = true;
@@ -385,14 +388,17 @@ async function loadCancellation() {
     try {
         const response = await axios.get(`${bookingApiPath}/cancel/${encodeURIComponent(bookingIdentifier)}`);
         const booking = response.data;
-        const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' }).format(
+        const time = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'full', timeStyle: 'short' }).format(
             new Date(booking.startAt)
         );
         const canceled = booking.status === 'canceled';
-        const meeting = booking.title && booking.host ? `${booking.title} with ${booking.host}` : 'Your meeting';
+        const meeting =
+            booking.title && booking.host
+                ? t('booking.titleWithHost', { title: booking.title, host: booking.host })
+                : t('booking.yourMeeting');
         document.getElementById('cancellation-copy').textContent = canceled
-            ? `This meeting scheduled for ${time} has already been canceled.`
-            : `${meeting} is scheduled for ${time}. Move it to another time or cancel it.`;
+            ? t('booking.thisMeetingScheduledForTimeHas', { time })
+            : t('booking.meetingIsScheduledForTimeMove', { meeting, time });
         document.getElementById('cancel-confirm').hidden = canceled;
         if (!canceled) {
             const icon = document.getElementById('cancellation-icon');
@@ -401,14 +407,14 @@ async function loadCancellation() {
         }
         document.getElementById('reschedule-start').hidden = canceled || !booking.canReschedule;
         const blocked = document.getElementById('reschedule-blocked');
-        blocked.textContent = booking.rescheduleBlockedReason || '';
+        blocked.textContent = tServer(booking.rescheduleBlockedReason) || '';
         blocked.hidden = canceled || booking.canReschedule || !booking.rescheduleBlockedReason;
         document.getElementById('cancellation-title').textContent = canceled
-            ? 'Booking canceled'
-            : 'Manage your booking';
+            ? t('common.bookingCanceled')
+            : t('booking.manageYourBooking');
         document.getElementById('cancellation-shell').hidden = false;
     } catch (error) {
-        showBookingError(error.response?.data?.message || 'This cancellation link is invalid.');
+        showBookingError(tServer(error.response?.data?.message) || t('booking.thisCancellationLinkIsInvalid'));
     }
 }
 
@@ -420,14 +426,16 @@ document.getElementById('cancel-confirm').addEventListener('click', async () => 
         await axios.post(`${bookingApiPath}/cancel/${encodeURIComponent(bookingIdentifier)}`);
         document.getElementById('cancellation-icon').classList.add('canceled');
         document.getElementById('cancellation-icon').innerHTML = '<i class="uil uil-check"></i>';
-        document.getElementById('cancellation-title').textContent = 'Booking canceled';
-        document.getElementById('cancellation-copy').textContent =
-            'The time has been released and the calendar cancellation is on its way.';
+        document.getElementById('cancellation-title').textContent = t('common.bookingCanceled');
+        document.getElementById('cancellation-copy').textContent = t('booking.theTimeHasBeenReleasedAnd');
         button.hidden = true;
         document.getElementById('reschedule-start').hidden = true;
         document.getElementById('reschedule-blocked').hidden = true;
     } catch (error) {
-        setActionError('cancellation-error', error.response?.data?.message || 'Unable to cancel this booking.');
+        setActionError(
+            'cancellation-error',
+            tServer(error.response?.data?.message) || t('booking.unableToCancelThisBooking')
+        );
         button.disabled = false;
     }
 });

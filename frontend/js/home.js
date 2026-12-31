@@ -141,7 +141,7 @@ switchToLoginLink?.addEventListener('click', () => switchTab('login'));
 // (across email confirmation) so the user lands on that plan after signing in.
 const PENDING_PLAN_KEY = 'pendingPlan';
 const PENDING_PLAN_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const PLAN_NAMES = { monthly: 'Monthly', yearly: 'Annual', lifetime: 'Lifetime' };
+const PLAN_NAMES = { monthly: t('common.monthly'), yearly: t('common.annual'), lifetime: t('common.lifetime') };
 
 function savePendingPlan(plan) {
     try {
@@ -170,7 +170,7 @@ function showPendingPlanHint() {
     const plan = getPendingPlan();
     const authIntroText = document.getElementById('authIntroText');
     if (plan && authIntroText) {
-        authIntroText.textContent = `Create an account or sign in to continue with the ${PLAN_NAMES[plan]} plan.`;
+        authIntroText.textContent = t('home.createAnAccountOrSignIn', { plan: PLAN_NAMES[plan] });
     }
 }
 
@@ -305,10 +305,10 @@ function validateInputs(...inputs) {
     let isValid = true;
     for (const input of inputs) {
         if (input.value.trim() === '') {
-            setFieldError(input, `${input.name} is required.`);
+            setFieldError(input, t('home.fieldRequired', { field: input.placeholder }));
             isValid = false;
         } else if (input.type === 'email' && !input.validity.valid) {
-            setFieldError(input, 'Enter a valid email address.');
+            setFieldError(input, t('common.enterAValidEmailAddress'));
             isValid = false;
         } else {
             clearFieldError(input);
@@ -321,7 +321,7 @@ function validateInputs(...inputs) {
 function validateMatchingPasswords() {
     if (!signupPasswordIdInput.value || !signupRepeatPasswordIdInput.value) return true;
     if (signupPasswordIdInput.value !== signupRepeatPasswordIdInput.value) {
-        setFieldError(signupRepeatPasswordIdInput, 'Passwords do not match.');
+        setFieldError(signupRepeatPasswordIdInput, t('common.passwordsDoNotMatch'));
         return false;
     }
     clearFieldError(signupRepeatPasswordIdInput);
@@ -360,7 +360,7 @@ function validateSignupPassword() {
         return false;
     }
     if (updatePasswordRequirements()) return true;
-    setFieldError(signupPasswordIdInput, 'Use a password that meets every requirement below.');
+    setFieldError(signupPasswordIdInput, t('home.useAPasswordThatMeetsEvery'));
     updatePasswordRequirements();
     return false;
 }
@@ -382,7 +382,7 @@ function validateConsent() {
         error.className = 'field-error consent-error';
         signupConsentInput.closest('.legal-consent')?.insertAdjacentElement('afterend', error);
     }
-    error.textContent = 'Accept the Terms of Service and Privacy Policy to continue.';
+    error.textContent = t('home.acceptTheTermsOfServiceAnd');
     signupConsentInput.setAttribute('aria-describedby', errorId);
     return false;
 }
@@ -451,8 +451,8 @@ function rememberIdentity(data) {
 
 function getApiErrorMessage(err) {
     const body = err?.response?.data;
-    if (typeof body === 'string' && body) return body;
-    return body?.message || err?.message || 'Something went wrong. Please try again.';
+    if (typeof body === 'string' && body) return tServer(body);
+    return tServer(body?.message || err?.message) || t('home.somethingWentWrongPleaseTryAgain');
 }
 
 function completeSignIn(res, { isDemo = false } = {}) {
@@ -481,8 +481,7 @@ function signIn(data, { isDemo = false } = {}) {
             if (res.twoFactorRequired || res.twoFactorSetupRequired) {
                 pageLoadingOverlay.hidden = true;
                 return tfaCompleteSignIn(res).then((signedIn) => {
-                    if (signedIn?.expired)
-                        return popupMessage('warning', 'Your sign-in expired. Please sign in again.');
+                    if (signedIn?.expired) return popupMessage('warning', t('home.yourSignInExpiredPleaseSign'));
                     if (!signedIn?.token) return;
                     window.trackEvent?.('signin-completed');
                     completeSignIn(signedIn, { isDemo });
@@ -495,7 +494,7 @@ function signIn(data, { isDemo = false } = {}) {
             }
             pageLoadingOverlay.hidden = true;
             window.trackEvent?.('signin-failed');
-            popupMessage('warning', res.message || 'Unable to sign in. Please try again.');
+            popupMessage('warning', tServer(res.message) || t('home.unableToSignInPleaseTry'));
         })
         .catch((err) => {
             pageLoadingOverlay.hidden = true;
@@ -527,8 +526,7 @@ function signUp(data) {
             if (res.twoFactorSetupRequired) {
                 pageLoadingOverlay.hidden = true;
                 return tfaCompleteSignIn(res).then((signedIn) => {
-                    if (signedIn?.expired)
-                        return popupMessage('warning', 'Your sign-in expired. Please sign in again.');
+                    if (signedIn?.expired) return popupMessage('warning', t('home.yourSignInExpiredPleaseSign'));
                     if (signedIn?.token) completeSignIn(signedIn);
                 });
             }
@@ -538,7 +536,7 @@ function signUp(data) {
                 return;
             }
             pageLoadingOverlay.hidden = true;
-            popupMessage('warning', res.message || 'Unable to create your account. Please try again.');
+            popupMessage('warning', tServer(res.message) || t('home.unableToCreateYourAccountPlease'));
         })
         .catch((err) => {
             pageLoadingOverlay.hidden = true;
@@ -546,7 +544,7 @@ function signUp(data) {
             const body = err?.response?.data;
             if (body?.code === 'EMAIL_EXISTS') {
                 window.trackEvent?.('signup-email-exists');
-                setFieldError(signupEmailIdInput, body.message);
+                setFieldError(signupEmailIdInput, tServer(body.message));
                 signupEmailIdInput.focus();
                 return;
             }
@@ -572,40 +570,40 @@ function startResendCountdown(seconds = 30) {
     clearInterval(resendCountdownTimer);
     let secondsRemaining = seconds;
     resendConfirmationBtn.disabled = true;
-    resendConfirmationBtn.innerHTML = `<i class="uil uil-clock"></i> Resend in ${secondsRemaining}s`;
+    resendConfirmationBtn.innerHTML = `<i class="uil uil-clock"></i> ${t('home.resendInSecondsRemainingS', { secondsRemaining })}`;
     resendCountdownTimer = setInterval(() => {
         secondsRemaining -= 1;
         if (secondsRemaining > 0) {
-            resendConfirmationBtn.innerHTML = `<i class="uil uil-clock"></i> Resend in ${secondsRemaining}s`;
+            resendConfirmationBtn.innerHTML = `<i class="uil uil-clock"></i> ${t('home.resendInSecondsRemainingS', { secondsRemaining })}`;
             return;
         }
         clearInterval(resendCountdownTimer);
         resendConfirmationBtn.disabled = false;
-        resendConfirmationBtn.innerHTML = '<i class="uil uil-envelope-redo"></i> Resend confirmation';
+        resendConfirmationBtn.innerHTML = `<i class="uil uil-envelope-redo"></i> ${t('home.resendConfirmation')}`;
     }, 1000);
 }
 
 resendConfirmationBtn.addEventListener('click', async () => {
     if (!pendingRegistration) return;
     resendConfirmationBtn.disabled = true;
-    resendConfirmationBtn.innerHTML = '<i class="uil uil-sync"></i> Sending...';
+    resendConfirmationBtn.innerHTML = `<i class="uil uil-sync"></i> ${t('common.sending')}`;
     pendingConfirmationStatus.textContent = '';
     pendingConfirmationStatus.classList.remove('error');
     try {
         const response = await userResendConfirmation(pendingRegistration);
         window.trackEvent?.('signup-confirmation-resent');
-        pendingConfirmationStatus.textContent = response.message;
+        pendingConfirmationStatus.textContent = tServer(response.message);
         startResendCountdown();
     } catch (error) {
         const response = error.response?.data;
-        pendingConfirmationStatus.textContent = response?.message || 'Unable to resend right now. Please try again.';
+        pendingConfirmationStatus.textContent = tServer(response?.message) || t('home.unableToResendRightNowPlease');
         pendingConfirmationStatus.classList.add('error');
         if (response?.confirmed) {
             resendConfirmationBtn.hidden = true;
             return;
         }
         resendConfirmationBtn.disabled = false;
-        resendConfirmationBtn.innerHTML = '<i class="uil uil-envelope-redo"></i> Try again';
+        resendConfirmationBtn.innerHTML = `<i class="uil uil-envelope-redo"></i> ${t('common.tryAgain')}`;
     }
 });
 
@@ -676,7 +674,7 @@ function initHeroVideo() {
     heroVideoToggle.addEventListener('click', () => {
         pausedByUser = !pausedByUser;
         heroVideoToggle.querySelector('i').className = pausedByUser ? 'uil uil-play' : 'uil uil-pause';
-        heroVideoToggle.setAttribute('aria-label', pausedByUser ? 'Play demo video' : 'Pause demo video');
+        heroVideoToggle.setAttribute('aria-label', pausedByUser ? t('home.playDemoVideo') : t('home.pauseDemoVideo'));
         updatePlayback();
     });
 
@@ -730,7 +728,7 @@ document.querySelectorAll('.password-toggle').forEach((btn) => {
             icon.classList.replace('uil-eye-slash', 'uil-eye');
         }
         this.setAttribute('aria-pressed', String(showPassword));
-        this.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+        this.setAttribute('aria-label', showPassword ? t('common.hidePassword') : t('common.showPassword'));
     });
 });
 

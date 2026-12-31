@@ -156,6 +156,19 @@ It is optional and enabled per provider through `CALENDAR_SYNC_*` in your `.env`
 
 </details>
 
+---
+
+<details>
+<summary>🌍 Languages</summary>
+
+<br/>
+
+The interface is available in **English**, **Spanish**, **French**, **German**, **Italian**, **Portuguese**, **Arabic** (right-to-left), **Hindi** and **Simplified Chinese**. It follows the browser language, and each user can pick another one in the page header or in **Settings > Language**.
+
+See **[docs/translations.md](docs/translations.md)** to change a text or add a language.
+
+</details>
+
 > [!WARNING]
 > **Commercial license required**
 >

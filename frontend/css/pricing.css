@@ -230,7 +230,7 @@ body.pricing-page {
     gap: 12px;
     color: var(--text-color);
     background: rgba(255, 255, 255, 0.06);
-    border-left: 3px solid var(--accent-color);
+    border-inline-start: 3px solid var(--accent-color);
 }
 
 .pricing-notice i {
@@ -363,7 +363,8 @@ body.pricing-page {
     max-width: 100%;
     box-sizing: border-box;
     margin: 14px auto 20px;
-    padding: 6px 14px 6px 11px;
+    padding-block: 6px;
+    padding-inline: 11px 14px;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -540,7 +541,7 @@ body.pricing-page {
 }
 
 .pricing-card-price small {
-    margin-left: -3px;
+    margin-inline-start: -3px;
     color: var(--text-light);
     font-size: 14px;
     font-weight: 500;
@@ -903,7 +904,7 @@ html[data-theme='light'] .pricing-faq-list details {
     }
 
     .pricing-card-price small {
-        margin-left: 3px;
+        margin-inline-start: 3px;
         font-size: 12px;
     }
 

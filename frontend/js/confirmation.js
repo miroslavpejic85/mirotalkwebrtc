@@ -1,6 +1,10 @@
 'use strict';
 
-const CONFIRMATION_PLAN_NAMES = { monthly: 'Monthly', yearly: 'Annual', lifetime: 'Lifetime' };
+const CONFIRMATION_PLAN_NAMES = {
+    monthly: t('common.monthly'),
+    yearly: t('common.annual'),
+    lifetime: t('common.lifetime'),
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
@@ -23,9 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // SaaS accounts without a plan cannot open the workspace yet: send them straight to pricing.
     if (params.get('next') === 'plan') {
         document.getElementById('confirmationContinue').setAttribute('href', '/pricing');
-        document.getElementById('confirmationContinueLabel').textContent = 'Choose your plan';
-        document.getElementById('confirmationDesc').textContent =
-            'You are signed in. Choose a plan to open your workspace.';
+        document.getElementById('confirmationContinueLabel').textContent = t('auth.chooseYourPlan');
+        document.getElementById('confirmationDesc').textContent = t('auth.youAreSignedInChooseA');
     }
 
     // Carry the plan chosen before sign-up to the next step, even when confirming on another device.
@@ -36,7 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
             link.setAttribute('href', `${url.pathname}${url.search}`);
         });
         const continueLabel = document.getElementById('confirmationContinueLabel');
-        if (continueLabel) continueLabel.textContent = `Continue with the ${CONFIRMATION_PLAN_NAMES[plan]} plan`;
+        if (continueLabel)
+            continueLabel.textContent = t('auth.continueWithThePlanPlan', { plan: CONFIRMATION_PLAN_NAMES[plan] });
     }
 
     // Signed in now, so a plan remembered by the home page is no longer needed.

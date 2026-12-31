@@ -3,11 +3,18 @@
 Swal = Swal.mixin({
     buttonsStyling: false,
     reverseButtons: true,
+    confirmButtonText: t('common.ok'),
+    cancelButtonText: t('common.cancel'),
 });
 
 let activeToast = null;
 
-const popupTitles = { info: 'Info', success: 'Success', warning: 'Warning', error: 'Error' };
+const popupTitles = {
+    info: t('common.info'),
+    success: t('common.success'),
+    warning: t('common.warning'),
+    error: t('common.error'),
+};
 
 function popupMessage(type, message, timer = 3000) {
     switch (type) {
@@ -31,9 +38,9 @@ function popupMessage(type, message, timer = 3000) {
                 allowOutsideClick: false,
                 allowEscapeKey: false,
                 position: 'top',
-                title: 'Copy Room',
+                title: t('common.copyRoom'),
                 html: message,
-                confirmButtonText: `Copy Room URL`,
+                confirmButtonText: t('common.copyRoomUrl'),
                 showClass: { popup: 'animate__animated animate__fadeInDown' },
                 hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             });

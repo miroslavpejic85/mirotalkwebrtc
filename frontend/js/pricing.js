@@ -107,15 +107,15 @@ document.addEventListener('DOMContentLoaded', () => {
         waitForActivationThenRedirect(sessionId);
     } else if (status === 'cancel') {
         window.trackEvent?.('checkout-canceled', { plan: requestedPlan || 'none' });
-        showPricingNotice('No payment was made', 'Your checkout was canceled. Your plan is still available below.');
+        showPricingNotice(t('pricing.noPaymentWasMade'), t('pricing.yourCheckoutWasCanceledYourPlan'));
         window.history.replaceState({}, document.title, requestedPlan ? `/pricing?plan=${requestedPlan}` : '/pricing');
     }
 
     if (requestedPlan) {
         if (status !== 'cancel') {
             showPricingNotice(
-                'Almost there',
-                `Continue with the ${formatPlanName(requestedPlan)} plan to open your dashboard.`
+                t('pricing.almostThere'),
+                t('pricing.continueWithThePlanPlanTo', { plan: formatPlanName(requestedPlan) })
             );
         }
         highlightPlan(requestedPlan);
@@ -133,15 +133,15 @@ document.addEventListener('DOMContentLoaded', () => {
         .catch(() => {
             stripePlans = null;
             renderPromoPrices();
-            document.getElementById('monthlyPrice').textContent = 'Unavailable';
-            document.getElementById('yearlyPrice').textContent = 'Unavailable';
-            document.getElementById('lifetimePrice').textContent = 'Unavailable';
+            document.getElementById('monthlyPrice').textContent = t('common.unavailable');
+            document.getElementById('yearlyPrice').textContent = t('common.unavailable');
+            document.getElementById('lifetimePrice').textContent = t('common.unavailable');
             document.getElementById('subscribeMonthly').disabled = true;
             document.getElementById('subscribeYearly').disabled = true;
             document.getElementById('buyLifetime').disabled = true;
-            document.getElementById('monthlyNote').textContent = 'Price is temporarily unavailable';
-            document.getElementById('yearlyNote').textContent = 'Price is temporarily unavailable';
-            document.getElementById('lifetimeNote').textContent = 'Price is temporarily unavailable';
+            document.getElementById('monthlyNote').textContent = t('pricing.priceIsTemporarilyUnavailable');
+            document.getElementById('yearlyNote').textContent = t('pricing.priceIsTemporarilyUnavailable');
+            document.getElementById('lifetimeNote').textContent = t('pricing.priceIsTemporarilyUnavailable');
         });
 
     loadPricingBilling({ trackView: true });
@@ -172,7 +172,7 @@ function getPriceAmount(price) {
 
 function formatCurrencyAmount(amount, currency) {
     const currencyCode = currency.toUpperCase();
-    const locale = currencyCode === 'USD' ? 'en-US' : undefined;
+    const locale = currencyCode === 'USD' ? 'en-US' : getLocale();
     const options = { style: 'currency', currency: currencyCode };
     if (Number.isInteger(amount)) {
         options.minimumFractionDigits = 0;
@@ -202,12 +202,15 @@ function renderAnnualSaving() {
     element.classList.toggle('is-saving', showSaving);
     if (!showSaving) {
         // Keep the line (and the card rows aligned) with the plain billing frequency.
-        element.textContent = 'Billed once a year';
+        element.textContent = t('pricing.billedOnceAYear');
         return;
     }
     const perMonthMinorUnits = Math.round(yearly.unitAmount / 12);
     const perMonth = getPriceAmount({ unitAmount: perMonthMinorUnits, currency: yearly.currency });
-    element.textContent = `≈ ${formatCurrencyAmount(perMonth, yearly.currency)}/mo · save ${savingPercent}%`;
+    element.textContent = t('pricing.annualSaving', {
+        price: formatCurrencyAmount(perMonth, yearly.currency),
+        percent: savingPercent,
+    });
 }
 
 function loadPricingBilling({ trackView = false } = {}) {
@@ -244,12 +247,14 @@ function renderSignedInState(billing) {
     const accountStep = document.getElementById('pricingStepAccount');
     accountStep.classList.add('is-done');
     accountStep.querySelector('span').innerHTML = '<i class="uil uil-check" aria-hidden="true"></i>';
-    accountStep.querySelector('strong').textContent = 'Account created';
+    accountStep.querySelector('strong').textContent = t('pricing.accountCreated');
 
     userGetMe()
         .then((me) => {
             if (me?.username) {
-                document.getElementById('pricingAccountLabel').textContent = `Signed in as ${me.username}`;
+                document.getElementById('pricingAccountLabel').textContent = t('pricing.signedInAsUsername', {
+                    username: me.username,
+                });
             }
         })
         .catch(() => {});
@@ -275,71 +280,74 @@ function renderPricingBilling(billing) {
 
     if (billing.accessExempt && !billing.active) {
         const isAdmin = billing.accessExempt === 'admin';
-        plan.textContent = isAdmin ? 'Administrator access' : 'Shared demo account';
+        plan.textContent = isAdmin ? t('pricing.administratorAccess') : t('pricing.sharedDemoAccount');
         detail.textContent = isAdmin
-            ? 'Administrators have full access without a plan. Open your dashboard anytime.'
-            : 'The demo is free to explore. Create your own account to choose a plan.';
+            ? t('pricing.administratorsHaveFullAccessWithoutA')
+            : t('pricing.theDemoIsFreeToExplore');
         return;
     }
 
     if (!billing.subscriptionType) {
         const selectedPlan = requestedPlan;
-        plan.textContent = selectedPlan ? `${formatPlanName(selectedPlan)} plan selected` : 'Your account is ready';
+        plan.textContent = selectedPlan
+            ? t('pricing.planPlanSelected', { plan: formatPlanName(selectedPlan) })
+            : t('pricing.yourAccountIsReady');
         detail.textContent = selectedPlan
-            ? 'Continue below to open your dashboard. Stripe shows the final price before you confirm.'
-            : 'Choose a plan below to open your dashboard.';
+            ? t('pricing.continueBelowToOpenYourDashboard')
+            : t('pricing.chooseAPlanBelowToOpen');
         if (selectedPlan) highlightPlan(selectedPlan);
         return;
     }
 
     if (billing.subscriptionType === 'lifetime' && billing.active) {
-        plan.textContent = 'Lifetime access is active';
-        detail.textContent = 'There are no recurring access charges.';
-        monthlyButton.textContent = 'Included in lifetime';
+        plan.textContent = t('pricing.lifetimeAccessIsActive');
+        detail.textContent = t('pricing.thereAreNoRecurringAccessCharges');
+        monthlyButton.textContent = t('pricing.includedInLifetime');
         monthlyButton.disabled = true;
-        yearlyButton.textContent = 'Included in lifetime';
+        yearlyButton.textContent = t('pricing.includedInLifetime');
         yearlyButton.disabled = true;
-        lifetimeButton.textContent = 'Current plan';
+        lifetimeButton.textContent = t('common.currentPlan');
         lifetimeButton.disabled = true;
         return;
     }
 
     if (['monthly', 'yearly'].includes(billing.subscriptionType) && billing.active) {
         const isYearly = billing.subscriptionType === 'yearly';
-        const planName = isYearly ? 'Annual' : 'Monthly';
+        const planName = isYearly ? t('common.annual') : t('common.monthly');
         const endDate = billing.subscriptionExpiresAt
-            ? new Date(billing.subscriptionExpiresAt).toLocaleDateString()
+            ? new Date(billing.subscriptionExpiresAt).toLocaleDateString(getLocale())
             : '';
         plan.textContent = billing.subscriptionCancelAtPeriodEnd
-            ? `${planName} access is ending`
-            : `${planName} plan is active`;
+            ? t('pricing.planAccessIsEnding', { plan: planName })
+            : t('pricing.planPlanIsActive', { plan: planName });
         detail.textContent = billing.subscriptionCancelAtPeriodEnd
-            ? `Access continues until ${endDate}.`
-            : `Next renewal: ${endDate}.`;
+            ? t('pricing.accessContinuesUntilEndDate', { endDate })
+            : t('pricing.nextRenewalEndDate', { endDate });
         const currentButton = isYearly ? yearlyButton : monthlyButton;
         const alternateButton = isYearly ? monthlyButton : yearlyButton;
-        currentButton.textContent = 'Current plan';
+        currentButton.textContent = t('common.currentPlan');
         currentButton.disabled = true;
         alternateButton.textContent = isYearly
-            ? 'Monthly unavailable'
+            ? t('pricing.monthlyUnavailable')
             : billing.hasRecurringSubscription
-              ? 'Upgrade to annual'
-              : 'Annual unavailable';
+              ? t('pricing.upgradeToAnnual')
+              : t('pricing.annualUnavailable');
         alternateButton.disabled = isYearly || !billing.hasRecurringSubscription;
-        lifetimeButton.textContent = 'Upgrade to lifetime';
-        document.getElementById('lifetimeNote').textContent =
-            `Your ${planName.toLowerCase()} subscription is canceled after Lifetime activates`;
+        lifetimeButton.textContent = t('pricing.upgradeToLifetime');
+        document.getElementById('lifetimeNote').textContent = isYearly
+            ? t('pricing.annualCanceledAfterLifetime')
+            : t('pricing.monthlyCanceledAfterLifetime');
         return;
     }
 
-    plan.textContent = 'No active plan';
-    detail.textContent = 'Choose a plan below to restore dashboard access.';
+    plan.textContent = t('common.noActivePlan');
+    detail.textContent = t('pricing.chooseAPlanBelowToRestore');
 }
 
 function formatPlanName(plan) {
-    if (plan === 'yearly') return 'Annual';
-    if (plan === 'lifetime') return 'Lifetime';
-    return 'Monthly';
+    if (plan === 'yearly') return t('common.annual');
+    if (plan === 'lifetime') return t('common.lifetime');
+    return t('common.monthly');
 }
 
 function highlightPlan(plan) {
@@ -354,7 +362,7 @@ function highlightPlan(plan) {
     const button = buttons[plan];
     if (!button) return;
     button.closest('.pricing-card')?.classList.add('is-selected-plan');
-    button.textContent = `Continue with ${formatPlanName(plan)}`;
+    button.textContent = t('pricing.continueWithPlan', { plan: formatPlanName(plan) });
 }
 
 function showPricingNotice(title, message) {
@@ -374,11 +382,7 @@ function waitForActivationThenRedirect(sessionId) {
     activationSessionId = sessionId;
     // Clean the query string so a refresh does not re-trigger this flow.
     window.history.replaceState({}, document.title, '/pricing');
-    setActivationState(
-        'Activating your access',
-        'We are confirming your plan. Keep this page open for a moment.',
-        true
-    );
+    setActivationState(t('pricing.activatingYourAccess'), t('pricing.weAreConfirmingYourPlanKeep'), true);
 
     // Server-side fallback: activate immediately from the checkout session so we
     // do not depend solely on the webhook (which may be delayed or unconfigured).
@@ -420,8 +424,8 @@ function pollBilling(onDone) {
                 } else {
                     window.trackEvent?.('checkout-activation-delayed');
                     setActivationState(
-                        'Activation is taking longer than expected',
-                        'Your payment is safe. Try the confirmation again in a moment; you will not be charged twice.',
+                        t('pricing.activationIsTakingLongerThanExpected'),
+                        t('pricing.yourPaymentIsSafeTryThe'),
                         false
                     );
                 }
@@ -431,8 +435,8 @@ function pollBilling(onDone) {
                     setTimeout(poll, delayMs);
                 } else {
                     setActivationState(
-                        'We could not confirm your plan yet',
-                        'Check your connection and try again. Retrying only verifies the completed payment.',
+                        t('pricing.weCouldNotConfirmYourPlan'),
+                        t('pricing.checkYourConnectionAndTryAgain'),
                         false
                     );
                 }
@@ -456,10 +460,10 @@ function showAccountRequiredModal({ icon, title, html, plan = null, requireFullA
         showDenyButton: !requireFullAccount,
         reverseButtons: true,
         confirmButtonText: requireFullAccount
-            ? '<i class="uil uil-user-plus"></i> Create account'
-            : '<i class="uil uil-sign-in-alt"></i> Sign in',
-        denyButtonText: '<i class="uil uil-user-plus"></i> Create account',
-        cancelButtonText: 'Cancel',
+            ? `<i class="uil uil-user-plus"></i> ${t('common.createAccount')}`
+            : `<i class="uil uil-sign-in-alt"></i> ${t('common.signIn')}`,
+        denyButtonText: `<i class="uil uil-user-plus"></i> ${t('common.createAccount')}`,
+        cancelButtonText: t('common.cancel'),
         customClass: {
             popup: requireFullAccount ? 'pricing-account-modal pricing-account-modal-single' : 'pricing-account-modal',
             actions: 'pricing-account-actions',
@@ -499,11 +503,11 @@ async function startCheckout(plan, button) {
         const result = await Swal.fire({
             position: 'top',
             icon: 'question',
-            title: 'Upgrade to Lifetime?',
-            text: `After Lifetime access is confirmed, your ${planName} subscription will be canceled automatically.`,
+            title: t('pricing.upgradeToLifetime2'),
+            text: t('pricing.afterLifetimeAccessIsConfirmedYour', { plan: planName }),
             showCancelButton: true,
             reverseButtons: true,
-            confirmButtonText: 'Continue to Stripe',
+            confirmButtonText: t('pricing.continueToStripe'),
             customClass: {
                 popup: 'pricing-confirm-modal',
                 actions: 'pricing-modal-actions',
@@ -516,14 +520,14 @@ async function startCheckout(plan, button) {
 
     button.disabled = true;
     const originalText = button.textContent;
-    button.textContent = 'Opening Stripe...';
+    button.textContent = t('pricing.openingStripe');
     stripeCheckout(plan)
         .then((data) => {
             if (data && data.url) {
                 window.trackEvent?.('checkout-started', { plan });
                 window.location.href = data.url;
             } else {
-                popupMessage('error', 'Unable to start checkout. Please try again.');
+                popupMessage('error', t('pricing.unableToStartCheckoutPleaseTry'));
                 button.disabled = false;
                 button.textContent = originalText;
             }
@@ -544,16 +548,17 @@ async function startCheckout(plan, button) {
                 window.trackEvent?.('checkout-account-required', { plan, demo: isDemoAccount });
                 return showAccountRequiredModal({
                     icon: 'info',
-                    title: isDemoAccount ? 'Create a full account' : 'Sign in to continue',
+                    title: isDemoAccount ? t('pricing.createAFullAccount') : t('pricing.signInToContinue'),
                     html: isDemoAccount
-                        ? 'Demo accounts cannot purchase plans.<br/>Create your own account to continue to checkout.'
-                        : 'Sign in to connect the purchase to your account, or create an account if you are new.',
+                        ? t('pricing.demoAccountsCannotPurchasePlansCreate')
+                        : t('pricing.signInToConnectThePurchase'),
                     plan,
                     requireFullAccount: isDemoAccount,
                 });
             }
             const message =
-                response?.data?.message || response?.data?.error || 'Unable to start checkout. Please try again.';
+                tServer(response?.data?.message || response?.data?.error) ||
+                t('pricing.unableToStartCheckoutPleaseTry');
             popupMessage('error', message);
             button.disabled = false;
             button.textContent = originalText;
@@ -566,13 +571,13 @@ async function deleteMyAccount(button) {
         allowOutsideClick: false,
         position: 'top',
         icon: 'warning',
-        title: 'Delete your account?',
-        text: 'This permanently deletes your account and all associated data. This cannot be undone.',
+        title: t('common.deleteYourAccount'),
+        text: t('common.thisPermanentlyDeletesYourAccountAnd'),
         showCancelButton: true,
         focusCancel: true,
         reverseButtons: true,
-        confirmButtonText: 'Delete account',
-        cancelButtonText: 'Keep account',
+        confirmButtonText: t('pricing.deleteAccount'),
+        cancelButtonText: t('pricing.keepAccount'),
         customClass: {
             popup: 'pricing-confirm-modal',
             actions: 'pricing-modal-actions',
@@ -590,7 +595,7 @@ async function deleteMyAccount(button) {
         window.location.href = '/logout';
     } catch (error) {
         button.disabled = false;
-        popupMessage('error', error?.response?.data?.message || 'Unable to delete your account. Please try again.');
+        popupMessage('error', tServer(error?.response?.data?.message) || t('pricing.unableToDeleteYourAccountPlease'));
     }
 }
 
@@ -598,11 +603,11 @@ async function upgradeToYearly(button) {
     const result = await Swal.fire({
         position: 'top',
         icon: 'question',
-        title: 'Upgrade to Annual?',
-        text: 'Your annual plan starts now. Stripe will immediately invoice the prorated difference.',
+        title: t('pricing.upgradeToAnnual2'),
+        text: t('pricing.yourAnnualPlanStartsNowStripe'),
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: 'Upgrade now',
+        confirmButtonText: t('pricing.upgradeNow'),
         customClass: {
             popup: 'pricing-confirm-modal',
             actions: 'pricing-modal-actions',
@@ -614,7 +619,7 @@ async function upgradeToYearly(button) {
 
     button.disabled = true;
     const originalText = button.textContent;
-    button.textContent = 'Upgrading...';
+    button.textContent = t('pricing.upgrading');
     try {
         const billing = await stripeChangePlan('yearly');
         currentBilling = { ...currentBilling, ...billing };
@@ -623,9 +628,9 @@ async function upgradeToYearly(button) {
             redirectToDashboard();
             return;
         }
-        popupMessage('info', 'Your annual upgrade is awaiting payment confirmation.');
+        popupMessage('info', t('pricing.yourAnnualUpgradeIsAwaitingPayment'));
     } catch (error) {
-        popupMessage('error', error?.response?.data?.message || 'Unable to upgrade your plan. Please try again.');
+        popupMessage('error', tServer(error?.response?.data?.message) || t('pricing.unableToUpgradeYourPlanPlease'));
         button.disabled = false;
         button.textContent = originalText;
         loadPricingBilling();
@@ -638,10 +643,10 @@ function openBillingPortal() {
     stripePortal()
         .then((data) => {
             if (data?.url) window.location.href = data.url;
-            else throw new Error('Missing billing portal URL');
+            else throw new Error(t('pricing.missingBillingPortalUrl'));
         })
         .catch((error) => {
-            popupMessage('error', error?.response?.data?.message || 'Unable to open billing. Please try again.');
+            popupMessage('error', tServer(error?.response?.data?.message) || t('pricing.unableToOpenBillingPleaseTry'));
             button.disabled = false;
         });
 }

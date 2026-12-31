@@ -7,17 +7,16 @@ const form = document.getElementById('resetPasswordForm');
 const submitButton = form.querySelector('button[type="submit"]');
 const statusMessage = document.getElementById('formStatus');
 const resetFields = document.getElementById('resetFields');
-const actionLabel = isAccountSetup ? 'Set Password' : 'Reset Password';
-const progressLabel = isAccountSetup ? 'Setting password...' : 'Resetting...';
+const actionLabel = isAccountSetup ? t('auth.setPassword') : t('auth.resetPassword');
+const progressLabel = isAccountSetup ? t('auth.settingPassword') : t('auth.resetting');
 
 if (isAccountSetup) {
-    document.title = 'MiroTalk WebRTC - Set Password';
-    document.getElementById('passwordPageTitle').textContent = 'Set your password';
-    document.getElementById('passwordPageDescription').textContent =
-        'Choose a secure password to finish setting up your account.';
-    document.getElementById('requestPasswordLink').lastChild.textContent = ' Request a new setup link';
+    document.title = t('auth.mirotalkWebrtcSetPassword');
+    document.getElementById('passwordPageTitle').textContent = t('auth.setYourPassword');
+    document.getElementById('passwordPageDescription').textContent = t('auth.chooseASecurePasswordToFinish');
+    document.getElementById('requestPasswordLink').lastChild.textContent = ` ${t('auth.requestNewSetupLink')}`;
     submitButton.querySelector('span').textContent = actionLabel;
-    statusMessage.textContent = 'Verifying setup link...';
+    statusMessage.textContent = t('auth.verifyingSetupLink');
 }
 
 function setFormStatus(type, message) {
@@ -35,10 +34,7 @@ async function initializeResetForm() {
     form.setAttribute('aria-busy', 'true');
 
     if (!token) {
-        setFormStatus(
-            'error',
-            `This password ${isAccountSetup ? 'setup' : 'reset'} link is invalid. Request a new link to continue.`
-        );
+        setFormStatus('error', isAccountSetup ? t('auth.setupLinkInvalid') : t('auth.resetLinkInvalid'));
         form.setAttribute('aria-busy', 'false');
         return;
     }
@@ -47,14 +43,14 @@ async function initializeResetForm() {
         const response = await passwordResetVerify(token);
 
         if (!response.valid) {
-            setFormStatus(
-                'error',
-                `This password ${isAccountSetup ? 'setup' : 'reset'} link is invalid or has expired. Request a new link to continue.`
-            );
+            setFormStatus('error', isAccountSetup ? t('auth.setupLinkExpired') : t('auth.resetLinkExpired'));
             return;
         }
 
+        const linkUrl = window.location.href;
         window.history.replaceState({}, document.title, window.location.pathname);
+        // Changing the language reloads the page, which needs the link token again.
+        document.addEventListener('i18n:beforereload', () => window.history.replaceState({}, document.title, linkUrl));
         resetFields.hidden = false;
         setFormStatus('', '');
         document.getElementById('password').focus();
@@ -63,8 +59,8 @@ async function initializeResetForm() {
         const serverMessage = err.response?.data?.message;
         const errorMessage =
             isAccountSetup && /reset token/i.test(serverMessage || '')
-                ? 'This account setup link is invalid or has expired. Request a new link to continue.'
-                : serverMessage || 'This password reset link is invalid or has expired.';
+                ? t('auth.thisAccountSetupLinkIsInvalid')
+                : tServer(serverMessage) || t('auth.thisPasswordResetLinkIsInvalid');
         setFormStatus('error', errorMessage);
     } finally {
         form.setAttribute('aria-busy', 'false');
@@ -82,17 +78,17 @@ form.addEventListener('submit', async (e) => {
     setFormStatus('', '');
 
     if (!password || !confirmPassword) {
-        setFormStatus('warning', 'Please fill in both password fields.');
+        setFormStatus('warning', t('auth.pleaseFillInBothPasswordFields'));
         return;
     }
 
     if (password !== confirmPassword) {
-        setFormStatus('warning', 'Passwords do not match.');
+        setFormStatus('warning', t('common.passwordsDoNotMatch'));
         return;
     }
 
     if (password.length < 6) {
-        setFormStatus('warning', 'Password must be at least 6 characters.');
+        setFormStatus('warning', t('auth.passwordMustBeAtLeast6'));
         return;
     }
 
@@ -104,9 +100,7 @@ form.addEventListener('submit', async (e) => {
         if (response.message) {
             setFormStatus(
                 'success',
-                isAccountSetup
-                    ? 'Your password is set and your account is ready. You can now sign in.'
-                    : 'Your password has been reset. You can now sign in.'
+                isAccountSetup ? t('auth.yourPasswordIsSetAndYour') : t('auth.yourPasswordHasBeenResetYou')
             );
             form.reset();
             resetFields.hidden = true;
@@ -115,7 +109,8 @@ form.addEventListener('submit', async (e) => {
         }
     } catch (err) {
         console.error('Password reset error:', err);
-        const errorMessage = err.response?.data?.message || err.message || 'An error occurred. Please try again.';
+        const errorMessage =
+            tServer(err.response?.data?.message || err.message) || t('auth.anErrorOccurredPleaseTryAgain');
         setFormStatus('error', errorMessage);
         setSubmitting(false);
     }
@@ -130,7 +125,7 @@ document.querySelectorAll('.password-toggle').forEach((btn) => {
         input.type = showPassword ? 'text' : 'password';
         icon.classList.toggle('uil-eye', !showPassword);
         icon.classList.toggle('uil-eye-slash', showPassword);
-        this.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+        this.setAttribute('aria-label', showPassword ? t('common.hidePassword') : t('common.showPassword'));
         this.setAttribute('aria-pressed', String(showPassword));
     });
 });

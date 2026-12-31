@@ -3,9 +3,9 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="Book a MiroTalk meeting" />
+        <meta name="description" content="Book a MiroTalk meeting" data-i18n="[content]booking.bookAMirotalkMeeting" />
         <meta name="theme-color" content="#f6f7f3" />
-        <title>Book a meeting | MiroTalk</title>
+        <title data-i18n="booking.bookAMeetingMirotalk">Book a meeting | MiroTalk</title>
         <link rel="icon" href="/Images/favicon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,6 +15,14 @@
         />
         <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/line.css" />
         <link rel="stylesheet" href="/css/booking.css" />
+        <link rel="stylesheet" href="/css/i18n.css" />
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="/js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
         <script
             defer
             src="https://cdn.jsdelivr.net/npm/axios@1.23.0/dist/axios.min.js"
@@ -25,28 +33,38 @@
     </head>
     <body>
         <header class="booking-topbar">
-            <a href="/" class="booking-brand" aria-label="MiroTalk home"
+            <a href="/" class="booking-brand" aria-label="MiroTalk home" data-i18n="[aria-label]common.mirotalkHome"
                 ><img src="/Images/logo.png" alt="" /><span>MiroTalk</span></a
             >
-            <span class="secure-label"><i class="uil uil-shield-check"></i> Secure scheduling</span>
+            <div class="booking-topbar-actions">
+                <span class="secure-label" data-i18n="booking.secureScheduling"
+                    ><i class="uil uil-shield-check"></i> Secure scheduling</span
+                >
+                <label class="language-select" data-i18n="[title]common.language" title="Language">
+                    <i class="uil uil-globe" aria-hidden="true"></i>
+                    <select data-language-select aria-label="Language" data-i18n="[aria-label]common.language"></select>
+                </label>
+            </div>
         </header>
 
         <main>
             <div id="booking-loading" class="booking-loading" role="status">
                 <span></span>
-                <p>Finding available times</p>
+                <p data-i18n="booking.findingAvailableTimes">Finding available times</p>
             </div>
             <p id="booking-status" class="booking-status" role="status" aria-live="polite" hidden></p>
             <section id="type-chooser" class="type-chooser" hidden>
                 <div id="chooser-avatar" class="host-avatar"></div>
                 <span id="chooser-host" class="host-name"></span>
-                <h1>Choose a meeting</h1>
-                <p>Pick the meeting that fits best. You will choose a time next.</p>
+                <h1 data-i18n="booking.chooseAMeeting">Choose a meeting</h1>
+                <p data-i18n="booking.pickTheMeetingThatFitsBest">
+                    Pick the meeting that fits best. You will choose a time next.
+                </p>
                 <div id="type-list" class="type-list"></div>
             </section>
             <section id="booking-error" class="booking-message" hidden>
                 <i class="uil uil-calendar-slash"></i>
-                <h1>Booking page unavailable</h1>
+                <h1 data-i18n="booking.bookingPageUnavailable">Booking page unavailable</h1>
                 <p id="booking-error-text"></p>
             </section>
 
@@ -63,7 +81,7 @@
                         </div>
                         <div>
                             <dt><i class="uil uil-video"></i></dt>
-                            <dd>MiroTalk video meeting</dd>
+                            <dd data-i18n="booking.mirotalkVideoMeeting">MiroTalk video meeting</dd>
                         </div>
                         <div id="current-time-fact" class="current-time-fact" hidden>
                             <dt><i class="uil uil-history"></i></dt>
@@ -80,15 +98,25 @@
                     <div id="slot-step">
                         <div class="panel-heading">
                             <div>
-                                <span class="step-label">Step 1 of 2</span>
-                                <h2>Choose a time</h2>
+                                <span class="step-label" data-i18n="booking.step1Of2">Step 1 of 2</span>
+                                <h2 data-i18n="booking.chooseATime">Choose a time</h2>
                             </div>
                             <label class="timezone-select"
                                 ><i class="uil uil-globe"></i
-                                ><select id="guest-timezone" aria-label="Your timezone"></select
+                                ><select
+                                    id="guest-timezone"
+                                    aria-label="Your timezone"
+                                    data-i18n="[aria-label]booking.yourTimezone"
+                                ></select
                             ></label>
                         </div>
-                        <div id="date-rail" class="date-rail" role="tablist" aria-label="Available dates"></div>
+                        <div
+                            id="date-rail"
+                            class="date-rail"
+                            role="tablist"
+                            aria-label="Available dates"
+                            data-i18n="[aria-label]booking.availableDates"
+                        ></div>
                         <div class="slot-heading">
                             <strong id="selected-date-label"></strong><span id="slot-count"></span>
                         </div>
@@ -96,20 +124,22 @@
                     </div>
 
                     <form id="details-step" hidden>
-                        <button id="back-to-slots" class="back-button" type="button">
+                        <button id="back-to-slots" class="back-button" type="button" data-i18n="booking.backToTimes">
                             <i class="uil uil-arrow-left"></i> Back to times
                         </button>
                         <div class="panel-heading">
                             <div>
-                                <span id="details-step-label" class="step-label">Step 2 of 2</span>
-                                <h2 id="details-title">Your details</h2>
+                                <span id="details-step-label" class="step-label" data-i18n="booking.step2Of2"
+                                    >Step 2 of 2</span
+                                >
+                                <h2 id="details-title" data-i18n="booking.yourDetails">Your details</h2>
                             </div>
                         </div>
                         <div id="guest-fields" class="guest-fields">
-                            <label
+                            <label data-i18n="booking.name"
                                 >Name<input id="guest-name" type="text" maxlength="100" autocomplete="name" required
                             /></label>
-                            <label
+                            <label data-i18n="common.email"
                                 >Email<input
                                     id="guest-email"
                                     type="email"
@@ -117,59 +147,77 @@
                                     autocomplete="email"
                                     required
                             /></label>
-                            <label
-                                >Anything to share? <span>Optional</span
+                            <label data-i18n="booking.anythingToShare"
+                                >Anything to share? <span data-i18n="booking.optional">Optional</span
                                 ><textarea
                                     id="guest-notes"
                                     rows="4"
                                     maxlength="2000"
                                     placeholder="Topics, context, or questions"
+                                    data-i18n="[placeholder]booking.topicsContextOrQuestions"
                                 ></textarea>
                             </label>
                         </div>
-                        <button id="confirm-booking" class="confirm-button" type="submit">
+                        <button
+                            id="confirm-booking"
+                            class="confirm-button"
+                            type="submit"
+                            data-i18n="booking.confirmBooking"
+                        >
                             <i class="uil uil-calendar-check"></i> Confirm booking
                         </button>
                         <p id="booking-form-error" class="booking-form-error" role="alert" hidden></p>
-                        <p id="privacy-note" class="privacy-note">
+                        <p id="privacy-note" class="privacy-note" data-i18n="booking.yourDetailsAreSharedOnlyWith">
                             <i class="uil uil-lock"></i> Your details are shared only with the meeting host.
                         </p>
                     </form>
 
                     <div id="confirmation-step" class="confirmation-step" hidden>
                         <span class="confirmation-icon"><i class="uil uil-check"></i></span>
-                        <span id="confirmation-label" class="step-label">Booking confirmed</span>
-                        <h2 id="confirmation-heading">You’re on the calendar</h2>
-                        <p id="confirmation-text">
+                        <span id="confirmation-label" class="step-label" data-i18n="booking.bookingConfirmed"
+                            >Booking confirmed</span
+                        >
+                        <h2 id="confirmation-heading" data-i18n="booking.youreOnTheCalendar">You’re on the calendar</h2>
+                        <p id="confirmation-text" data-i18n="booking.aCalendarInvitationIsBeingSent">
                             A calendar invitation is being sent to <strong id="confirmation-email"></strong>.
                         </p>
                         <div class="confirmation-summary">
                             <span id="confirmation-title"></span><strong id="confirmation-time"></strong>
                         </div>
-                        <a id="join-meeting" class="confirm-button" target="_blank"
+                        <a id="join-meeting" class="confirm-button" target="_blank" data-i18n="common.joinMeeting"
                             ><i class="uil uil-video"></i> Join meeting</a
                         >
-                        <a id="cancel-booking-link" class="text-link">Need to reschedule or cancel?</a>
+                        <a id="cancel-booking-link" class="text-link" data-i18n="booking.needToRescheduleOrCancel"
+                            >Need to reschedule or cancel?</a
+                        >
                     </div>
                 </div>
             </section>
 
             <section id="cancellation-shell" class="cancellation-shell" hidden>
                 <div id="cancellation-icon" class="cancellation-icon"><i class="uil uil-calendar-times"></i></div>
-                <span class="step-label">Booking management</span>
-                <h1 id="cancellation-title">Manage your booking</h1>
+                <span class="step-label" data-i18n="booking.bookingManagement">Booking management</span>
+                <h1 id="cancellation-title" data-i18n="booking.manageYourBooking">Manage your booking</h1>
                 <p id="cancellation-copy"></p>
-                <button id="reschedule-start" class="confirm-button manage-button" type="button" hidden>
+                <button
+                    id="reschedule-start"
+                    class="confirm-button manage-button"
+                    type="button"
+                    hidden
+                    data-i18n="booking.reschedule"
+                >
                     <i class="uil uil-calendar-alt"></i> Reschedule
                 </button>
                 <p id="reschedule-blocked" class="reschedule-blocked" hidden></p>
-                <button id="cancel-confirm" class="cancel-button" type="button">
+                <button id="cancel-confirm" class="cancel-button" type="button" data-i18n="common.cancelBooking">
                     <i class="uil uil-times-circle"></i> Cancel booking
                 </button>
                 <p id="cancellation-error" class="booking-form-error" role="alert" hidden></p>
             </section>
         </main>
 
-        <footer>Scheduling and video meetings by <strong>MiroTalk</strong></footer>
+        <footer data-i18n="booking.schedulingAndVideoMeetingsBy">
+            Scheduling and video meetings by <strong>MiroTalk</strong>
+        </footer>
     </body>
 </html>

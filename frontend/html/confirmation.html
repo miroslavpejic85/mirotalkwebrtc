@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <title>MiroTalk WebRTC - Email Confirmation</title>
+        <title data-i18n="auth.mirotalkWebrtcEmailConfirmation">MiroTalk WebRTC - Email Confirmation</title>
         <link rel="apple-touch-icon" href="../Images/apple-touch-icon.png" />
         <link rel="icon" type="image/x-icon" href="../Images/favicon.ico" />
 
@@ -10,6 +10,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark light" />
         <script src="../js/theme.js"></script>
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="../js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
         <script
             defer
             src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.11.8/umd/popper.min.js"
@@ -23,7 +30,11 @@
             crossorigin="anonymous"
         ></script>
         <script defer src="../js/tooltips.js"></script>
-        <meta name="description" content="MiroTalk WebRTC - Email Confirmation" />
+        <meta
+            name="description"
+            content="MiroTalk WebRTC - Email Confirmation"
+            data-i18n="[content]auth.mirotalkWebrtcEmailConfirmation"
+        />
 
         <!-- https://ogp.me -->
 
@@ -49,6 +60,7 @@
         />
         <link rel="stylesheet" href="../css/home.css" />
         <link rel="stylesheet" href="../css/common.css" />
+        <link rel="stylesheet" href="../css/i18n.css" />
         <link rel="stylesheet" href="../css/confirmation.css" />
 
         <script defer src="../js/stats.js"></script>
@@ -64,13 +76,30 @@
             </style>
         </noscript>
         <header class="auth-header">
-            <a class="auth-brand" href="/" aria-label="Return to home">
-                <img id="authBrandLogo" src="../Images/logo.png" alt="MiroTalk logo" />
+            <a class="auth-brand" href="/" aria-label="Return to home" data-i18n="[aria-label]auth.returnToHome">
+                <img
+                    id="authBrandLogo"
+                    src="../Images/logo.png"
+                    alt="MiroTalk logo"
+                    data-i18n="[alt]common.mirotalkLogo"
+                />
                 <span id="authBrandName">MiroTalk</span>
             </a>
-            <button type="button" class="auth-theme" data-theme-toggle aria-label="Switch to light mode">
-                <i class="uil uil-sun" aria-hidden="true"></i>
-            </button>
+            <div class="auth-header-actions">
+                <label class="language-select" data-i18n="[title]common.language" title="Language">
+                    <i class="uil uil-globe" aria-hidden="true"></i>
+                    <select data-language-select aria-label="Language" data-i18n="[aria-label]common.language"></select>
+                </label>
+                <button
+                    type="button"
+                    class="auth-theme"
+                    data-theme-toggle
+                    aria-label="Switch to light mode"
+                    data-i18n="[aria-label]common.switchToLightMode"
+                >
+                    <i class="uil uil-sun" aria-hidden="true"></i>
+                </button>
+            </div>
         </header>
         <main class="main single-form">
             <div class="signup">
@@ -79,11 +108,15 @@
                     <div class="form-icon-circle success">
                         <i class="uil uil-check-circle" aria-hidden="true"></i>
                     </div>
-                    <h1>Email confirmed</h1>
-                    <p id="confirmationDesc" class="form-desc">Your account is active and you are signed in.</p>
+                    <h1 data-i18n="auth.emailConfirmed">Email confirmed</h1>
+                    <p id="confirmationDesc" class="form-desc" data-i18n="auth.yourAccountIsActiveAndYou">
+                        Your account is active and you are signed in.
+                    </p>
                     <a id="confirmationContinue" class="primary-link confirmation-cta" href="/client" data-plan-link
                         ><i class="uil uil-arrow-right" aria-hidden="true"></i>
-                        <span id="confirmationContinueLabel">Continue to your workspace</span></a
+                        <span id="confirmationContinueLabel" data-i18n="auth.continueToYourWorkspace"
+                            >Continue to your workspace</span
+                        ></a
                     >
                 </div>
 
@@ -92,11 +125,11 @@
                     <div class="form-icon-circle warning">
                         <i class="uil uil-info-circle" aria-hidden="true"></i>
                     </div>
-                    <h1>Already confirmed</h1>
-                    <p class="form-desc">
+                    <h1 data-i18n="auth.alreadyConfirmed">Already confirmed</h1>
+                    <p class="form-desc" data-i18n="auth.thisAccountHasAlreadyBeenConfirmed">
                         This account has already been confirmed. You can log in with your credentials.
                     </p>
-                    <a class="primary-link confirmation-cta" href="/" data-plan-link
+                    <a class="primary-link confirmation-cta" href="/" data-plan-link data-i18n="auth.continueToSignIn"
                         ><i class="uil uil-sign-in-alt" aria-hidden="true"></i> Continue to Sign in</a
                     >
                 </div>
@@ -106,11 +139,15 @@
                     <div class="form-icon-circle warning">
                         <i class="uil uil-clock" aria-hidden="true"></i>
                     </div>
-                    <h1>Confirmation link expired</h1>
-                    <p class="form-desc">
+                    <h1 data-i18n="auth.confirmationLinkExpired">Confirmation link expired</h1>
+                    <p class="form-desc" data-i18n="auth.forYourSecurityConfirmationLinksAre">
                         For your security, confirmation links are time-limited. Request a new link to continue.
                     </p>
-                    <a class="primary-link confirmation-cta" href="/?signup=1" data-plan-link
+                    <a
+                        class="primary-link confirmation-cta"
+                        href="/?signup=1"
+                        data-plan-link
+                        data-i18n="auth.requestANewLink"
                         ><i class="uil uil-envelope-redo" aria-hidden="true"></i> Request a new link</a
                     >
                 </div>
@@ -120,11 +157,15 @@
                     <div class="form-icon-circle error">
                         <i class="uil uil-link-broken" aria-hidden="true"></i>
                     </div>
-                    <h1>Invalid confirmation link</h1>
-                    <p class="form-desc">
+                    <h1 data-i18n="auth.invalidConfirmationLink">Invalid confirmation link</h1>
+                    <p class="form-desc" data-i18n="auth.thisLinkIsIncompleteOrNo">
                         This link is incomplete or no longer valid. Check that you opened the full link from your email.
                     </p>
-                    <a class="primary-link confirmation-cta" href="/?signup=1" data-plan-link
+                    <a
+                        class="primary-link confirmation-cta"
+                        href="/?signup=1"
+                        data-plan-link
+                        data-i18n="auth.requestANewLink"
                         ><i class="uil uil-envelope-redo" aria-hidden="true"></i> Request a new link</a
                     >
                 </div>
@@ -134,11 +175,13 @@
                     <div class="form-icon-circle error">
                         <i class="uil uil-exclamation-triangle" aria-hidden="true"></i>
                     </div>
-                    <h1>We could not confirm your email</h1>
-                    <p class="form-desc">
+                    <h1 data-i18n="auth.weCouldNotConfirmYourEmail">We could not confirm your email</h1>
+                    <p class="form-desc" data-i18n="auth.aTemporaryProblemInterruptedConfirmationOpen">
                         A temporary problem interrupted confirmation. Open the link from your email again in a moment.
                     </p>
-                    <a class="primary-link" href="/"><i class="uil uil-home" aria-hidden="true"></i> Return home</a>
+                    <a class="primary-link" href="/" data-i18n="common.returnHome"
+                        ><i class="uil uil-home" aria-hidden="true"></i> Return home</a
+                    >
                 </div>
             </div>
         </main>

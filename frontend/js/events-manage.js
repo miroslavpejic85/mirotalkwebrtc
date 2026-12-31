@@ -28,7 +28,7 @@ function applyEventPlanAccess(canManage) {
 
 function requireEventPlan() {
     if (eventsCanManage) return true;
-    requirePaidPlan('Creating and managing shareable events requires an active paid plan.');
+    requirePaidPlan(t('events.creatingAndManagingShareableEventsRequires'));
     return false;
 }
 
@@ -80,8 +80,8 @@ function initEventFlatpickr() {
 function resetEventForm() {
     document.getElementById('event-form').reset();
     document.getElementById('event-id').value = '';
-    document.getElementById('event-form-title').textContent = 'Create event';
-    document.getElementById('event-save').innerHTML = '<i class="uil uil-check"></i> Create event';
+    document.getElementById('event-form-title').textContent = t('common.createEvent');
+    document.getElementById('event-save').innerHTML = `<i class="uil uil-check"></i> ${t('common.createEvent')}`;
     document.getElementById('event-cancel').hidden = true;
     document.getElementById('event-published').checked = true;
     document.getElementById('event-duration').value = '60';
@@ -120,8 +120,8 @@ function editEvent(event) {
     document.getElementById('event-duration').value = String(event.duration);
     document.getElementById('event-room-type').value = event.roomType;
     document.getElementById('event-published').checked = event.published;
-    document.getElementById('event-form-title').textContent = 'Edit event';
-    document.getElementById('event-save').innerHTML = '<i class="uil uil-check"></i> Save changes';
+    document.getElementById('event-form-title').textContent = t('events.editEvent');
+    document.getElementById('event-save').innerHTML = `<i class="uil uil-check"></i> ${t('events.saveChanges')}`;
     document.getElementById('event-cancel').hidden = false;
     document.getElementById('event-name').focus();
 }
@@ -129,13 +129,12 @@ function editEvent(event) {
 function renderEvents() {
     const list = document.getElementById('events-list');
     if (!managedEvents.length) {
-        list.innerHTML =
-            '<div class="booking-empty"><i class="uil uil-calendar-slash"></i><strong>No events yet</strong><span>Create an event to get a public share link.</span></div>';
+        list.innerHTML = `<div class="booking-empty"><i class="uil uil-calendar-slash"></i><strong>${t('events.noEventsYet')}</strong><span>${t('events.createAnEventToGetA')}</span></div>`;
         return;
     }
     list.innerHTML = managedEvents
         .map((event) => {
-            const when = new Intl.DateTimeFormat(undefined, {
+            const when = new Intl.DateTimeFormat(getLocale(), {
                 weekday: 'short',
                 month: 'short',
                 day: 'numeric',
@@ -143,18 +142,18 @@ function renderEvents() {
                 minute: '2-digit',
             }).format(new Date(event.startAt));
             const publicActions = event.published
-                ? `<button type="button" data-action="share" data-tippy-content="Copy public link" aria-label="Copy public link"><i class="uil uil-link"></i></button>
-                    <button type="button" data-action="open" data-tippy-content="Open public page" aria-label="Open public page"><i class="uil uil-external-link-alt"></i></button>`
+                ? `<button type="button" data-action="share" data-tippy-content="${t('events.copyPublicLink')}" aria-label="${t('events.copyPublicLink')}"><i class="uil uil-link"></i></button>
+                    <button type="button" data-action="open" data-tippy-content="${t('events.openPublicPage')}" aria-label="${t('events.openPublicPage')}"><i class="uil uil-external-link-alt"></i></button>`
                 : '';
             return `<article class="event-item" data-event-id="${escapeHtml(event.id)}">
-                <div class="event-item-top"><span class="event-service">${escapeHtml(event.roomType)}</span><span class="event-status ${event.published ? '' : 'is-draft'}">${event.published ? 'Public' : 'Draft'}</span></div>
+                <div class="event-item-top"><span class="event-service">${escapeHtml(event.roomType)}</span><span class="event-status ${event.published ? '' : 'is-draft'}">${event.published ? t('events.public') : t('events.draft')}</span></div>
                 <h3>${escapeHtml(event.title)}</h3>
-                <p><i class="uil uil-calendar-alt"></i> ${escapeHtml(when)} · ${event.duration} min</p>
+                <p><i class="uil uil-calendar-alt"></i> ${escapeHtml(when)} · ${t('common.minutesAbbr', { value: event.duration })}</p>
                 <div class="event-item-actions">
                     ${publicActions}
-                    <button type="button" class="action-icon action-primary" data-action="join" data-tippy-content="Join meeting" aria-label="Join meeting"><i class="uil uil-video"></i><span class="action-label">Join</span></button>
-                    <button type="button" data-action="edit" data-tippy-content="Edit event" aria-label="Edit event"><i class="uil uil-pen"></i></button>
-                    <button type="button" class="action-icon danger" data-action="delete" data-tippy-content="Delete event" aria-label="Delete event"><i class="uil uil-trash-alt"></i></button>
+                    <button type="button" class="action-icon action-primary" data-action="join" data-tippy-content="${t('common.joinMeeting')}" aria-label="${t('common.joinMeeting')}"><i class="uil uil-video"></i><span class="action-label">${t('common.join')}</span></button>
+                    <button type="button" data-action="edit" data-tippy-content="${t('events.editEvent')}" aria-label="${t('events.editEvent')}"><i class="uil uil-pen"></i></button>
+                    <button type="button" class="action-icon danger" data-action="delete" data-tippy-content="${t('events.deleteEvent')}" aria-label="${t('events.deleteEvent')}"><i class="uil uil-trash-alt"></i></button>
                 </div>
             </article>`;
         })
@@ -167,7 +166,7 @@ async function refreshEvents() {
         managedEvents = await eventList();
         renderEvents();
     } catch (error) {
-        popupMessage('error', error.response?.data?.message || 'Unable to load events');
+        popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToLoadEvents'));
     } finally {
         document.getElementById('events-loading').hidden = true;
     }
@@ -209,13 +208,13 @@ document.getElementById('event-form').addEventListener('submit', async () => {
     button.disabled = true;
     try {
         id ? await eventUpdate(id, data) : await eventCreate(data);
-        popupMessage('toast', id ? 'Event updated' : 'Event created');
+        popupMessage('toast', id ? t('events.eventUpdated') : t('events.eventCreated'));
         const roomId = id && findLinkedRoomId('event', id);
         if (roomId) refreshRoomRow(roomId);
         resetEventForm();
         await refreshEvents();
     } catch (error) {
-        popupMessage('error', error.response?.data?.message || 'Unable to save event');
+        popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToSaveEvent'));
     } finally {
         button.disabled = false;
     }
@@ -231,19 +230,19 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
     if (button.dataset.action === 'join') return window.open(event.roomUrl, '_blank', 'noopener');
     if (button.dataset.action === 'share') {
         await navigator.clipboard.writeText(eventPublicUrl(event));
-        return popupMessage('toast', 'Event link copied');
+        return popupMessage('toast', t('common.eventLinkCopied'));
     }
     if (!requireEventPlan()) return;
     const result = await Swal.fire({
         position: 'top',
-        title: 'Delete event?',
-        text: 'The public page and linked meeting room will be removed.',
+        title: t('events.deleteEvent2'),
+        text: t('events.thePublicPageAndLinkedMeeting'),
         icon: 'warning',
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
-        confirmButtonText: 'Delete event',
-        cancelButtonText: 'Keep event',
+        confirmButtonText: t('events.deleteEvent'),
+        cancelButtonText: t('events.keepEvent'),
     });
     if (!result.isConfirmed) return;
     await eventDelete(event.id);

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <title>MiroTalk WebRTC - Meeting workspace</title>
+        <title data-i18n="client.mirotalkWebrtcMeetingWorkspace">MiroTalk WebRTC - Meeting workspace</title>
         <link rel="apple-touch-icon" href="../Images/apple-touch-icon.png" />
         <link rel="icon" type="image/x-icon" href="../Images/favicon.ico" />
 
@@ -10,8 +10,19 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark light" />
         <script src="../js/theme.js"></script>
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="../js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
 
-        <meta name="description" content="MiroTalk WebRTC admin panel, for rooms scheduling." />
+        <meta
+            name="description"
+            content="MiroTalk WebRTC admin panel, for rooms scheduling."
+            data-i18n="[content]client.mirotalkWebrtcAdminPanelForRooms"
+        />
 
         <!-- https://ogp.me -->
 
@@ -30,6 +41,7 @@
         />
         <link rel="stylesheet" href="../css/client.css" />
         <link rel="stylesheet" href="../css/common.css" />
+        <link rel="stylesheet" href="../css/i18n.css" />
         <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css" />
         <link
             rel="stylesheet"
@@ -119,56 +131,66 @@
         <script defer src="../js/booking-manage.js"></script>
         <script defer src="../js/two-factor.js"></script>
         <script defer src="../js/events-manage.js"></script>
-        <script defer src="../js/translate.js"></script>
     </head>
 
     <body>
-        <div id="pageLoadingOverlay" class="page-loading-overlay" role="status" aria-label="Loading dashboard">
+        <div
+            id="pageLoadingOverlay"
+            class="page-loading-overlay"
+            role="status"
+            aria-label="Loading dashboard"
+            data-i18n="[aria-label]client.loadingDashboard"
+        >
             <span class="page-loading-spinner" aria-hidden="true"></span>
         </div>
 
         <nav>
             <div class="logo-name">
                 <div class="logo-image">
-                    <img id="navLogoImage" src="../Images/logo.png" alt="MiroTalk logo" />
+                    <img
+                        id="navLogoImage"
+                        src="../Images/logo.png"
+                        alt="MiroTalk logo"
+                        data-i18n="[alt]common.mirotalkLogo"
+                    />
                 </div>
                 <span id="navLogoLabel" class="logo_name">MiroTalk</span>
             </div>
 
             <div class="menu-items">
                 <ul class="nav-links">
-                    <li class="nav-section-label"><span>Workspace</span></li>
+                    <li class="nav-section-label"><span data-i18n="client.workspace">Workspace</span></li>
                     <li>
                         <button id="navUsers" type="button">
                             <i class="uil uil-users-alt"></i>
-                            <span class="link-name">Users</span>
+                            <span class="link-name" data-i18n="client.users">Users</span>
                         </button>
                     </li>
                     <li>
                         <button id="navDash" type="button">
                             <i class="uil uil-calendar-alt"></i>
-                            <span class="link-name">Meetings</span>
+                            <span class="link-name" data-i18n="client.meetings">Meetings</span>
                         </button>
                     </li>
                     <li>
                         <button id="navAvailability" type="button">
                             <i class="uil uil-clock"></i>
-                            <span class="link-name">Availability</span>
+                            <span class="link-name" data-i18n="client.availability">Availability</span>
                         </button>
                     </li>
                     <li>
                         <button id="navEvents" type="button">
                             <i class="uil uil-ticket"></i>
-                            <span class="link-name">Events</span>
+                            <span class="link-name" data-i18n="client.events">Events</span>
                         </button>
                     </li>
                     <li>
                         <button id="navOverview" type="button">
                             <i class="uil uil-chart-line"></i>
-                            <span class="link-name">Overview</span>
+                            <span class="link-name" data-i18n="client.overview">Overview</span>
                         </button>
                     </li>
-                    <li class="nav-section-label"><span>Meeting apps</span></li>
+                    <li class="nav-section-label"><span data-i18n="client.meetingApps">Meeting apps</span></li>
                     <li>
                         <button id="navP2P" type="button">
                             <i class="uil uil-rocket"></i>
@@ -211,23 +233,25 @@
                             <span id="navRNDLabel" class="link-name">MiroTalk RND</span>
                         </button>
                     </li>
-                    <li id="navResources" class="nav-section-label"><span>Resources</span></li>
+                    <li id="navResources" class="nav-section-label">
+                        <span data-i18n="client.resources">Resources</span>
+                    </li>
                     <li>
                         <button id="navAbout" type="button" data-umami-event="About button">
                             <i class="uil uil-info-circle"></i>
-                            <span class="link-name">About</span>
+                            <span class="link-name" data-i18n="client.about">About</span>
                         </button>
                     </li>
                     <li>
                         <button id="navSup" type="button" data-umami-event="Support button">
                             <i class="uil uil-discord"></i>
-                            <span class="link-name">Support</span>
+                            <span class="link-name" data-i18n="common.support">Support</span>
                         </button>
                     </li>
                     <li>
                         <button id="navFeedback" type="button" data-umami-event="Feedback button">
                             <i class="uil uil-comment-alt-message"></i>
-                            <span class="link-name">Feedback</span>
+                            <span class="link-name" data-i18n="client.feedback">Feedback</span>
                         </button>
                     </li>
                 </ul>
@@ -236,41 +260,72 @@
                     <li>
                         <button id="navAcc" type="button">
                             <i class="uil uil-user"></i>
-                            <span class="link-name">Account</span>
+                            <span class="link-name" data-i18n="client.account">Account</span>
                         </button>
                     </li>
                     <li>
                         <button id="navSet" type="button">
                             <i class="uil uil-setting"></i>
-                            <span class="link-name">Settings</span>
+                            <span class="link-name" data-i18n="client.settings">Settings</span>
                         </button>
                     </li>
                 </ul>
             </div>
         </nav>
-        <button id="mobileNavBackdrop" class="mobile-nav-backdrop" type="button" aria-label="Close navigation"></button>
+        <button
+            id="mobileNavBackdrop"
+            class="mobile-nav-backdrop"
+            type="button"
+            aria-label="Close navigation"
+            data-i18n="[aria-label]client.closeNavigation"
+        ></button>
 
         <section class="dashboard">
             <div class="top">
                 <div class="top-workspace">
-                    <button type="button" class="sidebar-toggle" aria-label="Toggle sidebar" aria-expanded="true">
+                    <button
+                        type="button"
+                        class="sidebar-toggle"
+                        aria-label="Toggle sidebar"
+                        aria-expanded="true"
+                        data-i18n="[aria-label]client.toggleSidebar"
+                    >
                         <i class="uil uil-bars"></i>
                     </button>
                     <div>
-                        <span>Workspace</span>
-                        <strong>Meeting control center</strong>
+                        <span data-i18n="client.workspace">Workspace</span>
+                        <strong data-i18n="client.meetingControlCenter">Meeting control center</strong>
                     </div>
-                    <span id="demoBadge" class="demo-badge" hidden> <i class="uil uil-flask"></i> Shared demo </span>
+                    <span id="demoBadge" class="demo-badge" hidden data-i18n="client.sharedDemo">
+                        <i class="uil uil-flask"></i> Shared demo
+                    </span>
                 </div>
 
                 <div class="top-right-actions">
-                    <button id="topModeToggle" type="button" class="top-action-btn" aria-label="Toggle theme">
+                    <button
+                        id="topModeToggle"
+                        type="button"
+                        class="top-action-btn"
+                        aria-label="Toggle theme"
+                        data-i18n="[aria-label]client.toggleTheme"
+                    >
                         <i class="uil uil-moon"></i>
                     </button>
-                    <button id="myProfile" type="button" aria-label="Open account">
+                    <button
+                        id="myProfile"
+                        type="button"
+                        aria-label="Open account"
+                        data-i18n="[aria-label]client.openAccount"
+                    >
                         <img src="../Images/profile.png" alt="" />
                     </button>
-                    <a id="topLogout" href="/logout" class="top-action-btn" aria-label="Logout">
+                    <a
+                        id="topLogout"
+                        href="/logout"
+                        class="top-action-btn"
+                        aria-label="Logout"
+                        data-i18n="[aria-label]client.logout"
+                    >
                         <i class="uil uil-sign-out-alt"></i>
                     </a>
                 </div>
@@ -283,21 +338,31 @@
                         <div class="overview-header-left">
                             <div class="overview-header-icon"><i class="uil uil-chart-line"></i></div>
                             <div>
-                                <span class="page-eyebrow">Workspace health</span>
-                                <h2 class="overview-header-title">Overview</h2>
-                                <p class="overview-header-copy">
+                                <span class="page-eyebrow" data-i18n="client.workspaceHealth">Workspace health</span>
+                                <h2 class="overview-header-title" data-i18n="client.overview">Overview</h2>
+                                <p
+                                    class="overview-header-copy"
+                                    data-i18n="client.activityAdoptionAndMeetingPerformanceAt"
+                                >
                                     Activity, adoption and meeting performance at a glance.
                                 </p>
                             </div>
                         </div>
-                        <button id="btnRefreshStats" class="overview-refresh-btn" aria-label="Refresh stats">
+                        <button
+                            id="btnRefreshStats"
+                            class="overview-refresh-btn"
+                            aria-label="Refresh stats"
+                            data-i18n="[aria-label]client.refreshStats;client.refresh"
+                        >
                             <i class="uil uil-sync"></i> Refresh
                         </button>
                     </div>
 
                     <!-- Projects Section -->
                     <div id="statsProjectsSection" class="stats-section">
-                        <h3 class="stats-section-title"><i class="uil uil-github"></i> Projects</h3>
+                        <h3 class="stats-section-title" data-i18n="client.projects">
+                            <i class="uil uil-github"></i> Projects
+                        </h3>
                         <div id="boxesDS" class="boxes">
                             <div id="boxP2P" class="box stat-accent-blue">
                                 <div class="stat-icon-wrap"><i class="uil uil-rocket"></i></div>
@@ -318,6 +383,7 @@
                                         id="shieldsP2P"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/mirotalk?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -340,6 +406,7 @@
                                         id="shieldsSFU"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/mirotalksfu?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -362,6 +429,7 @@
                                         id="shieldsC2C"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/mirotalkc2c?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -384,6 +452,7 @@
                                         id="shieldsBRO"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/mirotalkbro?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -406,6 +475,7 @@
                                         id="shieldsCME"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/call-me?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -428,6 +498,7 @@
                                         id="shieldsLK"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/mirotalk-lk?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -450,6 +521,7 @@
                                         id="shieldsRND"
                                         src="https://img.shields.io/github/stars/miroslavpejic85/mirotalkrnd?style=flat"
                                         alt="GitHub stars"
+                                        data-i18n="[alt]client.githubStars"
                                     />
                                 </a>
                             </div>
@@ -458,64 +530,68 @@
 
                     <!-- Users Section (admin only) -->
                     <div id="statsUsersSection" class="stats-section">
-                        <h3 class="stats-section-title"><i class="uil uil-users-alt"></i> Users</h3>
+                        <h3 class="stats-section-title" data-i18n="client.users">
+                            <i class="uil uil-users-alt"></i> Users
+                        </h3>
                         <div class="stats-container">
                             <div id="statTotalUsers" class="stat-card stat-accent-blue">
                                 <div class="stat-icon-wrap"><i class="uil uil-users-alt"></i></div>
                                 <span class="stat-value" id="statTotalUsersVal">-</span>
-                                <span class="stat-label">Total Users</span>
+                                <span class="stat-label" data-i18n="client.totalUsers">Total Users</span>
                             </div>
                             <div id="statActiveUsers" class="stat-card stat-accent-green">
                                 <div class="stat-icon-wrap"><i class="uil uil-user-check"></i></div>
                                 <span class="stat-value" id="statActiveUsersVal">-</span>
-                                <span class="stat-label">Active</span>
+                                <span class="stat-label" data-i18n="client.active">Active</span>
                             </div>
                             <div id="statInactiveUsers" class="stat-card stat-accent-red">
                                 <div class="stat-icon-wrap"><i class="uil uil-user-times"></i></div>
                                 <span class="stat-value" id="statInactiveUsersVal">-</span>
-                                <span class="stat-label">Inactive</span>
+                                <span class="stat-label" data-i18n="client.inactive">Inactive</span>
                             </div>
                             <div id="statAdmins" class="stat-card stat-accent-purple">
                                 <div class="stat-icon-wrap"><i class="uil uil-shield"></i></div>
                                 <span class="stat-value" id="statAdminsVal">-</span>
-                                <span class="stat-label">Admins</span>
+                                <span class="stat-label" data-i18n="client.admins">Admins</span>
                             </div>
                             <div id="statGuests" class="stat-card stat-accent-orange">
                                 <div class="stat-icon-wrap"><i class="uil uil-user"></i></div>
                                 <span class="stat-value" id="statGuestsVal">-</span>
-                                <span class="stat-label">Guests</span>
+                                <span class="stat-label" data-i18n="client.guests">Guests</span>
                             </div>
                             <div id="statLatestUser" class="stat-card stat-accent-blue">
                                 <div class="stat-icon-wrap"><i class="uil uil-user-plus"></i></div>
                                 <span class="stat-value stat-value-sm" id="statLatestUserVal">-</span>
-                                <span class="stat-label">Latest User</span>
+                                <span class="stat-label" data-i18n="client.latestUser">Latest User</span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Subscriptions Section (SaaS mode only) -->
                     <div id="statsSubscriptionsSection" class="stats-section" style="display: none">
-                        <h3 class="stats-section-title"><i class="uil uil-credit-card"></i> Subscriptions</h3>
+                        <h3 class="stats-section-title" data-i18n="client.subscriptions">
+                            <i class="uil uil-credit-card"></i> Subscriptions
+                        </h3>
                         <div class="stats-container">
                             <div id="statMonthlySubs" class="stat-card stat-accent-green">
                                 <div class="stat-icon-wrap"><i class="uil uil-calendar-alt"></i></div>
                                 <span class="stat-value" id="statMonthlySubsVal">-</span>
-                                <span class="stat-label">Monthly</span>
+                                <span class="stat-label" data-i18n="common.monthly">Monthly</span>
                             </div>
                             <div id="statYearlySubs" class="stat-card stat-accent-orange">
                                 <div class="stat-icon-wrap"><i class="uil uil-calendar-alt"></i></div>
                                 <span class="stat-value" id="statYearlySubsVal">-</span>
-                                <span class="stat-label">Annual</span>
+                                <span class="stat-label" data-i18n="common.annual">Annual</span>
                             </div>
                             <div id="statLifetimeSubs" class="stat-card stat-accent-purple">
                                 <div class="stat-icon-wrap"><i class="uil uil-trophy"></i></div>
                                 <span class="stat-value" id="statLifetimeSubsVal">-</span>
-                                <span class="stat-label">Lifetime</span>
+                                <span class="stat-label" data-i18n="common.lifetime">Lifetime</span>
                             </div>
                             <div id="statTotalSubs" class="stat-card stat-accent-blue">
                                 <div class="stat-icon-wrap"><i class="uil uil-check-circle"></i></div>
                                 <span class="stat-value" id="statTotalSubsVal">-</span>
-                                <span class="stat-label">Active Total</span>
+                                <span class="stat-label" data-i18n="client.activeTotal">Active Total</span>
                             </div>
                         </div>
                     </div>
@@ -523,41 +599,49 @@
                     <!-- Rooms Section -->
                     <div id="statsRoomsSection" class="stats-section">
                         <h3 class="stats-section-title">
-                            <i class="uil uil-calendar-alt"></i> <span id="statsRoomsSectionTitle">Rooms</span>
+                            <i class="uil uil-calendar-alt"></i>
+                            <span id="statsRoomsSectionTitle" data-i18n="client.rooms">Rooms</span>
                         </h3>
                         <div class="stats-container">
                             <div id="statTotalRooms" class="stat-card stat-accent-blue">
                                 <div class="stat-icon-wrap"><i class="uil uil-calendar-alt"></i></div>
                                 <span class="stat-value" id="statTotalRoomsVal">-</span>
-                                <span class="stat-label" id="statTotalRoomsLabel">Total Rooms</span>
+                                <span class="stat-label" id="statTotalRoomsLabel" data-i18n="client.totalRooms"
+                                    >Total Rooms</span
+                                >
                             </div>
                             <div id="statToday" class="stat-card stat-accent-green">
                                 <div class="stat-icon-wrap"><i class="uil uil-calender"></i></div>
                                 <span class="stat-value" id="statTodayVal">-</span>
-                                <span class="stat-label" id="statTodayLabel">Today</span>
+                                <span class="stat-label" id="statTodayLabel" data-i18n="client.today">Today</span>
                             </div>
                             <div id="statUpcoming" class="stat-card stat-accent-orange">
                                 <div class="stat-icon-wrap"><i class="uil uil-clock"></i></div>
                                 <span class="stat-value" id="statUpcomingVal">-</span>
-                                <span class="stat-label" id="statUpcomingLabel">Upcoming</span>
+                                <span class="stat-label" id="statUpcomingLabel" data-i18n="client.upcoming"
+                                    >Upcoming</span
+                                >
                             </div>
                             <div id="statMemberSince" class="stat-card stat-accent-purple">
                                 <div class="stat-icon-wrap"><i class="uil uil-history"></i></div>
                                 <span class="stat-value stat-value-sm" id="statMemberSinceVal">-</span>
-                                <span class="stat-label">Member Since</span>
+                                <span class="stat-label" data-i18n="client.memberSince">Member Since</span>
                             </div>
                         </div>
                     </div>
 
                     <div id="upcomingRemindersSection" class="stats-section" hidden>
-                        <h3 class="stats-section-title"><i class="uil uil-bell"></i> Upcoming Reminders</h3>
+                        <h3 class="stats-section-title" data-i18n="client.upcomingReminders">
+                            <i class="uil uil-bell"></i> Upcoming Reminders
+                        </h3>
                         <div id="upcomingRemindersList" class="upcoming-reminders-list"></div>
                     </div>
 
                     <!-- Room Types Section -->
                     <div id="statsTypesSection" class="stats-section">
                         <h3 class="stats-section-title">
-                            <i class="uil uil-apps"></i> <span id="statsTypesSectionTitle">Room Types</span>
+                            <i class="uil uil-apps"></i>
+                            <span id="statsTypesSectionTitle" data-i18n="client.roomTypes">Room Types</span>
                         </h3>
                         <div class="stats-container">
                             <div id="statP2P" class="stat-card stat-accent-blue">
@@ -603,26 +687,36 @@
                 <div id="dsRooms" class="dsRooms">
                     <div class="client-page-header">
                         <div>
-                            <span class="page-eyebrow">Workspace</span>
-                            <h1>Meetings</h1>
-                            <p>Schedule rooms, manage invitations and keep upcoming calls organized.</p>
+                            <span class="page-eyebrow" data-i18n="client.workspace">Workspace</span>
+                            <h1 data-i18n="client.meetings">Meetings</h1>
+                            <p data-i18n="client.scheduleRoomsManageInvitationsAndKeep">
+                                Schedule rooms, manage invitations and keep upcoming calls organized.
+                            </p>
                         </div>
-                        <div class="page-status"><span></span> Ready for your next call</div>
+                        <div class="page-status" data-i18n="client.readyForYourNextCall">
+                            <span></span> Ready for your next call
+                        </div>
                     </div>
                     <div class="title">
                         <div id="roomsBtnDiv">
                             <div class="rooms-search-box">
                                 <i class="uil uil-search"></i>
-                                <input id="myInput" type="text" placeholder="Search rooms..." />
+                                <input
+                                    id="myInput"
+                                    type="text"
+                                    placeholder="Search rooms..."
+                                    data-i18n="[placeholder]client.searchRooms"
+                                />
                             </div>
                             <div class="rooms-btn-group">
-                                <button id="open-add-btn" class="custom-button">
+                                <button id="open-add-btn" class="custom-button" data-i18n="client.addNewRoom">
                                     <i class="uil uil-plus-circle"></i> Add New Room
                                 </button>
                                 <button
                                     id="refresh-page-btn"
                                     class="custom-button custom-button-icon"
                                     aria-label="Refresh rooms"
+                                    data-i18n="[aria-label]client.refreshRooms"
                                 >
                                     <i class="uil uil-sync"></i>
                                 </button>
@@ -630,6 +724,7 @@
                                     id="del-all-btn"
                                     class="custom-button custom-button-icon"
                                     aria-label="Delete rooms"
+                                    data-i18n="[aria-label]client.deleteRooms"
                                 >
                                     <i class="uil uil-trash-alt"></i>
                                 </button>
@@ -638,29 +733,33 @@
                     </div>
 
                     <div id="filterBar" class="filter-bar">
-                        <button class="filter-chip active" data-filter="all">
+                        <button class="filter-chip active" data-filter="all" data-i18n="client.all">
                             All <span class="filter-count"></span>
                         </button>
-                        <button class="filter-chip" data-filter="today">
+                        <button class="filter-chip" data-filter="today" data-i18n="client.today">
                             Today <span class="filter-count"></span>
                         </button>
-                        <button class="filter-chip" data-filter="upcoming">
+                        <button class="filter-chip" data-filter="upcoming" data-i18n="client.upcoming">
                             Upcoming <span class="filter-count"></span>
                         </button>
-                        <button class="filter-chip" data-filter="past">Past <span class="filter-count"></span></button>
-                        <button class="filter-chip" data-filter="booked" hidden>
+                        <button class="filter-chip" data-filter="past" data-i18n="client.past">
+                            Past <span class="filter-count"></span>
+                        </button>
+                        <button class="filter-chip" data-filter="booked" hidden data-i18n="client.booked">
                             Booked <span class="filter-count"></span>
                         </button>
-                        <button class="filter-chip" data-filter="events" hidden>
+                        <button class="filter-chip" data-filter="events" hidden data-i18n="client.events">
                             Events <span class="filter-count"></span>
                         </button>
                     </div>
 
                     <div id="emptyState" class="empty-state">
                         <i class="uil uil-calendar-alt"></i>
-                        <h3>No rooms scheduled</h3>
-                        <p>Create your first room to schedule a meeting.</p>
-                        <button id="empty-add-room" type="button" class="custom-button">
+                        <h3 data-i18n="client.noRoomsScheduled">No rooms scheduled</h3>
+                        <p data-i18n="client.createYourFirstRoomToSchedule">
+                            Create your first room to schedule a meeting.
+                        </p>
+                        <button id="empty-add-room" type="button" class="custom-button" data-i18n="client.addNewRoom">
                             <i class="uil uil-plus"></i> Add New Room
                         </button>
                     </div>
@@ -669,15 +768,15 @@
                         <thead>
                             <tr>
                                 <th id="tableAppName">MiroTalk</th>
-                                <th>Title</th>
-                                <th>Email</th>
-                                <th>Phone</th>
-                                <th>Date</th>
-                                <th>Time</th>
-                                <th>Duration</th>
-                                <th>Room</th>
-                                <th>Automation</th>
-                                <th>Actions</th>
+                                <th data-i18n="common.title">Title</th>
+                                <th data-i18n="common.email">Email</th>
+                                <th data-i18n="client.phone">Phone</th>
+                                <th data-i18n="client.date">Date</th>
+                                <th data-i18n="client.time">Time</th>
+                                <th data-i18n="common.duration">Duration</th>
+                                <th data-i18n="client.room">Room</th>
+                                <th data-i18n="client.automation">Automation</th>
+                                <th data-i18n="client.actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="myTableBody"></tbody>
@@ -687,27 +786,34 @@
                 <div id="dsAvailability" class="dsAvailability">
                     <div class="client-page-header availability-header">
                         <div>
-                            <span class="page-eyebrow">Public booking <span class="premium-badge">Premium</span></span>
-                            <h1>Availability</h1>
-                            <p>Define when guests can book and how each meeting should run.</p>
+                            <span class="page-eyebrow" data-i18n="client.publicBooking"
+                                >Public booking
+                                <span class="premium-badge" data-i18n="client.premium">Premium</span></span
+                            >
+                            <h1 data-i18n="client.availability">Availability</h1>
+                            <p data-i18n="client.defineWhenGuestsCanBookAnd">
+                                Define when guests can book and how each meeting should run.
+                            </p>
                         </div>
                         <label class="availability-publish">
                             <input id="booking-enabled" type="checkbox" />
                             <span class="availability-switch" aria-hidden="true"></span>
-                            <span>Accept bookings</span>
+                            <span data-i18n="client.acceptBookings">Accept bookings</span>
                         </label>
                     </div>
 
                     <div id="booking-premium-notice" class="booking-premium-notice" hidden>
                         <div class="booking-premium-icon"><i class="uil uil-star"></i></div>
                         <div>
-                            <strong>Publish your booking page with a paid plan</strong>
-                            <span
+                            <strong data-i18n="client.publishYourBookingPageWithA"
+                                >Publish your booking page with a paid plan</strong
+                            >
+                            <span data-i18n="client.acceptReservationsCreateMeetingRoomsAnd"
                                 >Accept reservations, create meeting rooms, and send email calendar invitations
                                 automatically.</span
                             >
                         </div>
-                        <button id="booking-view-plans" type="button">
+                        <button id="booking-view-plans" type="button" data-i18n="client.viewPlans2">
                             <i class="uil uil-tag-alt"></i> View plans
                         </button>
                     </div>
@@ -722,21 +828,29 @@
                                 <div class="availability-section-heading">
                                     <i class="uil uil-link"></i>
                                     <div>
-                                        <h2>Booking page</h2>
-                                        <p>Your public identity, shared by all your meeting types.</p>
+                                        <h2 data-i18n="client.bookingPage">Booking page</h2>
+                                        <p data-i18n="client.yourPublicIdentitySharedByAll">
+                                            Your public identity, shared by all your meeting types.
+                                        </p>
                                     </div>
                                 </div>
                                 <div class="availability-grid two-columns">
-                                    <label
+                                    <label data-i18n="client.displayName"
                                         >Display name<input
                                             id="booking-display-name"
                                             type="text"
                                             maxlength="100"
                                             required
                                     /></label>
-                                    <label>Timezone<select id="booking-timezone"></select></label>
+                                    <label data-i18n="client.timezone"
+                                        >Timezone<select id="booking-timezone"></select
+                                    ></label>
                                     <label class="full-width"
-                                        ><span>Photo URL <span class="field-optional">· optional</span></span
+                                        ><span data-i18n="client.photoUrl"
+                                            >Photo URL
+                                            <span class="field-optional" data-i18n="client.optional"
+                                                >· optional</span
+                                            ></span
                                         ><span class="booking-photo-field"
                                             ><span id="booking-photo-preview" class="booking-photo-preview"></span
                                             ><input
@@ -746,44 +860,44 @@
                                                 placeholder="https://example.com/your-photo.jpg"
                                         /></span>
                                     </label>
-                                    <label class="full-width"
+                                    <label class="full-width" data-i18n="client.publicLink"
                                         >Public link<span class="availability-url-field"
                                             ><span id="booking-url-prefix"></span
                                             ><input id="booking-slug" type="text" maxlength="50" required /></span
                                     ></label>
                                     <fieldset class="booking-themes full-width" aria-describedby="booking-theme-hint">
-                                        <legend>Theme</legend>
+                                        <legend data-i18n="client.theme">Theme</legend>
                                         <div class="booking-theme-options">
                                             <label class="booking-theme"
                                                 ><input type="radio" name="booking-theme" value="light" checked /><span
                                                     class="booking-theme-swatch booking-theme-light"
                                                     aria-hidden="true"
                                                     ><i></i></span
-                                                ><span>Light</span></label
+                                                ><span data-i18n="client.light">Light</span></label
                                             >
                                             <label class="booking-theme"
                                                 ><input type="radio" name="booking-theme" value="dark" /><span
                                                     class="booking-theme-swatch booking-theme-dark"
                                                     aria-hidden="true"
                                                     ><i></i></span
-                                                ><span>Dark</span></label
+                                                ><span data-i18n="client.dark">Dark</span></label
                                             >
                                             <label class="booking-theme"
                                                 ><input type="radio" name="booking-theme" value="auto" /><span
                                                     class="booking-theme-swatch booking-theme-auto"
                                                     aria-hidden="true"
                                                     ><i></i></span
-                                                ><span>Auto</span></label
+                                                ><span data-i18n="client.auto">Auto</span></label
                                             >
                                             <label class="booking-theme"
                                                 ><input type="radio" name="booking-theme" value="ocean" /><span
                                                     class="booking-theme-swatch booking-theme-ocean"
                                                     aria-hidden="true"
                                                     ><i></i></span
-                                                ><span>Ocean</span></label
+                                                ><span data-i18n="client.ocean">Ocean</span></label
                                             >
                                         </div>
-                                        <p id="booking-theme-hint">
+                                        <p id="booking-theme-hint" data-i18n="client.guestsSeeThisThemeOnYour">
                                             Guests see this theme on your booking page. Auto follows their device.
                                         </p>
                                     </fieldset>
@@ -794,12 +908,17 @@
                                 <div class="availability-section-heading event-types-heading">
                                     <i class="uil uil-layer-group"></i>
                                     <div>
-                                        <h2>Meeting types</h2>
-                                        <p>
+                                        <h2 data-i18n="client.meetingTypes">Meeting types</h2>
+                                        <p data-i18n="client.eachTypeHasItsOwnLink">
                                             Each type has its own link, length and rules. All share your weekly hours.
                                         </p>
                                     </div>
-                                    <button id="event-type-add" type="button" class="availability-secondary">
+                                    <button
+                                        id="event-type-add"
+                                        type="button"
+                                        class="availability-secondary"
+                                        data-i18n="common.newMeetingType"
+                                    >
                                         <i class="uil uil-plus"></i> New meeting type
                                     </button>
                                 </div>
@@ -810,8 +929,10 @@
                                 <div class="availability-section-heading">
                                     <i class="uil uil-calendar-alt"></i>
                                     <div>
-                                        <h2>Weekly hours</h2>
-                                        <p>Guests see open times in their own timezone.</p>
+                                        <h2 data-i18n="client.weeklyHours">Weekly hours</h2>
+                                        <p data-i18n="client.guestsSeeOpenTimesInTheir">
+                                            Guests see open times in their own timezone.
+                                        </p>
                                     </div>
                                 </div>
                                 <div id="booking-weekly-hours" class="weekly-hours"></div>
@@ -821,21 +942,38 @@
                                 <div class="availability-section-heading">
                                     <i class="uil uil-sync"></i>
                                     <div>
-                                        <h2>Calendar sync</h2>
-                                        <p>Hide busy times from your calendar and add new bookings to it.</p>
+                                        <h2 data-i18n="client.calendarSync">Calendar sync</h2>
+                                        <p data-i18n="client.hideBusyTimesFromYourCalendar">
+                                            Hide busy times from your calendar and add new bookings to it.
+                                        </p>
                                     </div>
                                 </div>
                                 <div id="booking-calendars" class="calendar-connections"></div>
                             </section>
 
                             <div class="availability-actions">
-                                <button id="booking-preview" type="button" class="availability-secondary">
+                                <button
+                                    id="booking-preview"
+                                    type="button"
+                                    class="availability-secondary"
+                                    data-i18n="client.previewPage"
+                                >
                                     <i class="uil uil-external-link-alt"></i> Preview page
                                 </button>
-                                <button id="booking-share" type="button" class="availability-secondary">
+                                <button
+                                    id="booking-share"
+                                    type="button"
+                                    class="availability-secondary"
+                                    data-i18n="client.share"
+                                >
                                     <i class="uil uil-share-alt"></i> Share
                                 </button>
-                                <button id="booking-save" type="submit" class="availability-primary">
+                                <button
+                                    id="booking-save"
+                                    type="submit"
+                                    class="availability-primary"
+                                    data-i18n="common.saveAvailability"
+                                >
                                     <i class="uil uil-check"></i> Save availability
                                 </button>
                             </div>
@@ -844,10 +982,15 @@
                         <aside class="availability-aside">
                             <div class="availability-aside-heading">
                                 <div>
-                                    <span>Scheduled</span>
-                                    <h2>Upcoming bookings</h2>
+                                    <span data-i18n="client.scheduled">Scheduled</span>
+                                    <h2 data-i18n="client.upcomingBookings">Upcoming bookings</h2>
                                 </div>
-                                <button id="booking-refresh" type="button" aria-label="Refresh bookings">
+                                <button
+                                    id="booking-refresh"
+                                    type="button"
+                                    aria-label="Refresh bookings"
+                                    data-i18n="[aria-label]client.refreshBookings"
+                                >
                                     <i class="uil uil-sync"></i>
                                 </button>
                             </div>
@@ -859,13 +1002,16 @@
                 <div id="dsEvents" class="dsEvents">
                     <div class="client-page-header events-header">
                         <div>
-                            <span class="page-eyebrow"
-                                >Shareable schedule <span class="premium-badge">Premium</span></span
+                            <span class="page-eyebrow" data-i18n="client.shareableSchedule"
+                                >Shareable schedule
+                                <span class="premium-badge" data-i18n="client.premium">Premium</span></span
                             >
-                            <h1>Events</h1>
-                            <p>Create a public event page connected to a MiroTalk meeting room.</p>
+                            <h1 data-i18n="client.events">Events</h1>
+                            <p data-i18n="client.createAPublicEventPageConnected">
+                                Create a public event page connected to a MiroTalk meeting room.
+                            </p>
                         </div>
-                        <button id="event-new" type="button" class="availability-primary">
+                        <button id="event-new" type="button" class="availability-primary" data-i18n="client.newEvent">
                             <i class="uil uil-plus"></i> New event
                         </button>
                     </div>
@@ -873,10 +1019,16 @@
                     <div id="events-premium-notice" class="booking-premium-notice" hidden>
                         <div class="booking-premium-icon"><i class="uil uil-star"></i></div>
                         <div>
-                            <strong>Create shareable events with a paid plan</strong>
-                            <span>Publish event pages and connect them to dedicated MiroTalk meeting rooms.</span>
+                            <strong data-i18n="client.createShareableEventsWithAPaid"
+                                >Create shareable events with a paid plan</strong
+                            >
+                            <span data-i18n="client.publishEventPagesAndConnectThem"
+                                >Publish event pages and connect them to dedicated MiroTalk meeting rooms.</span
+                            >
                         </div>
-                        <button id="events-view-plans" type="button"><i class="uil uil-tag-alt"></i> View plans</button>
+                        <button id="events-view-plans" type="button" data-i18n="client.viewPlans2">
+                            <i class="uil uil-tag-alt"></i> View plans
+                        </button>
                     </div>
 
                     <div class="events-layout">
@@ -884,54 +1036,62 @@
                             <div class="availability-section-heading">
                                 <i class="uil uil-calendar-alt"></i>
                                 <div>
-                                    <h2 id="event-form-title">Create event</h2>
-                                    <p>Set what guests see and when the meeting starts.</p>
+                                    <h2 id="event-form-title" data-i18n="common.createEvent">Create event</h2>
+                                    <p data-i18n="client.setWhatGuestsSeeAndWhen">
+                                        Set what guests see and when the meeting starts.
+                                    </p>
                                 </div>
                             </div>
                             <input id="event-id" type="hidden" />
                             <div class="availability-grid two-columns">
-                                <label class="full-width"
+                                <label class="full-width" data-i18n="common.title"
                                     >Title<input id="event-name" type="text" maxlength="120" required
                                 /></label>
-                                <label class="full-width"
+                                <label class="full-width" data-i18n="common.description"
                                     >Description<textarea id="event-description" rows="4" maxlength="4000"></textarea>
                                 </label>
-                                <label class="full-width"
+                                <label class="full-width" data-i18n="client.imageUrl"
                                     >Image URL<input
                                         id="event-image-url"
                                         type="url"
                                         maxlength="2048"
                                         placeholder="https://example.com/event-cover.jpg"
-                                    /><small class="event-field-hint">Optional external HTTP(S) image.</small></label
+                                    /><small class="event-field-hint" data-i18n="client.optionalExternalHttpSImage"
+                                        >Optional external HTTP(S) image.</small
+                                    ></label
                                 >
-                                <label
+                                <label data-i18n="client.date"
                                     >Date<input
                                         id="event-date"
                                         class="flatpickr-date"
                                         type="text"
                                         placeholder="Date"
                                         required
+                                        data-i18n="[placeholder]client.date"
                                 /></label>
-                                <label
+                                <label data-i18n="client.time"
                                     >Time<input
                                         id="event-time"
                                         class="flatpickr-time"
                                         type="text"
                                         placeholder="Time"
                                         required
+                                        data-i18n="[placeholder]client.time"
                                 /></label>
-                                <label>Timezone<select id="event-timezone" required></select></label>
-                                <label
+                                <label data-i18n="client.timezone"
+                                    >Timezone<select id="event-timezone" required></select
+                                ></label>
+                                <label data-i18n="common.duration"
                                     >Duration<select id="event-duration">
-                                        <option value="15">15 minutes</option>
-                                        <option value="30">30 minutes</option>
-                                        <option value="45">45 minutes</option>
-                                        <option value="60" selected>1 hour</option>
-                                        <option value="90">1 hour 30 minutes</option>
-                                        <option value="120">2 hours</option>
+                                        <option value="15" data-i18n="client.n15Minutes">15 minutes</option>
+                                        <option value="30" data-i18n="client.n30Minutes">30 minutes</option>
+                                        <option value="45" data-i18n="client.n45Minutes">45 minutes</option>
+                                        <option value="60" selected data-i18n="client.n1Hour">1 hour</option>
+                                        <option value="90" data-i18n="client.n1Hour30Minutes">1 hour 30 minutes</option>
+                                        <option value="120" data-i18n="client.n2Hours">2 hours</option>
                                     </select></label
                                 >
-                                <label
+                                <label data-i18n="common.service"
                                     >Service<select id="event-room-type">
                                         <option>P2P</option>
                                         <option selected>SFU</option>
@@ -944,16 +1104,29 @@
                                 <label class="event-publish-field"
                                     ><input id="event-published" type="checkbox" checked />
                                     <span
-                                        ><strong>Public event</strong
-                                        ><small>Anyone with the link can view and join.</small></span
+                                        ><strong data-i18n="client.publicEvent">Public event</strong
+                                        ><small data-i18n="client.anyoneWithTheLinkCanView"
+                                            >Anyone with the link can view and join.</small
+                                        ></span
                                     >
                                 </label>
                             </div>
                             <div class="events-form-actions">
-                                <button id="event-cancel" type="button" class="availability-secondary" hidden>
+                                <button
+                                    id="event-cancel"
+                                    type="button"
+                                    class="availability-secondary"
+                                    hidden
+                                    data-i18n="common.cancel"
+                                >
                                     Cancel
                                 </button>
-                                <button id="event-save" type="submit" class="availability-primary">
+                                <button
+                                    id="event-save"
+                                    type="submit"
+                                    class="availability-primary"
+                                    data-i18n="common.createEvent"
+                                >
                                     <i class="uil uil-check"></i> Create event
                                 </button>
                             </div>
@@ -962,10 +1135,15 @@
                         <section class="events-list-panel">
                             <div class="events-list-heading">
                                 <div>
-                                    <span>Schedule</span>
-                                    <h2>Your events</h2>
+                                    <span data-i18n="client.schedule">Schedule</span>
+                                    <h2 data-i18n="client.yourEvents">Your events</h2>
                                 </div>
-                                <button id="event-refresh" type="button" aria-label="Refresh events">
+                                <button
+                                    id="event-refresh"
+                                    type="button"
+                                    aria-label="Refresh events"
+                                    data-i18n="[aria-label]client.refreshEvents"
+                                >
                                     <i class="uil uil-sync"></i>
                                 </button>
                             </div>
@@ -988,20 +1166,30 @@
                 >
                     <div class="addrow-header">
                         <div class="addrow-heading">
-                            <span class="addrow-eyebrow">Meeting setup</span>
-                            <h2 id="addrow-title" class="addrow-title"><i class="uil uil-plus-circle"></i> New Room</h2>
+                            <span class="addrow-eyebrow" data-i18n="client.meetingSetup">Meeting setup</span>
+                            <h2 id="addrow-title" class="addrow-title" data-i18n="client.newRoom">
+                                <i class="uil uil-plus-circle"></i> New Room
+                            </h2>
                         </div>
-                        <button id="add-close-btn" type="button" class="addrow-close" aria-label="Close panel">
+                        <button
+                            id="add-close-btn"
+                            type="button"
+                            class="addrow-close"
+                            aria-label="Close panel"
+                            data-i18n="[aria-label]client.closePanel"
+                        >
                             <i class="uil uil-times"></i>
                         </button>
                     </div>
 
                     <div class="addrow-section">
-                        <span class="addrow-section-label">Meeting</span>
+                        <span class="addrow-section-label" data-i18n="client.meeting">Meeting</span>
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-comment-alt-lines"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-tag" class="addrow-field-label">Meeting title</label>
+                                <label for="add-tag" class="addrow-field-label" data-i18n="client.meetingTitle"
+                                    >Meeting title</label
+                                >
                                 <input
                                     id="add-tag"
                                     type="text"
@@ -1009,6 +1197,7 @@
                                     name="tag"
                                     autocomplete="off"
                                     required
+                                    data-i18n="[placeholder]client.eGTeamStandup"
                                 />
                             </div>
                         </div>
@@ -1019,17 +1208,25 @@
                             <span class="addrow-disclosure-copy">
                                 <i class="uil uil-sliders-v-alt"></i>
                                 <span
-                                    ><strong>Meeting format</strong
-                                    ><small id="add-format-summary-value">Small meeting · P2P</small></span
+                                    ><strong data-i18n="client.meetingFormat">Meeting format</strong
+                                    ><small id="add-format-summary-value" data-i18n="client.smallMeetingP2p"
+                                        >Small meeting · P2P</small
+                                    ></span
                                 >
                             </span>
-                            <span class="addrow-disclosure-action">Change</span>
+                            <span class="addrow-disclosure-action" data-i18n="client.change">Change</span>
                         </summary>
                         <div class="addrow-section addrow-disclosure-content">
-                            <span class="addrow-section-label">
+                            <span class="addrow-section-label" data-i18n="client.service">
                                 Service · <span id="rowAppName" translate="no">MiroTalk</span>
                             </span>
-                            <div id="add-type-cards" class="service-cards" role="radiogroup" aria-label="Service type">
+                            <div
+                                id="add-type-cards"
+                                class="service-cards"
+                                role="radiogroup"
+                                aria-label="Service type"
+                                data-i18n="[aria-label]client.serviceType"
+                            >
                                 <button
                                     type="button"
                                     class="service-card selected"
@@ -1038,10 +1235,13 @@
                                     role="radio"
                                     aria-checked="true"
                                     tabindex="0"
+                                    data-i18n="[data-summary]client.smallMeetingP2p"
                                 >
                                     <i class="uil uil-users-alt service-card-icon"></i>
-                                    <span class="service-card-title">Small meeting</span>
-                                    <span class="service-card-desc"
+                                    <span class="service-card-title" data-i18n="client.smallMeeting"
+                                        >Small meeting</span
+                                    >
+                                    <span class="service-card-desc" data-i18n="client.peerToPeerLowestLatency"
                                         ><span translate="no">P2P</span> · Peer-to-peer, lowest latency</span
                                     >
                                 </button>
@@ -1053,10 +1253,13 @@
                                     role="radio"
                                     aria-checked="false"
                                     tabindex="-1"
+                                    data-i18n="[data-summary]client.largeMeetingSfu"
                                 >
                                     <i class="uil uil-server-network service-card-icon"></i>
-                                    <span class="service-card-title">Large meeting</span>
-                                    <span class="service-card-desc"
+                                    <span class="service-card-title" data-i18n="client.largeMeeting"
+                                        >Large meeting</span
+                                    >
+                                    <span class="service-card-desc" data-i18n="client.serverRoutedScalesBetter"
                                         ><span translate="no">SFU</span> · Server-routed, scales better</span
                                     >
                                 </button>
@@ -1068,10 +1271,13 @@
                                     role="radio"
                                     aria-checked="false"
                                     tabindex="-1"
+                                    data-i18n="[data-summary]client.oneToOneCallC2c"
                                 >
                                     <i class="uil uil-comment-alt-message service-card-icon"></i>
-                                    <span class="service-card-title">One-to-one call</span>
-                                    <span class="service-card-desc"
+                                    <span class="service-card-title" data-i18n="client.oneToOneCall"
+                                        >One-to-one call</span
+                                    >
+                                    <span class="service-card-desc" data-i18n="client.simpleDirectConversation"
                                         ><span translate="no">C2C</span> · Simple direct conversation</span
                                     >
                                 </button>
@@ -1083,10 +1289,11 @@
                                     role="radio"
                                     aria-checked="false"
                                     tabindex="-1"
+                                    data-i18n="[data-summary]client.broadcastBro"
                                 >
                                     <i class="uil uil-megaphone service-card-icon"></i>
-                                    <span class="service-card-title">Broadcast</span>
-                                    <span class="service-card-desc"
+                                    <span class="service-card-title" data-i18n="client.broadcast">Broadcast</span>
+                                    <span class="service-card-desc" data-i18n="client.oneSpeakerManyViewers"
                                         ><span translate="no">BRO</span> · One speaker, many viewers</span
                                     >
                                 </button>
@@ -1098,10 +1305,11 @@
                                     role="radio"
                                     aria-checked="false"
                                     tabindex="-1"
+                                    data-i18n="[data-summary]client.directCallCme"
                                 >
                                     <i class="uil uil-phone service-card-icon"></i>
-                                    <span class="service-card-title">Direct call</span>
-                                    <span class="service-card-desc"
+                                    <span class="service-card-title" data-i18n="client.directCall">Direct call</span>
+                                    <span class="service-card-desc" data-i18n="client.shareALinkCallAnyone"
                                         ><span translate="no">CME</span> · Share a link, call anyone</span
                                     >
                                 </button>
@@ -1113,10 +1321,11 @@
                                     role="radio"
                                     aria-checked="false"
                                     tabindex="-1"
+                                    data-i18n="[data-summary]client.proMeetingLk"
                                 >
                                     <i class="uil uil-video service-card-icon"></i>
-                                    <span class="service-card-title">Pro meeting</span>
-                                    <span class="service-card-desc"
+                                    <span class="service-card-title" data-i18n="client.proMeeting">Pro meeting</span>
+                                    <span class="service-card-desc" data-i18n="client.livekitPoweredHostControls"
                                         ><span translate="no">LK</span> · LiveKit-powered, host controls</span
                                     >
                                 </button>
@@ -1126,11 +1335,11 @@
                     </details>
 
                     <div class="addrow-section">
-                        <span class="addrow-section-label">Contact</span>
+                        <span class="addrow-section-label" data-i18n="client.contact">Contact</span>
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-envelope"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-email" class="addrow-field-label">Email</label>
+                                <label for="add-email" class="addrow-field-label" data-i18n="common.email">Email</label>
                                 <input
                                     id="add-email"
                                     type="email"
@@ -1143,34 +1352,56 @@
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-phone"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-phone" class="addrow-field-label">Phone (optional)</label>
+                                <label for="add-phone" class="addrow-field-label" data-i18n="client.phoneOptional"
+                                    >Phone (optional)</label
+                                >
                                 <input id="add-phone" type="text" placeholder="+1 234 567 890" name="phone" />
                             </div>
                         </div>
                     </div>
 
                     <div class="addrow-section">
-                        <span class="addrow-section-label">Schedule</span>
+                        <span class="addrow-section-label" data-i18n="client.schedule">Schedule</span>
                         <div class="addrow-field-row">
                             <div class="addrow-field addrow-field-half">
                                 <div class="addrow-field-icon"><i class="uil uil-calendar-alt"></i></div>
                                 <div class="addrow-field-content">
-                                    <label for="add-date" class="addrow-field-label">Date</label>
-                                    <input id="add-date" type="text" name="date" placeholder="Select date" required />
+                                    <label for="add-date" class="addrow-field-label" data-i18n="client.date"
+                                        >Date</label
+                                    >
+                                    <input
+                                        id="add-date"
+                                        type="text"
+                                        name="date"
+                                        placeholder="Select date"
+                                        required
+                                        data-i18n="[placeholder]client.selectDate"
+                                    />
                                 </div>
                             </div>
                             <div class="addrow-field addrow-field-half">
                                 <div class="addrow-field-icon"><i class="uil uil-clock"></i></div>
                                 <div class="addrow-field-content">
-                                    <label for="add-time" class="addrow-field-label">Time</label>
-                                    <input id="add-time" type="text" name="time" placeholder="Select time" required />
+                                    <label for="add-time" class="addrow-field-label" data-i18n="client.time"
+                                        >Time</label
+                                    >
+                                    <input
+                                        id="add-time"
+                                        type="text"
+                                        name="time"
+                                        placeholder="Select time"
+                                        required
+                                        data-i18n="[placeholder]client.selectTime"
+                                    />
                                 </div>
                             </div>
                         </div>
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-hourglass"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-duration" class="addrow-field-label">Duration</label>
+                                <label for="add-duration" class="addrow-field-label" data-i18n="common.duration"
+                                    >Duration</label
+                                >
                                 <div id="add-duration-wrap"></div>
                             </div>
                         </div>
@@ -1180,17 +1411,31 @@
                         <summary>
                             <span class="addrow-disclosure-copy">
                                 <i class="uil uil-link"></i>
-                                <span><strong>Room link</strong><small>Generated automatically</small></span>
+                                <span
+                                    ><strong data-i18n="client.roomLink">Room link</strong
+                                    ><small data-i18n="client.generatedAutomatically"
+                                        >Generated automatically</small
+                                    ></span
+                                >
                             </span>
-                            <span class="addrow-disclosure-action">Customize</span>
+                            <span class="addrow-disclosure-action" data-i18n="client.customize">Customize</span>
                         </summary>
                         <div class="addrow-section addrow-disclosure-content">
-                            <span class="addrow-section-label">Room</span>
+                            <span class="addrow-section-label" data-i18n="client.room">Room</span>
                             <div class="addrow-field">
                                 <div class="addrow-field-icon"><i class="uil uil-link"></i></div>
                                 <div class="addrow-field-content">
-                                    <label for="add-room" class="addrow-field-label">Room name</label>
-                                    <input id="add-room" type="text" placeholder="Room name" name="room" required />
+                                    <label for="add-room" class="addrow-field-label" data-i18n="client.roomName"
+                                        >Room name</label
+                                    >
+                                    <input
+                                        id="add-room"
+                                        type="text"
+                                        placeholder="Room name"
+                                        name="room"
+                                        required
+                                        data-i18n="[placeholder]client.roomName"
+                                    />
                                 </div>
                                 <button
                                     id="gen-room"
@@ -1198,6 +1443,7 @@
                                     class="addrow-gen-btn"
                                     aria-label="Generate random room name"
                                     data-tippy-content="Generate random room name"
+                                    data-i18n="[aria-label]client.generateRandomRoomName;[data-tippy-content]client.generateRandomRoomName"
                                 >
                                     <i class="uil uil-sync"></i>
                                 </button>
@@ -1229,6 +1475,7 @@
                                     class="addrow-link-preview-copy"
                                     aria-label="Copy room link"
                                     data-tippy-content="Copy link"
+                                    data-i18n="[aria-label]client.copyRoomLink;[data-tippy-content]common.copyLink"
                                 >
                                     <i class="uil uil-copy"></i>
                                 </button>
@@ -1237,7 +1484,7 @@
                     </details>
 
                     <div class="addrow-actions">
-                        <button id="add-row-btn" type="button" class="addrow-submit-btn">
+                        <button id="add-row-btn" type="button" class="addrow-submit-btn" data-i18n="client.createRoom">
                             <i class="uil uil-plus"></i> Create Room
                         </button>
                     </div>
@@ -1246,44 +1493,63 @@
                 <div id="dsUsers" class="dsUsers">
                     <div class="client-page-header">
                         <div>
-                            <span class="page-eyebrow">Administration</span>
-                            <h1>Users</h1>
-                            <p>Manage access, plans and meeting permissions from one place.</p>
+                            <span class="page-eyebrow" data-i18n="client.administration">Administration</span>
+                            <h1 data-i18n="client.users">Users</h1>
+                            <p data-i18n="client.manageAccessPlansAndMeetingPermissions">
+                                Manage access, plans and meeting permissions from one place.
+                            </p>
                         </div>
                     </div>
                     <div class="title">
                         <div id="usersBtnDiv">
                             <div class="users-search-box">
                                 <i class="uil uil-search"></i>
-                                <input id="usersSearchInput" type="text" placeholder="Search users..." />
+                                <input
+                                    id="usersSearchInput"
+                                    type="text"
+                                    placeholder="Search users..."
+                                    data-i18n="[placeholder]client.searchUsers"
+                                />
                             </div>
                             <div class="users-btn-group">
                                 <select
                                     id="usersPlanFilter"
                                     class="users-plan-filter"
                                     aria-label="Filter by billing status"
+                                    data-i18n="[aria-label]client.filterByBillingStatus"
                                 >
-                                    <option value="all">All billing statuses</option>
+                                    <option value="all" data-i18n="client.allBillingStatuses">
+                                        All billing statuses
+                                    </option>
                                     <optgroup label="Billing status">
-                                        <option value="active">Active subscription</option>
-                                        <option value="no-active">No active plan</option>
-                                        <option value="stripe-managed">Stripe customer</option>
-                                        <option value="not-stripe-managed">Not linked to Stripe</option>
+                                        <option value="active" data-i18n="client.activeSubscription">
+                                            Active subscription
+                                        </option>
+                                        <option value="no-active" data-i18n="common.noActivePlan">
+                                            No active plan
+                                        </option>
+                                        <option value="stripe-managed" data-i18n="client.stripeCustomer">
+                                            Stripe customer
+                                        </option>
+                                        <option value="not-stripe-managed" data-i18n="client.notLinkedToStripe">
+                                            Not linked to Stripe
+                                        </option>
                                     </optgroup>
                                     <optgroup label="Plan">
-                                        <option value="monthly">Monthly</option>
-                                        <option value="yearly">Annual</option>
-                                        <option value="lifetime">Lifetime</option>
-                                        <option value="none">None</option>
+                                        <option value="monthly" data-i18n="common.monthly">Monthly</option>
+                                        <option value="yearly" data-i18n="common.annual">Annual</option>
+                                        <option value="lifetime" data-i18n="common.lifetime">Lifetime</option>
+                                        <option value="none" data-i18n="common.none">None</option>
                                     </optgroup>
                                 </select>
-                                <button id="open-add-user-btn" class="custom-button">
+                                <button id="open-add-user-btn" class="custom-button" data-i18n="client.addNewUser">
                                     <i class="uil uil-user-plus"></i> Add New User
                                 </button>
                                 <button
                                     id="refresh-users-btn"
                                     class="custom-button custom-button-icon"
                                     aria-label="Refresh users"
+                                    data-i18n="[aria-label]client.refreshUsers"
                                 >
                                     <i class="uil uil-sync"></i>
                                 </button>
@@ -1292,6 +1558,7 @@
                                     class="custom-button custom-button-icon"
                                     aria-label="Export users backup"
                                     data-tippy-content="Export users (backup)"
+                                    data-i18n="[aria-label]client.exportUsersBackup;[data-tippy-content]client.exportUsersBackup2"
                                 >
                                     <i class="uil uil-export"></i>
                                 </button>
@@ -1300,6 +1567,7 @@
                                     class="custom-button custom-button-icon"
                                     aria-label="Import users backup"
                                     data-tippy-content="Import users (restore backup)"
+                                    data-i18n="[aria-label]client.importUsersBackup;[data-tippy-content]client.importUsersRestoreBackup"
                                 >
                                     <i class="uil uil-import"></i>
                                 </button>
@@ -1316,6 +1584,7 @@
                                     class="custom-button custom-button-icon custom-button-danger"
                                     aria-label="Delete all regular users"
                                     data-tippy-content="Delete all regular users"
+                                    data-i18n="[aria-label]client.deleteAllRegularUsers2;[data-tippy-content]client.deleteAllRegularUsers2"
                                 >
                                     <i class="uil uil-trash-alt"></i>
                                 </button>
@@ -1324,39 +1593,39 @@
                     </div>
 
                     <div id="usersFilterBar" class="filter-bar">
-                        <button class="users-filter-chip active" data-filter="all">
+                        <button class="users-filter-chip active" data-filter="all" data-i18n="client.all2">
                             All <span id="usersCountAll" class="filter-count"></span>
                         </button>
-                        <button class="users-filter-chip" data-filter="today">
+                        <button class="users-filter-chip" data-filter="today" data-i18n="client.today2">
                             Today <span id="usersCountToday" class="filter-count"></span>
                         </button>
-                        <button class="users-filter-chip" data-filter="7days">
+                        <button class="users-filter-chip" data-filter="7days" data-i18n="client.last7Days">
                             Last 7 Days <span id="usersCount7Days" class="filter-count"></span>
                         </button>
-                        <button class="users-filter-chip" data-filter="30days">
+                        <button class="users-filter-chip" data-filter="30days" data-i18n="client.last30Days">
                             Last 30 Days <span id="usersCount30Days" class="filter-count"></span>
                         </button>
                     </div>
 
                     <div id="usersEmptyState" class="empty-state">
                         <i class="uil uil-users-alt"></i>
-                        <h3>No users found</h3>
-                        <p>Click "Add New User" to create a new user.</p>
+                        <h3 data-i18n="client.noUsersFound">No users found</h3>
+                        <p data-i18n="client.clickAddNewUserToCreate">Click "Add New User" to create a new user.</p>
                     </div>
 
                     <table id="usersTable">
                         <thead>
                             <tr>
-                                <th>Username</th>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Services</th>
-                                <th>Rooms</th>
-                                <th>Active</th>
-                                <th>2FA</th>
-                                <th>Plan</th>
-                                <th>Created</th>
-                                <th>Actions</th>
+                                <th data-i18n="client.username">Username</th>
+                                <th data-i18n="common.email">Email</th>
+                                <th data-i18n="client.role">Role</th>
+                                <th data-i18n="client.services">Services</th>
+                                <th data-i18n="client.rooms">Rooms</th>
+                                <th data-i18n="client.active">Active</th>
+                                <th data-i18n="client.n2fa">2FA</th>
+                                <th data-i18n="client.plan">Plan</th>
+                                <th data-i18n="client.created">Created</th>
+                                <th data-i18n="client.actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="usersTableBody"></tbody>
@@ -1374,52 +1643,69 @@
                 >
                     <div class="addrow-header">
                         <div class="addrow-heading">
-                            <span class="addrow-eyebrow">Workspace access</span>
-                            <h2 id="add-user-title" class="addrow-title"><i class="uil uil-user-plus"></i> New User</h2>
+                            <span class="addrow-eyebrow" data-i18n="client.workspaceAccess">Workspace access</span>
+                            <h2 id="add-user-title" class="addrow-title" data-i18n="client.newUser">
+                                <i class="uil uil-user-plus"></i> New User
+                            </h2>
                         </div>
-                        <button id="add-user-close-btn" type="button" class="addrow-close" aria-label="Close panel">
+                        <button
+                            id="add-user-close-btn"
+                            type="button"
+                            class="addrow-close"
+                            aria-label="Close panel"
+                            data-i18n="[aria-label]client.closePanel"
+                        >
                             <i class="uil uil-times"></i>
                         </button>
                     </div>
 
                     <div class="addrow-section">
-                        <span class="addrow-section-label">Credentials</span>
+                        <span class="addrow-section-label" data-i18n="client.credentials">Credentials</span>
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-user"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-user-username" class="addrow-field-label">Username</label>
+                                <label for="add-user-username" class="addrow-field-label" data-i18n="client.username"
+                                    >Username</label
+                                >
                                 <input
                                     id="add-user-username"
                                     type="text"
                                     placeholder="e.g. john_doe"
                                     name="username"
                                     required
+                                    data-i18n="[placeholder]client.eGJohnDoe"
                                 />
                             </div>
                         </div>
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-envelope"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-user-email" class="addrow-field-label">Email</label>
+                                <label for="add-user-email" class="addrow-field-label" data-i18n="common.email"
+                                    >Email</label
+                                >
                                 <input
                                     id="add-user-email"
                                     type="email"
                                     placeholder="e.g. john@email.com"
                                     name="email"
                                     required
+                                    data-i18n="[placeholder]client.eGJohnEmailCom"
                                 />
                             </div>
                         </div>
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-lock"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-user-password" class="addrow-field-label">Password</label>
+                                <label for="add-user-password" class="addrow-field-label" data-i18n="common.password"
+                                    >Password</label
+                                >
                                 <input
                                     id="add-user-password"
                                     type="text"
                                     placeholder="Enter password"
                                     name="password"
                                     required
+                                    data-i18n="[placeholder]client.enterPassword"
                                 />
                             </div>
                             <button
@@ -1427,6 +1713,7 @@
                                 id="add-user-generate-password"
                                 class="addrow-gen-btn"
                                 data-tippy-content="Generate password"
+                                data-i18n="[data-tippy-content]client.generatePassword"
                             >
                                 <i class="uil uil-sync"></i>
                             </button>
@@ -1434,15 +1721,21 @@
                     </div>
 
                     <div class="addrow-section">
-                        <span class="addrow-section-label">Permissions</span>
+                        <span class="addrow-section-label" data-i18n="client.permissions">Permissions</span>
                         <div class="addrow-field">
                             <div class="addrow-field-content">
-                                <span class="addrow-field-label" id="services-allowed-label">Services Allowed</span>
+                                <span
+                                    class="addrow-field-label"
+                                    id="services-allowed-label"
+                                    data-i18n="client.servicesAllowed"
+                                    >Services Allowed</span
+                                >
                                 <div
                                     id="add-user-svc-cards"
                                     class="service-cards service-cards-multi"
                                     role="group"
                                     aria-label="Services allowed"
+                                    data-i18n="[aria-label]client.servicesAllowed2"
                                 >
                                     <button
                                         type="button"
@@ -1454,7 +1747,11 @@
                                     >
                                         <i class="uil uil-globe service-card-icon"></i>
                                         <span class="service-card-title" translate="no">ALL</span>
-                                        <span class="service-card-desc">Full access · Every service available</span>
+                                        <span
+                                            class="service-card-desc"
+                                            data-i18n="client.fullAccessEveryServiceAvailable"
+                                            >Full access · Every service available</span
+                                        >
                                     </button>
                                     <button
                                         type="button"
@@ -1466,7 +1763,7 @@
                                     >
                                         <i class="uil uil-users-alt service-card-icon"></i>
                                         <span class="service-card-title" translate="no">P2P</span>
-                                        <span class="service-card-desc"
+                                        <span class="service-card-desc" data-i18n="client.smallGroupPeerToPeerLowest"
                                             >Small group · Peer-to-peer, lowest latency</span
                                         >
                                     </button>
@@ -1480,7 +1777,9 @@
                                     >
                                         <i class="uil uil-server-network service-card-icon"></i>
                                         <span class="service-card-title" translate="no">SFU</span>
-                                        <span class="service-card-desc"
+                                        <span
+                                            class="service-card-desc"
+                                            data-i18n="client.largeMeetingsServerRoutedScalesBetter"
                                             >Large meetings · Server-routed, scales better</span
                                         >
                                     </button>
@@ -1494,7 +1793,7 @@
                                     >
                                         <i class="uil uil-comment-alt-message service-card-icon"></i>
                                         <span class="service-card-title" translate="no">C2C</span>
-                                        <span class="service-card-desc"
+                                        <span class="service-card-desc" data-i18n="client.n1To1CallsSimpleDirect"
                                             >1-to-1 calls · Simple direct conversations</span
                                         >
                                     </button>
@@ -1508,7 +1807,11 @@
                                     >
                                         <i class="uil uil-megaphone service-card-icon"></i>
                                         <span class="service-card-title" translate="no">BRO</span>
-                                        <span class="service-card-desc">Broadcast · One speaker, many viewers</span>
+                                        <span
+                                            class="service-card-desc"
+                                            data-i18n="client.broadcastOneSpeakerManyViewers"
+                                            >Broadcast · One speaker, many viewers</span
+                                        >
                                     </button>
                                     <button
                                         type="button"
@@ -1520,7 +1823,9 @@
                                     >
                                         <i class="uil uil-phone service-card-icon"></i>
                                         <span class="service-card-title" translate="no">CME</span>
-                                        <span class="service-card-desc">Direct call · Share a link, call anyone</span>
+                                        <span class="service-card-desc" data-i18n="client.directCallShareALinkCall"
+                                            >Direct call · Share a link, call anyone</span
+                                        >
                                     </button>
                                     <button
                                         type="button"
@@ -1532,7 +1837,9 @@
                                     >
                                         <i class="uil uil-video service-card-icon"></i>
                                         <span class="service-card-title" translate="no">LK</span>
-                                        <span class="service-card-desc"
+                                        <span
+                                            class="service-card-desc"
+                                            data-i18n="client.proMeetingLivekitPoweredHostControls"
                                             >Pro meeting · LiveKit-powered, host controls</span
                                         >
                                     </button>
@@ -1542,13 +1849,16 @@
                         <div class="addrow-field">
                             <div class="addrow-field-icon"><i class="uil uil-lock-open-alt"></i></div>
                             <div class="addrow-field-content">
-                                <label for="add-user-rooms" class="addrow-field-label">Allowed Rooms</label>
+                                <label for="add-user-rooms" class="addrow-field-label" data-i18n="client.allowedRooms"
+                                    >Allowed Rooms</label
+                                >
                                 <input
                                     id="add-user-rooms"
                                     type="text"
                                     placeholder="* for all, or comma-separated room names"
                                     name="rooms"
                                     value="*"
+                                    data-i18n="[placeholder]client.forAllOrCommaSeparatedRoom"
                                 />
                             </div>
                             <button
@@ -1556,6 +1866,7 @@
                                 class="addrow-field-help"
                                 aria-label="Allowed rooms help"
                                 data-tippy-content="* allows access to all rooms. For specific rooms, use comma-separated names: room1, room2, room3"
+                                data-i18n="[aria-label]client.allowedRoomsHelp;[data-tippy-content]client.allowsAccessToAllRoomsFor"
                             >
                                 <i class="uil uil-question-circle"></i>
                             </button>
@@ -1563,33 +1874,45 @@
                     </div>
 
                     <div class="addrow-section">
-                        <span class="addrow-section-label">Access plan</span>
+                        <span class="addrow-section-label" data-i18n="client.accessPlan">Access plan</span>
                         <div class="addrow-field-row">
                             <div class="addrow-field addrow-field-half">
                                 <div class="addrow-field-icon"><i class="uil uil-award"></i></div>
                                 <div class="addrow-field-content">
-                                    <label for="add-user-plan" class="addrow-field-label">Subscription</label>
+                                    <label
+                                        for="add-user-plan"
+                                        class="addrow-field-label"
+                                        data-i18n="client.subscription"
+                                        >Subscription</label
+                                    >
                                     <select id="add-user-plan" name="subscription">
-                                        <option value="none">None</option>
-                                        <option value="monthly">Monthly</option>
-                                        <option value="yearly">Annual</option>
-                                        <option value="lifetime">Lifetime</option>
+                                        <option value="none" data-i18n="common.none">None</option>
+                                        <option value="monthly" data-i18n="common.monthly">Monthly</option>
+                                        <option value="yearly" data-i18n="common.annual">Annual</option>
+                                        <option value="lifetime" data-i18n="common.lifetime">Lifetime</option>
                                     </select>
                                 </div>
                             </div>
                             <div id="add-user-expiry-field" class="addrow-field addrow-field-half hidden">
                                 <div class="addrow-field-icon"><i class="uil uil-calendar-alt"></i></div>
                                 <div class="addrow-field-content">
-                                    <label for="add-user-expiry" class="addrow-field-label">Access expires</label>
+                                    <label
+                                        for="add-user-expiry"
+                                        class="addrow-field-label"
+                                        data-i18n="client.accessExpires"
+                                        >Access expires</label
+                                    >
                                     <input id="add-user-expiry" type="date" name="subscriptionExpiry" />
                                 </div>
                             </div>
                         </div>
-                        <span class="addrow-field-help-text">Assigned plans grant access without Stripe checkout.</span>
+                        <span class="addrow-field-help-text" data-i18n="client.assignedPlansGrantAccessWithoutStripe"
+                            >Assigned plans grant access without Stripe checkout.</span
+                        >
                     </div>
 
                     <div class="addrow-actions">
-                        <button id="add-user-btn" class="addrow-submit-btn">
+                        <button id="add-user-btn" class="addrow-submit-btn" data-i18n="client.createUser">
                             <i class="uil uil-user-plus"></i> Create User
                         </button>
                     </div>
@@ -1605,32 +1928,50 @@
                 >
                     <div class="account-header">
                         <div class="account-heading">
-                            <span class="account-eyebrow">Profile and access</span>
-                            <h2 id="account-title" class="account-title"><i class="uil uil-user"></i> Account</h2>
+                            <span class="account-eyebrow" data-i18n="client.profileAndAccess">Profile and access</span>
+                            <h2 id="account-title" class="account-title" data-i18n="client.account">
+                                <i class="uil uil-user"></i> Account
+                            </h2>
                         </div>
-                        <button id="account-close-btn" type="button" class="account-close" aria-label="Close panel">
+                        <button
+                            id="account-close-btn"
+                            type="button"
+                            class="account-close"
+                            aria-label="Close panel"
+                            data-i18n="[aria-label]client.closePanel"
+                        >
                             <i class="uil uil-times"></i>
                         </button>
                     </div>
 
                     <div id="accountAvatarSection" class="account-avatar-section hidden">
-                        <img id="accountAvatarImg" class="account-avatar-img" src="" alt="Profile" />
+                        <img
+                            id="accountAvatarImg"
+                            class="account-avatar-img"
+                            src=""
+                            alt="Profile"
+                            data-i18n="[alt]client.profile"
+                        />
                         <span id="accountAvatarName" class="account-avatar-name"></span>
                     </div>
 
                     <div class="account-section">
-                        <span class="account-section-label">Profile</span>
+                        <span class="account-section-label" data-i18n="client.profile">Profile</span>
                         <div class="account-field">
                             <div class="account-field-icon"><i class="uil uil-user-circle"></i></div>
                             <div class="account-field-content">
-                                <label for="account-username" class="account-field-label">Username</label>
+                                <label for="account-username" class="account-field-label" data-i18n="client.username"
+                                    >Username</label
+                                >
                                 <input id="account-username" type="text" name="text" readonly />
                             </div>
                         </div>
                         <div class="account-field">
                             <div class="account-field-icon"><i class="uil uil-envelope"></i></div>
                             <div class="account-field-content">
-                                <label for="account-email" class="account-field-label">Email</label>
+                                <label for="account-email" class="account-field-label" data-i18n="common.email"
+                                    >Email</label
+                                >
                                 <input id="account-email" type="text" name="text" readonly />
                             </div>
                         </div>
@@ -1640,14 +1981,18 @@
                                     <i class="uil uil-user"></i>
                                 </div>
                                 <div class="account-field-content">
-                                    <label for="account-role" class="account-field-label">Role</label>
+                                    <label for="account-role" class="account-field-label" data-i18n="client.role"
+                                        >Role</label
+                                    >
                                     <input id="account-role" type="text" name="text" readonly />
                                 </div>
                             </div>
                             <div class="account-field account-field-half">
                                 <div class="account-field-icon"><i class="uil uil-bookmark"></i></div>
                                 <div class="account-field-content">
-                                    <label for="account-id" class="account-field-label">Account ID</label>
+                                    <label for="account-id" class="account-field-label" data-i18n="client.accountId"
+                                        >Account ID</label
+                                    >
                                     <input id="account-id" type="text" name="text" readonly />
                                 </div>
                             </div>
@@ -1655,19 +2000,29 @@
                     </div>
 
                     <div class="account-section">
-                        <span class="account-section-label">Permissions</span>
+                        <span class="account-section-label" data-i18n="client.permissions">Permissions</span>
                         <div class="account-field-row">
                             <div class="account-field account-field-half">
                                 <div class="account-field-icon"><i class="uil uil-apps"></i></div>
                                 <div class="account-field-content">
-                                    <label for="account-services-allowed" class="account-field-label">Services</label>
+                                    <label
+                                        for="account-services-allowed"
+                                        class="account-field-label"
+                                        data-i18n="client.services"
+                                        >Services</label
+                                    >
                                     <input id="account-services-allowed" type="text" name="text" readonly />
                                 </div>
                             </div>
                             <div class="account-field account-field-half">
                                 <div class="account-field-icon"><i class="uil uil-lock-open-alt"></i></div>
                                 <div class="account-field-content">
-                                    <label for="account-rooms-allowed" class="account-field-label">Rooms</label>
+                                    <label
+                                        for="account-rooms-allowed"
+                                        class="account-field-label"
+                                        data-i18n="client.rooms"
+                                        >Rooms</label
+                                    >
                                     <input id="account-rooms-allowed" type="text" name="text" readonly />
                                 </div>
                             </div>
@@ -1675,19 +2030,24 @@
                     </div>
 
                     <div id="accountBillingSection" class="account-section hidden">
-                        <span class="account-section-label">Billing</span>
+                        <span class="account-section-label" data-i18n="client.billing">Billing</span>
                         <div class="account-billing-summary">
                             <div class="account-billing-primary">
                                 <div class="account-billing-plan-icon"><i class="uil uil-credit-card"></i></div>
                                 <div class="account-billing-plan">
-                                    <span>Current plan</span>
+                                    <span data-i18n="common.currentPlan">Current plan</span>
                                     <strong id="account-plan"></strong>
                                 </div>
-                                <span id="account-sub-status" class="account-billing-status is-inactive">Inactive</span>
+                                <span
+                                    id="account-sub-status"
+                                    class="account-billing-status is-inactive"
+                                    data-i18n="client.inactive"
+                                    >Inactive</span
+                                >
                             </div>
                             <div id="account-renewal-field" class="account-billing-meta">
                                 <i class="uil uil-calendar-alt"></i>
-                                <span id="account-renewal-label">Renews on</span>
+                                <span id="account-renewal-label" data-i18n="client.renewsOn">Renews on</span>
                                 <strong id="account-renewal"></strong>
                             </div>
                         </div>
@@ -1695,12 +2055,14 @@
                             <button
                                 id="account-upgrade-subscription"
                                 class="account-change-password-btn account-billing-action account-billing-upgrade hidden"
+                                data-i18n="client.upgradePlan"
                             >
                                 <i class="uil uil-arrow-up-right"></i> Upgrade plan
                             </button>
                             <button
                                 id="account-manage-subscription"
                                 class="account-change-password-btn account-billing-action hidden"
+                                data-i18n="common.manageBilling"
                             >
                                 <i class="uil uil-cog"></i> Manage billing
                             </button>
@@ -1708,19 +2070,29 @@
                     </div>
 
                     <div class="account-section">
-                        <span class="account-section-label">Activity</span>
+                        <span class="account-section-label" data-i18n="client.activity">Activity</span>
                         <div class="account-field-row">
                             <div class="account-field account-field-half">
                                 <div class="account-field-icon"><i class="uil uil-calendar-alt"></i></div>
                                 <div class="account-field-content">
-                                    <label for="account-created-at" class="account-field-label">Created</label>
+                                    <label
+                                        for="account-created-at"
+                                        class="account-field-label"
+                                        data-i18n="client.created"
+                                        >Created</label
+                                    >
                                     <input id="account-created-at" type="text" name="text" readonly />
                                 </div>
                             </div>
                             <div class="account-field account-field-half">
                                 <div class="account-field-icon"><i class="uil uil-history"></i></div>
                                 <div class="account-field-content">
-                                    <label for="account-updated-at" class="account-field-label">Updated</label>
+                                    <label
+                                        for="account-updated-at"
+                                        class="account-field-label"
+                                        data-i18n="client.updated"
+                                        >Updated</label
+                                    >
                                     <input id="account-updated-at" type="text" name="text" readonly />
                                 </div>
                             </div>
@@ -1728,33 +2100,41 @@
                     </div>
 
                     <div id="accountTwoFactorSection" class="account-section hidden">
-                        <span class="account-section-label">Security</span>
+                        <span class="account-section-label" data-i18n="client.security">Security</span>
                         <div class="account-billing-summary">
                             <div class="account-billing-primary">
                                 <div class="account-billing-plan-icon"><i class="uil uil-shield-check"></i></div>
                                 <div class="account-billing-plan">
-                                    <span>Two-factor sign-in</span>
+                                    <span data-i18n="common.twoFactorSignIn">Two-factor sign-in</span>
                                     <strong id="account-2fa-detail"></strong>
                                 </div>
-                                <span id="account-2fa-status" class="account-billing-status is-inactive">Off</span>
+                                <span
+                                    id="account-2fa-status"
+                                    class="account-billing-status is-inactive"
+                                    data-i18n="common.off"
+                                    >Off</span
+                                >
                             </div>
                         </div>
                         <div class="account-billing-actions">
                             <button
                                 id="account-2fa-enable"
                                 class="account-change-password-btn account-billing-action account-billing-upgrade hidden"
+                                data-i18n="client.turnOn"
                             >
                                 <i class="uil uil-shield-check"></i> Turn on
                             </button>
                             <button
                                 id="account-2fa-codes"
                                 class="account-change-password-btn account-billing-action hidden"
+                                data-i18n="common.newBackupCodes"
                             >
                                 <i class="uil uil-key-skeleton"></i> New backup codes
                             </button>
                             <button
                                 id="account-2fa-disable"
                                 class="account-change-password-btn account-billing-action hidden"
+                                data-i18n="common.turnOff"
                             >
                                 <i class="uil uil-shield-slash"></i> Turn off
                             </button>
@@ -1762,10 +2142,14 @@
                     </div>
 
                     <div class="account-actions">
-                        <button id="account-change-password" class="account-change-password-btn hidden">
+                        <button
+                            id="account-change-password"
+                            class="account-change-password-btn hidden"
+                            data-i18n="client.changePassword"
+                        >
                             <i class="uil uil-lock"></i> Change Password
                         </button>
-                        <button id="account-delete" class="account-delete-btn">
+                        <button id="account-delete" class="account-delete-btn" data-i18n="client.deleteAccount">
                             <i class="uil uil-trash-alt"></i> Delete Account
                         </button>
                     </div>
@@ -1781,20 +2165,30 @@
                 >
                     <div class="settings-header">
                         <div class="settings-heading">
-                            <span class="settings-eyebrow">Workspace preferences</span>
-                            <h2 id="settings-title" class="settings-title"><i class="uil uil-setting"></i> Settings</h2>
+                            <span class="settings-eyebrow" data-i18n="client.workspacePreferences"
+                                >Workspace preferences</span
+                            >
+                            <h2 id="settings-title" class="settings-title" data-i18n="client.settings">
+                                <i class="uil uil-setting"></i> Settings
+                            </h2>
                         </div>
-                        <button id="settings-close-btn" type="button" class="settings-close" aria-label="Close panel">
+                        <button
+                            id="settings-close-btn"
+                            type="button"
+                            class="settings-close"
+                            aria-label="Close panel"
+                            data-i18n="[aria-label]client.closePanel"
+                        >
                             <i class="uil uil-times"></i>
                         </button>
                     </div>
 
                     <ul class="settings-ul">
-                        <li class="settings-section-label">Appearance</li>
+                        <li class="settings-section-label" data-i18n="client.appearance">Appearance</li>
                         <li class="settings-item">
                             <a href="javascript:void(0)">
                                 <div class="settings-item-icon"><i class="uil uil-moon"></i></div>
-                                <span class="settings-item-name">Dark Mode</span>
+                                <span class="settings-item-name" data-i18n="client.darkMode">Dark Mode</span>
                             </a>
                             <label class="mode-toggle">
                                 <input type="checkbox" class="toggle-checkbox" />
@@ -1802,22 +2196,25 @@
                             </label>
                         </li>
 
-                        <li class="settings-section-label">Language</li>
+                        <li class="settings-section-label" data-i18n="common.language">Language</li>
                         <li class="settings-item settings-translate-item">
-                            <a href="javascript:void(0)">
+                            <div class="settings-language-label">
                                 <div class="settings-item-icon"><i class="uil uil-globe"></i></div>
-                                <span class="settings-item-name">Translation</span>
-                            </a>
-                            <div id="google_translate_element"></div>
+                                <span class="settings-item-name" data-i18n="client.translation">Translation</span>
+                            </div>
+                            <select
+                                id="settingsLanguage"
+                                data-language-select
+                                aria-label="Language"
+                                data-i18n="[aria-label]common.language"
+                            ></select>
                         </li>
 
-                        <li class="settings-section-label">About</li>
+                        <li class="settings-section-label" data-i18n="client.about">About</li>
                         <li class="settings-item settings-version-item">
                             <div class="settings-item-icon"><i class="uil uil-info-circle"></i></div>
-                            <span class="settings-item-name">Version</span>
-                            <span id="settingsVersion" class="settings-version notranslate" translate="no"
-                                >{{APP_VERSION}}</span
-                            >
+                            <span class="settings-item-name" data-i18n="client.version">Version</span>
+                            <span id="settingsVersion" class="settings-version" translate="no">{{APP_VERSION}}</span>
                         </li>
                     </ul>
                 </div>
@@ -1952,30 +2349,39 @@
             <!-- Server-side invitation modal body (cloned by openServerInvitationModal in client.js) -->
             <template id="srvInvTemplate">
                 <div id="srvInvForm">
-                    <label> Recipients (comma or newline-separated, max <span data-srv-inv-max></span>) </label>
+                    <label data-i18n="client.recipientsCommaOrNewlineSeparatedMax">
+                        Recipients (comma or newline-separated, max <span data-srv-inv-max></span>)
+                    </label>
                     <textarea
                         id="srvInvRecipients"
                         rows="5"
                         placeholder="alice@example.com, bob@example.com"
                     ></textarea>
-                    <label>Or upload a CSV file</label>
+                    <label data-i18n="client.orUploadACsvFile">Or upload a CSV file</label>
                     <div id="srvInvDrop">
-                        <span class="srv-inv-drop-hint">
+                        <span class="srv-inv-drop-hint" data-i18n="client.dragDropACsvHereOr">
                             <i class="uil uil-cloud-upload"></i>
                             Drag &amp; drop a CSV here, or use the picker below
                         </span>
                         <input type="file" id="srvInvCsv" accept=".csv,text/csv,text/plain" />
                         <span id="srvInvDropFile" class="srv-inv-drop-file"></span>
                     </div>
-                    <label>Subject</label>
+                    <label data-i18n="client.subject">Subject</label>
                     <input type="text" id="srvInvSubject" />
-                    <label>Custom message (optional)</label>
-                    <textarea id="srvInvMessage" rows="3" placeholder="Add a personal note..."></textarea>
+                    <label data-i18n="client.customMessageOptional">Custom message (optional)</label>
+                    <textarea
+                        id="srvInvMessage"
+                        rows="3"
+                        placeholder="Add a personal note..."
+                        data-i18n="[placeholder]client.addAPersonalNote"
+                    ></textarea>
                     <div id="srvInvRecurringRow" class="srv-inv-recurring-row" hidden>
                         <label class="srv-inv-recurring-label">
-                            <span>
+                            <span data-i18n="client.recurringInvitation">
                                 <i class="uil uil-sync"></i> Recurring Invitation
-                                <small>Send this invitation every week at the same day &amp; time</small>
+                                <small data-i18n="client.sendThisInvitationEveryWeekAt"
+                                    >Send this invitation every week at the same day &amp; time</small
+                                >
                             </span>
                             <span class="mode-toggle">
                                 <input type="checkbox" id="srvInvRecurring" class="toggle-checkbox" />
@@ -1984,19 +2390,30 @@
                         </label>
                     </div>
                     <div id="srvInvReminderRow" class="srv-inv-reminder-row" hidden>
-                        <label for="srvInvReminder"><i class="uil uil-bell"></i> Meeting reminder</label>
+                        <label for="srvInvReminder" data-i18n="client.meetingReminder"
+                            ><i class="uil uil-bell"></i> Meeting reminder</label
+                        >
                         <select id="srvInvReminder">
-                            <option value="">No reminder</option>
-                            <option value="10">10 minutes before</option>
-                            <option value="60">1 hour before</option>
-                            <option value="1440">1 day before</option>
-                            <option value="custom">Custom</option>
+                            <option value="" data-i18n="client.noReminder">No reminder</option>
+                            <option value="10" data-i18n="client.n10MinutesBefore">10 minutes before</option>
+                            <option value="60" data-i18n="common.n1HourBefore">1 hour before</option>
+                            <option value="1440" data-i18n="client.n1DayBefore">1 day before</option>
+                            <option value="custom" data-i18n="client.custom">Custom</option>
                         </select>
                         <div id="srvInvReminderCustomRow" class="srv-inv-reminder-custom" hidden>
-                            <input id="srvInvReminderCustom" type="number" min="1" max="10080" placeholder="Minutes" />
-                            <span>minutes before</span>
+                            <input
+                                id="srvInvReminderCustom"
+                                type="number"
+                                min="1"
+                                max="10080"
+                                placeholder="Minutes"
+                                data-i18n="[placeholder]client.minutes"
+                            />
+                            <span data-i18n="client.minutesBefore">minutes before</span>
                         </div>
-                        <small>The same recipients will receive one email before the meeting.</small>
+                        <small data-i18n="client.theSameRecipientsWillReceiveOne"
+                            >The same recipients will receive one email before the meeting.</small
+                        >
                     </div>
                 </div>
             </template>
@@ -2006,7 +2423,7 @@
                 <div class="tippy-recurring">
                     <div class="tippy-recurring-header">
                         <i class="uil uil-sync"></i>
-                        <span>Recurring weekly</span>
+                        <span data-i18n="client.recurringWeekly">Recurring weekly</span>
                     </div>
                     <div class="tippy-recurring-body">
                         <div class="tippy-recurring-row">
@@ -2018,7 +2435,9 @@
                         </div>
                         <div class="tippy-recurring-row">
                             <i class="uil uil-envelope"></i>
-                            <div class="tippy-recurring-main" data-slot="recipients">No recipients</div>
+                            <div class="tippy-recurring-main" data-slot="recipients" data-i18n="client.noRecipients">
+                                No recipients
+                            </div>
                         </div>
                         <div class="tippy-recurring-row" data-slot="duration-row" hidden>
                             <i class="uil uil-hourglass"></i>
@@ -2029,7 +2448,9 @@
                             <div class="tippy-recurring-sub" data-slot="last"></div>
                         </div>
                     </div>
-                    <div class="tippy-recurring-hint"><i class="uil uil-mouse-alt"></i> Click badge to disable</div>
+                    <div class="tippy-recurring-hint" data-i18n="client.clickBadgeToDisable">
+                        <i class="uil uil-mouse-alt"></i> Click badge to disable
+                    </div>
                 </div>
             </template>
         </section>

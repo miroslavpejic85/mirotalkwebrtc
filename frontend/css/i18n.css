@@ -1,0 +1,231 @@
+/*--------------------------------------------------------------
+# Language selector
+--------------------------------------------------------------*/
+
+.language-select {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    height: 38px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 10px 6px;
+    color: var(--text-light, var(--muted));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.language-select i {
+    font-size: 18px;
+}
+
+.language-select select {
+    max-width: 108px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.language-select option {
+    color: #172033;
+    background: #fff;
+}
+
+.language-select:hover {
+    color: var(--ink, #fff);
+    border-color: var(--hover-color, var(--accent));
+}
+
+.language-select:focus-within {
+    outline: 3px solid var(--hover-ring, var(--accent));
+    outline-offset: 2px;
+}
+
+html[data-theme='light'] .auth-header .language-select,
+html[data-theme='light'] .landing-nav .language-select {
+    color: #4b5870;
+    border-color: #cdd4df;
+}
+
+html[data-theme='light'] .auth-header .language-select:hover,
+html[data-theme='light'] .landing-nav .language-select:hover {
+    color: #172033;
+}
+
+.booking-topbar .language-select {
+    border-color: var(--line);
+}
+
+.auth-header-actions,
+.booking-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Only the globe on phones: the select stays on top of it, invisible but clickable and focusable */
+@media screen and (max-width: 560px) {
+    /* Longer labels: the last action wraps out of sight instead of widening the page (it is repeated below) */
+    .home .landing-nav .nav-links {
+        height: 38px;
+        min-width: 0;
+        flex: 1;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        overflow: clip;
+        overflow-clip-margin: 4px;
+    }
+
+    .landing-nav:has(#pricingLogoutLink:not(.hidden)) [data-app-name] {
+        display: none;
+    }
+
+    .pricing-page .landing-nav {
+        gap: 8px;
+    }
+
+    .pricing-page .nav-links {
+        min-width: 0;
+        gap: 6px;
+    }
+
+    .pricing-page .nav-links > a {
+        min-width: 0;
+        padding-inline: 10px;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .language-select {
+        width: 38px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .language-select select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        opacity: 0;
+        font-size: 16px; /* iOS zooms in on smaller fields */
+    }
+}
+
+.settings-language-label {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+}
+
+.settings-translate-item #settingsLanguage {
+    width: auto;
+    min-width: 160px;
+    margin: 0 !important; /* .settingsDiv select sets it as important */
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    color: var(--text-color);
+    background-color: var(--body-color);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Long compound words, such as the German ones, break with a hyphen instead of leaving the page */
+h1,
+h2 {
+    hyphens: auto;
+    overflow-wrap: break-word;
+}
+
+html[lang='en'] :is(h1, h2) {
+    hyphens: manual;
+}
+
+html:not([lang='en']) .legal-consent span {
+    white-space: normal;
+}
+
+/* The English text is the original one */
+html[lang='en'] .legal-translation-notice {
+    display: none;
+}
+
+/*--------------------------------------------------------------
+# Right-to-left languages
+#
+# The other stylesheets use logical properties (margin-inline-start, inset-inline-end, text-align: start...),
+# which follow the text direction. Only what they cannot express is mirrored here.
+--------------------------------------------------------------*/
+
+[dir='rtl'] .uil-arrow-left::before,
+[dir='rtl'] .uil-arrow-right::before,
+[dir='rtl'] .uil-sign-in-alt::before,
+[dir='rtl'] .uil-signout::before,
+[dir='rtl'] .uil-sign-out-alt::before,
+[dir='rtl'] .uil-envelope-send::before,
+[dir='rtl'] .uil-message::before {
+    transform: scaleX(-1);
+}
+
+[dir='rtl'] .availability-grid select,
+[dir='rtl'] .users-plan-filter {
+    background-position: left 10px center;
+}
+
+[dir='rtl'] .availability-publish input:checked + .availability-switch::after {
+    transform: translateX(-20px);
+}
+
+[dir='rtl'] .nav-links li button.active::before {
+    border-radius: 3px 0 0 3px;
+}
+
+/* Names in another script are read, and cut, in their own direction */
+[dir='rtl'] input[type='text'] {
+    unicode-bidi: plaintext;
+    text-align: right;
+}
+
+/* Addresses, codes and links keep their own direction, aligned with the text around them */
+[dir='rtl'] input:is([type='email'], [type='url'], [type='tel'], [type='time'], [type='password']),
+[dir='rtl'] :is(#booking-slug, #et-slug, .tfa-code-input, .availability-url-field) {
+    direction: ltr;
+}
+
+[dir='rtl'] input:is([type='email'], [type='url'], [type='tel'], [type='password']) {
+    text-align: right;
+}
+
+/* A left-to-right value only, so that translated placeholders still read from the right */
+[dir='rtl'] input:is([type='email'], [type='url'], [type='tel'], [type='password']):placeholder-shown {
+    direction: rtl;
+}
+
+[dir='rtl'] :is(code, .addrow-link-preview-url, #addrow-link-preview-url, .booking-share-url span) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+@media (max-width: 450px) {
+    [dir='rtl'] body > nav {
+        transform: translateX(100%);
+    }
+
+    [dir='rtl'] body > nav.open {
+        transform: translateX(0);
+        box-shadow: -12px 0 30px rgba(0, 0, 0, 0.18);
+    }
+}

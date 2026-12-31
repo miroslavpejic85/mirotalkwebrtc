@@ -1,6 +1,9 @@
 'use strict';
 
-const bookingDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// 1 January 2023 is a Sunday, the first day in the saved weekly hours.
+const bookingDays = Array.from({ length: 7 }, (_, day) =>
+    new Intl.DateTimeFormat(getLocale(), { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + day))
+);
 let bookingProfile = null;
 let bookingProfileLoaded = false;
 let bookingCanPublish = true;
@@ -29,18 +32,27 @@ function applyBookingPlanAccess(canPublish) {
 const eventTypeOptions = {
     roomType: Object.entries(ROOM_TYPE_LABELS).map(([value, label]) => [value, `${value} - ${label}`]),
     durationMinutes: [15, 20, 30, 45, 60, 90, 120].map((value) => [value, formatMinutes(value)]),
-    bufferBeforeMinutes: [0, 5, 10, 15, 30].map((value) => [value, value ? `${value} minutes` : 'None']),
-    bufferAfterMinutes: [0, 5, 10, 15, 30].map((value) => [value, value ? `${value} minutes` : 'None']),
-    minimumNoticeMinutes: [0, 60, 240, 720, 1440, 2880].map((value) => [value, value ? formatMinutes(value) : 'None']),
-    bookingWindowDays: [14, 30, 60, 90, 180].map((value) => [value, `${value} days`]),
+    bufferBeforeMinutes: [0, 5, 10, 15, 30].map((value) => [
+        value,
+        value ? t('common.minutes', { count: value }) : t('common.none'),
+    ]),
+    bufferAfterMinutes: [0, 5, 10, 15, 30].map((value) => [
+        value,
+        value ? t('common.minutes', { count: value }) : t('common.none'),
+    ]),
+    minimumNoticeMinutes: [0, 60, 240, 720, 1440, 2880].map((value) => [
+        value,
+        value ? formatMinutes(value) : t('common.none'),
+    ]),
+    bookingWindowDays: [14, 30, 60, 90, 180].map((value) => [value, t('common.days', { count: value })]),
 };
 const eventTypeLabels = {
-    roomType: 'Service',
-    durationMinutes: 'Duration',
-    bufferBeforeMinutes: 'Buffer before',
-    bufferAfterMinutes: 'Buffer after',
-    minimumNoticeMinutes: 'Minimum notice',
-    bookingWindowDays: 'Booking window',
+    roomType: t('common.service'),
+    durationMinutes: t('common.duration'),
+    bufferBeforeMinutes: t('manage.bufferBefore'),
+    bufferAfterMinutes: t('manage.bufferAfter'),
+    minimumNoticeMinutes: t('manage.minimumNotice'),
+    bookingWindowDays: t('manage.bookingWindow'),
 };
 const eventTypeDefaults = {
     title: '',
@@ -55,24 +67,26 @@ const eventTypeDefaults = {
     reminderOffsets: [1440, 60],
 };
 const reminderChoices = [
-    ['1440,60', '24 hours and 1 hour before'],
-    ['1440', '24 hours before'],
-    ['60', '1 hour before'],
-    ['', 'No reminders'],
+    ['1440,60', t('manage.n24HoursAnd1HourBefore')],
+    ['1440', t('manage.n24HoursBefore')],
+    ['60', t('common.n1HourBefore')],
+    ['', t('manage.noReminders')],
 ];
 
 function reminderLabel(offsets) {
     const key = (offsets || []).join(',');
     const choice = reminderChoices.find(([value]) => value === key);
     if (choice) return choice[1];
-    return offsets.map((minutes) => formatMinutes(minutes)).join(' and ') + ' before';
+    const list = new Intl.ListFormat(getLocale(), { type: 'conjunction' });
+    return t('manage.reminderBefore', { times: list.format(offsets.map((minutes) => formatMinutes(minutes))) });
 }
 
 function formatMinutes(minutes) {
-    if (minutes % 1440 === 0) return `${minutes / 1440} day${minutes === 1440 ? '' : 's'}`;
-    if (minutes % 60 === 0) return `${minutes / 60} hour${minutes === 60 ? '' : 's'}`;
-    if (minutes > 60) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-    return `${minutes} minutes`;
+    if (minutes % 1440 === 0) return t('common.days', { count: minutes / 1440 });
+    if (minutes % 60 === 0) return t('common.hours', { count: minutes / 60 });
+    if (minutes > 60)
+        return `${t('common.hoursAbbr', { value: Math.floor(minutes / 60) })} ${t('common.minutesAbbr', { value: minutes % 60 })}`;
+    return t('common.minutes', { count: minutes });
 }
 
 function renderBookingTimezones(selected) {
@@ -96,11 +110,11 @@ function renderWeeklyHours(hours) {
             return `<div class="weekly-row ${interval ? '' : 'is-unavailable'}" data-day="${dayOfWeek}">
                 <label class="weekly-day"><input type="checkbox" ${interval ? 'checked' : ''} /><span>${name}</span></label>
                 <div class="weekly-times" ${interval ? '' : 'hidden'}>
-                    <input type="time" value="${interval?.start || '09:00'}" aria-label="${name} start" />
-                    <span>to</span>
-                    <input type="time" value="${interval?.end || '17:00'}" aria-label="${name} end" />
+                    <input type="time" value="${interval?.start || '09:00'}" aria-label="${t('manage.nameStart', { name })}" />
+                    <span>${t('manage.to')}</span>
+                    <input type="time" value="${interval?.end || '17:00'}" aria-label="${t('manage.nameEnd', { name })}" />
                 </div>
-                <span class="weekly-unavailable" ${interval ? 'hidden' : ''}>Unavailable</span>
+                <span class="weekly-unavailable" ${interval ? 'hidden' : ''}>${t('common.unavailable')}</span>
             </div>`;
         })
         .join('');
@@ -121,7 +135,7 @@ function publicBookingUrl() {
 
 function canPublishBookingPage() {
     if (bookingCanPublish) return true;
-    requirePaidPlan('Publishing a public booking page requires a paid plan.');
+    requirePaidPlan(t('manage.publishingAPublicBookingPageRequires'));
     return false;
 }
 
@@ -156,23 +170,27 @@ async function confirmPublishBookingPage({ openPage = false } = {}) {
     if (!document.getElementById('availability-form').reportValidity()) return false;
     const data = { ...collectBookingProfile(), enabled: true };
     if (!data.weeklyHours.length) {
-        popupMessage('warning', 'Select at least one available day');
+        popupMessage('warning', t('manage.selectAtLeastOneAvailableDay'));
         return false;
     }
     const turnOn = !document.getElementById('booking-enabled').checked;
-    const action = openPage ? 'preview' : 'share';
+    const confirmLabel = turnOn
+        ? openPage
+            ? t('manage.turnOnAndPreview')
+            : t('manage.turnOnAndShare')
+        : openPage
+          ? t('manage.saveAndPreview')
+          : t('manage.saveAndShare');
     let pageTab = null;
     const result = await Swal.fire({
         position: 'top',
         icon: 'question',
-        title: turnOn ? 'Turn on bookings?' : 'Save changes?',
-        text: turnOn
-            ? 'Accept bookings is off, so your page is not public yet. Turn it on to continue. Any unsaved availability changes will be saved too.'
-            : 'Your page needs your latest changes. Save them to continue.',
+        title: turnOn ? t('manage.turnOnBookings') : t('manage.saveChanges'),
+        text: turnOn ? t('manage.acceptBookingsIsOffSoYour') : t('manage.yourPageNeedsYourLatestChanges'),
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: `<i class="uil uil-check"></i> ${turnOn ? 'Turn on' : 'Save'} and ${action}`,
-        cancelButtonText: 'Not now',
+        confirmButtonText: `<i class="uil uil-check"></i> ${confirmLabel}`,
+        cancelButtonText: t('manage.notNow'),
         showLoaderOnConfirm: true,
         backdrop: true,
         allowOutsideClick: () => !Swal.isLoading(),
@@ -187,7 +205,7 @@ async function confirmPublishBookingPage({ openPage = false } = {}) {
             } catch (error) {
                 pageTab?.close();
                 Swal.showValidationMessage(
-                    escapeHtml(error.response?.data?.message || 'Unable to turn on your booking page')
+                    escapeHtml(tServer(error.response?.data?.message) || t('manage.unableToTurnOnYourBooking'))
                 );
                 return false;
             }
@@ -197,10 +215,7 @@ async function confirmPublishBookingPage({ openPage = false } = {}) {
     populateBookingProfile(result.value);
     if (openPage) {
         if (pageTab) pageTab.location.replace(publicBookingUrl());
-        popupMessage(
-            'toast',
-            pageTab ? 'Your booking page is live' : 'Your booking page is live. Click Preview page to open it.'
-        );
+        popupMessage('toast', pageTab ? t('manage.yourBookingPageIsLive') : t('manage.yourBookingPageIsLiveClick'));
     }
     return true;
 }
@@ -208,20 +223,20 @@ async function confirmPublishBookingPage({ openPage = false } = {}) {
 async function openBookingShareDialog(bookingUrl) {
     const content = document.createElement('div');
     content.className = 'booking-share-dialog';
-    content.innerHTML = `<canvas class="booking-share-qr" aria-label="Booking page QR code"></canvas>
-        <p>Scan the QR code or copy the public booking link.</p>
+    content.innerHTML = `<canvas class="booking-share-qr" aria-label="${t('manage.bookingPageQrCode')}"></canvas>
+        <p>${t('manage.scanTheQrCodeOrCopy')}</p>
         <div class="booking-share-url"><i class="uil uil-link"></i><span></span></div>`;
     content.querySelector('.booking-share-url span').textContent = bookingUrl;
 
     const result = await Swal.fire({
         position: 'top',
-        title: 'Share booking page',
+        title: t('manage.shareBookingPage'),
         html: content,
         width: 440,
         showCancelButton: true,
-        confirmButtonText: '<i class="uil uil-copy"></i> Copy URL',
+        confirmButtonText: `<i class="uil uil-copy"></i> ${t('manage.copyUrl')}`,
         reverseButtons: true,
-        cancelButtonText: 'Cancel',
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         didOpen: () => {
@@ -235,7 +250,7 @@ async function openBookingShareDialog(bookingUrl) {
 
     if (!result.isConfirmed) return;
     await navigator.clipboard.writeText(bookingUrl);
-    popupMessage('toast', 'Booking link copied');
+    popupMessage('toast', t('manage.bookingLinkCopied'));
 }
 
 function populateBookingProfile(profile) {
@@ -271,19 +286,18 @@ function renderBookingList(bookings) {
         (booking) => booking.status === 'confirmed' && new Date(booking.endAt) > new Date()
     );
     if (!upcoming.length) {
-        list.innerHTML =
-            '<div class="booking-empty"><i class="uil uil-calendar-slash"></i><strong>No upcoming bookings</strong><span>Confirmed guest meetings will appear here.</span></div>';
+        list.innerHTML = `<div class="booking-empty"><i class="uil uil-calendar-slash"></i><strong>${t('manage.noUpcomingBookings')}</strong><span>${t('manage.confirmedGuestMeetingsWillAppearHere')}</span></div>`;
         return;
     }
     list.innerHTML = upcoming
         .slice(0, 20)
         .map((booking) => {
-            const date = new Intl.DateTimeFormat(undefined, {
+            const date = new Intl.DateTimeFormat(getLocale(), {
                 month: 'short',
                 day: 'numeric',
                 weekday: 'short',
             }).format(new Date(booking.startAt));
-            const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(
+            const time = new Intl.DateTimeFormat(getLocale(), { hour: 'numeric', minute: '2-digit' }).format(
                 new Date(booking.startAt)
             );
             const initials = booking.guestName
@@ -300,18 +314,18 @@ function renderBookingList(bookings) {
             safeInitials.textContent = initials;
             const bookingId = escapeHtml(String(booking._id));
             const joinButton = booking.roomUrl
-                ? `<button type="button" class="booking-action booking-join" data-room-url="${escapeHtml(booking.roomUrl)}"><i class="uil uil-video"></i> Join</button>`
+                ? `<button type="button" class="booking-action booking-join" data-room-url="${escapeHtml(booking.roomUrl)}"><i class="uil uil-video"></i> ${t('common.join')}</button>`
                 : '';
-            return `<article class="booking-item"><div class="booking-date"><strong>${date}</strong><span>${time}</span></div><div class="booking-guest"><span class="booking-avatar">${safeInitials.innerHTML}</span><div><strong>${safeName.innerHTML}</strong><span>${safeEmail.innerHTML}</span>${booking.eventTypeTitle ? `<span class="booking-type">${escapeHtml(booking.eventTypeTitle)}</span>` : ''}</div></div><div class="booking-item-footer"><span class="booking-confirmed">${booking.rescheduleCount ? 'Rescheduled' : 'Confirmed'}</span><div class="booking-actions">${joinButton}<button type="button" class="booking-action booking-delete" data-booking-id="${bookingId}"><i class="uil uil-trash-alt"></i> Delete</button></div></div></article>`;
+            return `<article class="booking-item"><div class="booking-date"><strong>${date}</strong><span>${time}</span></div><div class="booking-guest"><span class="booking-avatar">${safeInitials.innerHTML}</span><div><strong>${safeName.innerHTML}</strong><span>${safeEmail.innerHTML}</span>${booking.eventTypeTitle ? `<span class="booking-type">${escapeHtml(booking.eventTypeTitle)}</span>` : ''}</div></div><div class="booking-item-footer"><span class="booking-confirmed">${booking.rescheduleCount ? t('manage.rescheduled') : t('manage.confirmed')}</span><div class="booking-actions">${joinButton}<button type="button" class="booking-action booking-delete" data-booking-id="${bookingId}"><i class="uil uil-trash-alt"></i> ${t('common.delete')}</button></div></div></article>`;
         })
         .join('');
 }
 
 const calendarIcons = { google: 'uil-google', microsoft: 'uil-microsoft' };
 const calendarRedirectMessages = {
-    denied: 'Calendar access was not granted',
-    expired: 'The calendar connection request expired. Please try again.',
-    failed: 'Unable to connect the calendar. Please try again.',
+    denied: t('manage.calendarAccessWasNotGranted'),
+    expired: t('manage.theCalendarConnectionRequestExpiredPlease'),
+    failed: t('manage.unableToConnectTheCalendarPlease'),
 };
 
 function renderCalendarConnections(connections) {
@@ -322,25 +336,25 @@ function renderCalendarConnections(connections) {
             const provider = escapeHtml(connection.provider);
             const label = escapeHtml(connection.label);
             const account = connection.connected
-                ? escapeHtml(connection.accountEmail || 'Connected')
+                ? escapeHtml(connection.accountEmail || t('manage.connected'))
                 : connection.available
-                  ? 'Not connected'
-                  : 'Not configured on this server';
+                  ? t('manage.notConnected')
+                  : t('manage.notConfiguredOnThisServer');
             const connectButton = (text) =>
                 `<button type="button" class="availability-secondary calendar-connect" ${connection.available ? '' : 'disabled'}><i class="uil uil-link-add"></i> ${text}</button>`;
-            const disconnectButton = `<button type="button" class="availability-secondary calendar-disconnect"><i class="uil uil-link-broken"></i> Disconnect</button>`;
+            const disconnectButton = `<button type="button" class="availability-secondary calendar-disconnect"><i class="uil uil-link-broken"></i> ${t('manage.disconnect')}</button>`;
             const hasError = connection.connected && connection.status === 'error';
             const action = connection.connected
-                ? `${hasError ? connectButton('Reconnect') : ''}${disconnectButton}`
-                : connectButton('Connect');
+                ? `${hasError ? connectButton(t('manage.reconnect')) : ''}${disconnectButton}`
+                : connectButton(t('manage.connect'));
             const options = connection.connected
                 ? `<div class="calendar-connection-options">
-                    <label><input type="checkbox" data-setting="checkConflicts" ${connection.checkConflicts ? 'checked' : ''} /><span>Check for conflicts</span></label>
-                    <label><input type="checkbox" data-setting="addBookings" ${connection.addBookings ? 'checked' : ''} /><span>Add new bookings to this calendar</span></label>
+                    <label><input type="checkbox" data-setting="checkConflicts" ${connection.checkConflicts ? 'checked' : ''} /><span>${t('manage.checkForConflicts')}</span></label>
+                    <label><input type="checkbox" data-setting="addBookings" ${connection.addBookings ? 'checked' : ''} /><span>${t('manage.addNewBookingsToThisCalendar')}</span></label>
                 </div>`
                 : '';
             const error = hasError
-                ? `<p class="calendar-connection-error"><i class="uil uil-exclamation-triangle"></i> ${escapeHtml(connection.lastError || 'Calendar sync failed')}</p>`
+                ? `<p class="calendar-connection-error"><i class="uil uil-exclamation-triangle"></i> ${escapeHtml(tServer(connection.lastError) || t('manage.calendarSyncFailed'))}</p>`
                 : '';
             return `<article class="calendar-connection ${connection.connected ? 'is-connected' : ''}" data-provider="${provider}">
                 <div class="calendar-connection-head">
@@ -368,8 +382,8 @@ window.handleCalendarRedirect = function () {
     if (!outcome) return;
     window.history.replaceState({}, document.title, window.location.pathname);
     navAvailability.click();
-    const label = params.get('provider') === 'microsoft' ? 'Outlook Calendar' : 'Google Calendar';
-    if (outcome === 'connected') return popupMessage('toast', `${label} connected`);
+    const label = params.get('provider') === 'microsoft' ? t('common.outlookCalendar') : t('common.googleCalendar');
+    if (outcome === 'connected') return popupMessage('toast', t('manage.labelConnected', { label }));
     popupMessage('warning', calendarRedirectMessages[params.get('reason')] || calendarRedirectMessages.failed);
 };
 
@@ -393,7 +407,7 @@ window.loadBookingAvailability = async function () {
         document.getElementById('availability-content').hidden = false;
         await Promise.all([loadManagedBookings(), loadCalendarConnections()]);
     } catch (error) {
-        popupMessage('error', error.response?.data?.message || 'Unable to load booking availability');
+        popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToLoadBookingAvailability'));
     } finally {
         document.getElementById('availability-loading').hidden = true;
     }
@@ -411,22 +425,22 @@ window.showManagedBooking = async function (bookingId) {
 
 document.getElementById('availability-form').addEventListener('submit', async () => {
     if (!bookingCanPublish) {
-        requirePaidPlan('Public booking, automatic room creation, and email calendar invitations require a paid plan.');
+        requirePaidPlan(t('manage.publicBookingAutomaticRoomCreationAnd'));
         return;
     }
     const saveButton = document.getElementById('booking-save');
     const data = collectBookingProfile();
-    if (!data.weeklyHours.length) return popupMessage('warning', 'Select at least one available day');
+    if (!data.weeklyHours.length) return popupMessage('warning', t('manage.selectAtLeastOneAvailableDay'));
     saveButton.disabled = true;
-    saveButton.innerHTML = '<i class="uil uil-spinner-alt booking-spin"></i> Saving';
+    saveButton.innerHTML = `<i class="uil uil-spinner-alt booking-spin"></i> ${t('manage.saving')}`;
     try {
         populateBookingProfile(await bookingUpdateProfile(data));
-        popupMessage('toast', 'Availability saved');
+        popupMessage('toast', t('manage.availabilitySaved'));
     } catch (error) {
-        popupMessage('error', error.response?.data?.message || 'Unable to save availability');
+        popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToSaveAvailability'));
     } finally {
         saveButton.disabled = false;
-        saveButton.innerHTML = '<i class="uil uil-check"></i> Save availability';
+        saveButton.innerHTML = `<i class="uil uil-check"></i> ${t('common.saveAvailability')}`;
     }
 });
 
@@ -444,8 +458,8 @@ bookingShareButton.addEventListener('click', async () => {
         // The native share sheet needs a fresh click, so right after publishing use the dialog instead.
         if (wasLive && isMobile && typeof navigator.share === 'function') {
             await navigator.share({
-                title: bookingProfile.title || 'Book a meeting',
-                text: `Book a meeting with ${bookingProfile.displayName}`,
+                title: bookingProfile.title || t('manage.bookAMeeting'),
+                text: t('manage.bookAMeetingWithDisplayName', { displayName: bookingProfile.displayName }),
                 url: publicBookingUrl(),
             });
         } else {
@@ -454,7 +468,7 @@ bookingShareButton.addEventListener('click', async () => {
     } catch (error) {
         if (error.name !== 'AbortError') {
             console.error('[Web Share] - BOOKING PAGE ERROR', error);
-            popupMessage('error', 'Unable to share the booking page');
+            popupMessage('error', t('manage.unableToShareTheBookingPage'));
         }
     }
 });
@@ -464,17 +478,17 @@ function confirmBookingCancellation() {
     return Swal.fire({
         position: 'top',
         icon: 'warning',
-        title: 'Cancel and delete booking',
-        text: 'Attendees will receive a cancellation notification.',
+        title: t('manage.cancelAndDeleteBooking'),
+        text: t('manage.attendeesWillReceiveACancellationNotification'),
         input: 'textarea',
-        inputLabel: 'Reason for cancellation (optional)',
-        inputPlaceholder: 'Briefly explain why the meeting is being canceled...',
-        inputAttributes: { maxlength: '500', 'aria-label': 'Cancellation reason' },
+        inputLabel: t('manage.reasonForCancellationOptional'),
+        inputPlaceholder: t('manage.brieflyExplainWhyTheMeetingIs'),
+        inputAttributes: { maxlength: '500', 'aria-label': t('manage.cancellationReason') },
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
-        confirmButtonText: '<i class="uil uil-trash-alt"></i> Cancel booking',
-        cancelButtonText: 'Keep booking',
+        confirmButtonText: `<i class="uil uil-trash-alt"></i> ${t('common.cancelBooking')}`,
+        cancelButtonText: t('manage.keepBooking'),
         reverseButtons: true,
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
@@ -497,10 +511,10 @@ document.getElementById('booking-list').addEventListener('click', async (event) 
         await bookingDelete(deleteButton.dataset.bookingId, result.value.trim());
         removeLinkedRoomRow('booking', deleteButton.dataset.bookingId);
         await loadManagedBookings();
-        popupMessage('toast', 'Booking deleted');
+        popupMessage('toast', t('manage.bookingDeleted'));
     } catch (error) {
         deleteButton.disabled = false;
-        popupMessage('error', error.response?.data?.message || 'Unable to delete booking');
+        popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToDeleteBooking'));
     }
 });
 
@@ -513,7 +527,7 @@ document.getElementById('booking-calendars').addEventListener('click', async (ev
 
     if (button.classList.contains('calendar-connect')) {
         if (!bookingCanPublish) {
-            requirePaidPlan('Calendar sync requires a paid plan.');
+            requirePaidPlan(t('manage.calendarSyncRequiresAPaidPlan'));
             return;
         }
         button.disabled = true;
@@ -522,7 +536,7 @@ document.getElementById('booking-calendars').addEventListener('click', async (ev
             window.location.assign(url);
         } catch (error) {
             button.disabled = false;
-            popupMessage('error', error.response?.data?.message || 'Unable to connect the calendar');
+            popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToConnectTheCalendar'));
         }
         return;
     }
@@ -530,13 +544,13 @@ document.getElementById('booking-calendars').addEventListener('click', async (ev
     const result = await Swal.fire({
         position: 'top',
         icon: 'warning',
-        title: `Disconnect ${label}?`,
-        text: 'Busy times will no longer be checked and new bookings will not be added. Existing calendar events are kept.',
+        title: t('manage.disconnectLabel', { label }),
+        text: t('manage.busyTimesWillNoLongerBe'),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
-        confirmButtonText: '<i class="uil uil-link-broken"></i> Disconnect',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: `<i class="uil uil-link-broken"></i> ${t('manage.disconnect')}`,
+        cancelButtonText: t('common.cancel'),
         reverseButtons: true,
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
@@ -546,10 +560,10 @@ document.getElementById('booking-calendars').addEventListener('click', async (ev
     try {
         await bookingCalendarDisconnect(provider);
         await loadCalendarConnections();
-        popupMessage('toast', `${label} disconnected`);
+        popupMessage('toast', t('manage.labelDisconnected', { label }));
     } catch (error) {
         button.disabled = false;
-        popupMessage('error', error.response?.data?.message || 'Unable to disconnect the calendar');
+        popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToDisconnectTheCalendar'));
     }
 });
 document.getElementById('booking-calendars').addEventListener('change', async (event) => {
@@ -559,10 +573,10 @@ document.getElementById('booking-calendars').addEventListener('change', async (e
     checkbox.disabled = true;
     try {
         await bookingCalendarUpdate(provider, { [checkbox.dataset.setting]: checkbox.checked });
-        popupMessage('toast', 'Calendar sync updated');
+        popupMessage('toast', t('manage.calendarSyncUpdated'));
     } catch (error) {
         checkbox.checked = !checkbox.checked;
-        popupMessage('error', error.response?.data?.message || 'Unable to update calendar sync');
+        popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToUpdateCalendarSync'));
     } finally {
         checkbox.disabled = false;
     }
@@ -580,11 +594,15 @@ function renderEventTypes() {
         .map((type) => {
             // The only active type cannot be turned off or deleted: the booking page needs one.
             const locked = type.enabled && enabledCount === 1;
-            const lockedHint = 'Your only active meeting type. Use Accept bookings at the top to pause your page.';
+            const lockedHint = t('manage.yourOnlyActiveMeetingTypeUse');
             const facts = [formatMinutes(type.durationMinutes), type.roomType];
             const offsets = Array.isArray(type.reminderOffsets) ? type.reminderOffsets : [1440, 60];
-            facts.push(offsets.length ? `reminders ${offsets.map(shortLead).join(' + ')}` : 'no reminders');
-            if (type.bufferAfterMinutes) facts.push(`${type.bufferAfterMinutes} min buffer`);
+            facts.push(
+                offsets.length
+                    ? t('manage.remindersList', { times: offsets.map(shortLead).join(' + ') })
+                    : t('manage.noRemindersShort')
+            );
+            if (type.bufferAfterMinutes) facts.push(t('manage.bufferMinutes', { value: type.bufferAfterMinutes }));
             return `<article class="event-type-card ${type.enabled ? '' : 'is-off'}" data-id="${escapeHtml(String(type._id))}">
                 <div class="event-type-main">
                     <strong>${escapeHtml(type.title)}</strong>
@@ -592,13 +610,13 @@ function renderEventTypes() {
                     <code>/${escapeHtml(bookingProfile?.slug || '')}/${escapeHtml(type.slug)}</code>
                 </div>
                 <div class="event-type-actions">
-                    <label class="availability-publish event-type-toggle ${locked ? 'is-locked' : ''}" title="${locked ? lockedHint : 'Accept bookings for this type'}">
-                        <input type="checkbox" data-action="toggle" ${type.enabled ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="Turn ${escapeHtml(type.title)} on or off" />
+                    <label class="availability-publish event-type-toggle ${locked ? 'is-locked' : ''}" title="${locked ? lockedHint : t('manage.acceptBookingsForThisType')}">
+                        <input type="checkbox" data-action="toggle" ${type.enabled ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="${t('manage.turnTitleOnOrOff', { title: escapeHtml(type.title) })}" />
                         <span class="availability-switch" aria-hidden="true"></span>
                     </label>
-                    <button type="button" class="booking-action" data-action="copy" aria-label="Copy link"><i class="uil uil-copy"></i></button>
-                    <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> Edit</button>
-                    ${locked ? '' : `<button type="button" class="booking-action booking-delete" data-action="delete" aria-label="Delete ${escapeHtml(type.title)}"><i class="uil uil-trash-alt"></i></button>`}
+                    <button type="button" class="booking-action" data-action="copy" aria-label="${t('common.copyLink')}"><i class="uil uil-copy"></i></button>
+                    <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> ${t('manage.edit')}</button>
+                    ${locked ? '' : `<button type="button" class="booking-action booking-delete" data-action="delete" aria-label="${t('manage.deleteTitle', { title: escapeHtml(type.title) })}"><i class="uil uil-trash-alt"></i></button>`}
                 </div>
             </article>`;
         })
@@ -608,7 +626,10 @@ function renderEventTypes() {
 function eventTypeSelect(field, value) {
     const options = [...eventTypeOptions[field]];
     if (!options.some(([optionValue]) => String(optionValue) === String(value))) {
-        options.push([value, field === 'bookingWindowDays' ? `${value} days` : formatMinutes(Number(value))]);
+        options.push([
+            value,
+            field === 'bookingWindowDays' ? t('common.days', { count: Number(value) }) : formatMinutes(Number(value)),
+        ]);
     }
     return `<label>${eventTypeLabels[field]}<select id="et-${field}">${options
         .map(
@@ -619,9 +640,9 @@ function eventTypeSelect(field, value) {
 }
 
 function shortLead(minutes) {
-    if (minutes % 1440 === 0) return `${minutes / 1440 === 1 ? 24 : minutes / 60} h`;
-    if (minutes % 60 === 0) return `${minutes / 60} h`;
-    return `${minutes} min`;
+    if (minutes % 1440 === 0) return t('common.hoursAbbr', { value: minutes / 60 });
+    if (minutes % 60 === 0) return t('common.hoursAbbr', { value: minutes / 60 });
+    return t('common.minutesAbbr', { value: minutes });
 }
 
 function reminderSelect(offsets) {
@@ -629,7 +650,7 @@ function reminderSelect(offsets) {
     const choices = reminderChoices.some(([value]) => value === key)
         ? reminderChoices
         : [[key, reminderLabel(offsets)], ...reminderChoices];
-    return `<label class="full-width">Email reminders to you and the guest<select id="et-reminders">${choices
+    return `<label class="full-width">${t('manage.emailRemindersToYouAndThe')}<select id="et-reminders">${choices
         .map(
             ([value, label]) =>
                 `<option value="${value}" ${value === key ? 'selected' : ''}>${escapeHtml(label)}</option>`
@@ -641,12 +662,12 @@ async function openEventTypeDialog(type) {
     const values = { ...eventTypeDefaults, ...(type || {}) };
     const result = await Swal.fire({
         position: 'top',
-        title: type ? 'Edit meeting type' : 'New meeting type',
+        title: type ? t('manage.editMeetingType') : t('common.newMeetingType'),
         width: 620,
         html: `<form class="event-type-form availability-grid two-columns" onsubmit="return false;">
-            <label class="full-width">Title<input id="et-title" type="text" maxlength="120" placeholder="e.g. 15-min intro call" value="${escapeHtml(values.title)}" /></label>
-            <label class="full-width">Link<span class="availability-url-field"><span>/book/${escapeHtml(bookingProfile?.slug || '')}/</span><input id="et-slug" type="text" maxlength="50" placeholder="created from the title" value="${escapeHtml(values.slug)}" /></span></label>
-            <label class="full-width">Description<textarea id="et-description" rows="2" maxlength="1000">${escapeHtml(values.description)}</textarea></label>
+            <label class="full-width">${t('common.title')}<input id="et-title" type="text" maxlength="120" placeholder="${t('manage.eG15MinIntroCall')}" value="${escapeHtml(values.title)}" /></label>
+            <label class="full-width">${t('manage.link')}<span class="availability-url-field"><span>/book/${escapeHtml(bookingProfile?.slug || '')}/</span><input id="et-slug" type="text" maxlength="50" placeholder="${t('manage.createdFromTheTitle')}" value="${escapeHtml(values.slug)}" /></span></label>
+            <label class="full-width">${t('common.description')}<textarea id="et-description" rows="2" maxlength="1000">${escapeHtml(values.description)}</textarea></label>
             ${Object.keys(eventTypeLabels)
                 .map((field) => eventTypeSelect(field, values[field]))
                 .join('')}
@@ -654,8 +675,8 @@ async function openEventTypeDialog(type) {
         </form>`,
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: `<i class="uil uil-check"></i> ${type ? 'Save' : 'Create'}`,
-        cancelButtonText: 'Cancel',
+        confirmButtonText: `<i class="uil uil-check"></i> ${type ? t('common.save') : t('manage.create')}`,
+        cancelButtonText: t('common.cancel'),
         showLoaderOnConfirm: true,
         didOpen: () => document.getElementById('et-title').focus(),
         preConfirm: async () => {
@@ -672,13 +693,15 @@ async function openEventTypeDialog(type) {
             const reminders = document.getElementById('et-reminders').value;
             data.reminderOffsets = reminders ? reminders.split(',').map(Number) : [];
             if (!data.title) {
-                Swal.showValidationMessage('Enter a title');
+                Swal.showValidationMessage(t('manage.enterATitle'));
                 return false;
             }
             try {
                 return type ? await eventTypeUpdate(type._id, data) : await eventTypeCreate(data);
             } catch (error) {
-                Swal.showValidationMessage(error.response?.data?.message || 'Unable to save the meeting type');
+                Swal.showValidationMessage(
+                    tServer(error.response?.data?.message) || t('manage.unableToSaveTheMeetingType')
+                );
                 return false;
             }
         },
@@ -686,11 +709,11 @@ async function openEventTypeDialog(type) {
     if (!result.isConfirmed) return;
     bookingEventTypes = await eventTypeList();
     renderEventTypes();
-    popupMessage('toast', type ? 'Meeting type saved' : 'Meeting type created');
+    popupMessage('toast', type ? t('manage.meetingTypeSaved') : t('manage.meetingTypeCreated'));
 }
 
 document.getElementById('event-type-add').addEventListener('click', () => {
-    if (!bookingCanPublish) return requirePaidPlan('Meeting types require a paid plan.');
+    if (!bookingCanPublish) return requirePaidPlan(t('manage.meetingTypesRequireAPaidPlan'));
     openEventTypeDialog();
 });
 
@@ -702,30 +725,30 @@ document.getElementById('event-type-list').addEventListener('click', async (even
     const action = button.dataset.action;
     if (action === 'copy') {
         await navigator.clipboard.writeText(eventTypeUrl(type));
-        return popupMessage('toast', 'Meeting link copied');
+        return popupMessage('toast', t('manage.meetingLinkCopied'));
     }
-    if (!bookingCanPublish) return requirePaidPlan('Meeting types require a paid plan.');
+    if (!bookingCanPublish) return requirePaidPlan(t('manage.meetingTypesRequireAPaidPlan'));
     if (action === 'edit') return openEventTypeDialog(type);
     const confirmed = await Swal.fire({
         position: 'top',
         icon: 'warning',
-        title: `Delete "${type.title}"?`,
-        text: 'Its link stops working. Existing bookings are kept and can still be canceled.',
+        title: t('manage.deleteTitle2', { title: type.title }),
+        text: t('manage.itsLinkStopsWorkingExistingBookings'),
         showCancelButton: true,
         focusCancel: true,
         reverseButtons: true,
         customClass: { confirmButton: 'swal-action-danger' },
-        confirmButtonText: '<i class="uil uil-trash-alt"></i> Delete',
-        cancelButtonText: 'Keep',
+        confirmButtonText: `<i class="uil uil-trash-alt"></i> ${t('common.delete')}`,
+        cancelButtonText: t('manage.keep'),
     });
     if (!confirmed.isConfirmed) return;
     try {
         await eventTypeDelete(type._id);
         bookingEventTypes = await eventTypeList();
         renderEventTypes();
-        popupMessage('toast', 'Meeting type deleted');
+        popupMessage('toast', t('manage.meetingTypeDeleted'));
     } catch (error) {
-        popupMessage('warning', error.response?.data?.message || 'Unable to delete the meeting type');
+        popupMessage('warning', tServer(error.response?.data?.message) || t('manage.unableToDeleteTheMeetingType'));
     }
 });
 
@@ -735,18 +758,18 @@ document.getElementById('event-type-list').addEventListener('change', async (eve
     const type = bookingEventTypes.find((item) => item._id === checkbox.closest('.event-type-card').dataset.id);
     if (!bookingCanPublish) {
         checkbox.checked = !checkbox.checked;
-        return requirePaidPlan('Meeting types require a paid plan.');
+        return requirePaidPlan(t('manage.meetingTypesRequireAPaidPlan'));
     }
     checkbox.disabled = true;
     try {
         const updated = await eventTypeUpdate(type._id, { enabled: checkbox.checked });
         Object.assign(type, updated);
         renderEventTypes();
-        popupMessage('toast', updated.enabled ? 'Meeting type turned on' : 'Meeting type turned off');
+        popupMessage('toast', updated.enabled ? t('manage.meetingTypeTurnedOn') : t('manage.meetingTypeTurnedOff'));
     } catch (error) {
         checkbox.checked = !checkbox.checked;
         checkbox.disabled = false;
-        popupMessage('warning', error.response?.data?.message || 'Unable to update the meeting type');
+        popupMessage('warning', tServer(error.response?.data?.message) || t('manage.unableToUpdateTheMeetingType'));
     }
 });
 

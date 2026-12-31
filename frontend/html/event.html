@@ -3,9 +3,9 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content="MiroTalk event" />
+        <meta name="description" content="MiroTalk event" data-i18n="[content]event.mirotalkEvent" />
         <meta name="theme-color" content="#f6f7f3" />
-        <title>Event | MiroTalk</title>
+        <title data-i18n="event.eventMirotalk">Event | MiroTalk</title>
         <link rel="icon" href="/Images/favicon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,6 +16,14 @@
         <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.8/css/line.css" />
         <link rel="stylesheet" href="/css/booking.css" />
         <link rel="stylesheet" href="/css/event.css" />
+        <link rel="stylesheet" href="/css/i18n.css" />
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="/js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
         <script
             defer
             src="https://cdn.jsdelivr.net/npm/axios@1.23.0/dist/axios.min.js"
@@ -39,20 +47,28 @@
     </head>
     <body>
         <header class="booking-topbar">
-            <a href="/" class="booking-brand" aria-label="MiroTalk home"
+            <a href="/" class="booking-brand" aria-label="MiroTalk home" data-i18n="[aria-label]common.mirotalkHome"
                 ><img src="/Images/logo.png" alt="" /><span>MiroTalk</span></a
             >
-            <span class="secure-label"><i class="uil uil-shield-check"></i> Secure video event</span>
+            <div class="booking-topbar-actions">
+                <span class="secure-label" data-i18n="event.secureVideoEvent"
+                    ><i class="uil uil-shield-check"></i> Secure video event</span
+                >
+                <label class="language-select" data-i18n="[title]common.language" title="Language">
+                    <i class="uil uil-globe" aria-hidden="true"></i>
+                    <select data-language-select aria-label="Language" data-i18n="[aria-label]common.language"></select>
+                </label>
+            </div>
         </header>
 
         <main>
             <div id="event-loading" class="booking-loading" role="status">
                 <span></span>
-                <p>Loading event</p>
+                <p data-i18n="event.loadingEvent">Loading event</p>
             </div>
             <section id="event-error" class="booking-message" hidden>
                 <i class="uil uil-calendar-slash"></i>
-                <h1>Event unavailable</h1>
+                <h1 data-i18n="event.eventUnavailable">Event unavailable</h1>
                 <p id="event-error-text"></p>
             </section>
 
@@ -67,8 +83,8 @@
                     <p id="event-description" class="event-description"></p>
                 </aside>
                 <div class="booking-panel event-detail-panel">
-                    <span class="step-label">Live video event</span>
-                    <h2>Event details</h2>
+                    <span class="step-label" data-i18n="event.liveVideoEvent">Live video event</span>
+                    <h2 data-i18n="event.eventDetails">Event details</h2>
                     <dl class="event-detail-list">
                         <div>
                             <dt><i class="uil uil-calendar-alt"></i></dt>
@@ -80,14 +96,27 @@
                         </div>
                         <div>
                             <dt><i class="uil uil-video"></i></dt>
-                            <dd><strong>MiroTalk meeting</strong><span id="event-service"></span></dd>
+                            <dd>
+                                <strong data-i18n="event.mirotalkMeeting">MiroTalk meeting</strong
+                                ><span id="event-service"></span>
+                            </dd>
                         </div>
                     </dl>
                     <div class="event-public-actions">
-                        <a id="event-join" class="confirm-button" target="_blank" rel="noopener"
+                        <a
+                            id="event-join"
+                            class="confirm-button"
+                            target="_blank"
+                            rel="noopener"
+                            data-i18n="event.joinEvent"
                             ><i class="uil uil-video"></i> Join event</a
                         >
-                        <button id="event-calendar" class="event-secondary-button" type="button">
+                        <button
+                            id="event-calendar"
+                            class="event-secondary-button"
+                            type="button"
+                            data-i18n="event.addToCalendar"
+                        >
                             <i class="uil uil-calendar-plus"></i> Add to calendar
                         </button>
                         <button
@@ -96,6 +125,7 @@
                             type="button"
                             data-tippy-content="Copy event link"
                             aria-label="Copy event link"
+                            data-i18n="[data-tippy-content]event.copyEventLink;[aria-label]event.copyEventLink"
                         >
                             <i class="uil uil-share-alt"></i>
                         </button>
@@ -104,6 +134,8 @@
                 </div>
             </section>
         </main>
-        <footer>Events and video meetings by <strong>MiroTalk</strong></footer>
+        <footer data-i18n="event.eventsAndVideoMeetingsBy">
+            Events and video meetings by <strong>MiroTalk</strong>
+        </footer>
     </body>
 </html>

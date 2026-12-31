@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.0.21
+ * @version 2.1.10
  */
 
 const userAgent = navigator.userAgent;
@@ -25,6 +25,8 @@ const demoBadge = document.getElementById('demoBadge');
 const sidebar = body.querySelector('nav');
 const sidebarToggle = body.querySelector('.sidebar-toggle');
 const mobileNavBackdrop = document.getElementById('mobileNavBackdrop');
+// Side panels sit at the end of the line: on the right, or on the left in right-to-left languages.
+const panelSide = document.documentElement.dir === 'rtl' ? 'Left' : 'Right';
 const mobileSidebarQuery = window.matchMedia('(max-width: 450px)');
 const compactSidebarQuery = window.matchMedia('(max-width: 1000px)');
 const pageLoadingOverlay = document.getElementById('pageLoadingOverlay');
@@ -238,12 +240,12 @@ const myTableBody = document.getElementById('myTableBody');
 const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
 const DEFAULT_DURATION_MIN = 30;
 const ROOM_TYPE_LABELS = {
-    P2P: 'Small meeting',
-    SFU: 'Large meeting',
-    C2C: 'One-to-one call',
-    BRO: 'Broadcast',
-    CME: 'Direct call',
-    LK: 'Pro meeting',
+    P2P: t('client.smallMeeting'),
+    SFU: t('client.largeMeeting'),
+    C2C: t('client.oneToOneCall'),
+    BRO: t('client.broadcast'),
+    CME: t('client.directCall'),
+    LK: t('client.proMeeting'),
 };
 
 const eventRoomTypeSelect = document.getElementById('event-room-type');
@@ -271,7 +273,14 @@ function dropdownSearchRender(data, type) {
     return data;
 }
 
+const dataTableLanguage = {
+    emptyTable: t('client.tableEmpty'),
+    zeroRecords: t('client.tableNoMatches'),
+    paginate: { previous: t('client.tablePrevious'), next: t('client.tableNext') },
+};
+
 const dataTable = $('#myTable').DataTable({
+    language: dataTableLanguage,
     searching: true,
     paging: true,
     pageLength: 10,
@@ -283,16 +292,16 @@ const dataTable = $('#myTable').DataTable({
     order: [[4, 'asc']],
     createdRow(row) {
         const mobileCellMeta = [
-            ['room-type-cell', 'Meeting type'],
-            ['room-title-cell', 'Meeting title'],
-            ['room-email-cell', 'Email'],
-            ['room-phone-cell', 'Phone'],
-            ['room-date-cell', 'Date'],
-            ['room-time-cell', 'Time'],
-            ['room-duration-cell', 'Duration'],
-            ['room-name-cell', 'Room'],
-            ['recurring-cell', 'Automation'],
-            ['room-actions-cell', 'Actions'],
+            ['room-type-cell', t('client.meetingType')],
+            ['room-title-cell', t('client.meetingTitle')],
+            ['room-email-cell', t('common.email')],
+            ['room-phone-cell', t('client.phone')],
+            ['room-date-cell', t('client.date')],
+            ['room-time-cell', t('client.time')],
+            ['room-duration-cell', t('common.duration')],
+            ['room-name-cell', t('client.room')],
+            ['recurring-cell', t('client.automation')],
+            ['room-actions-cell', t('client.actions')],
         ];
 
         mobileCellMeta.forEach(([className, label], index) => {
@@ -343,6 +352,7 @@ dataTable.on('draw', function () {
 });
 
 const usersDataTable = $('#usersTable').DataTable({
+    language: dataTableLanguage,
     searching: true,
     paging: true,
     pageLength: 10,
@@ -399,8 +409,8 @@ if (getMode && getMode === 'dark') {
 syncSidebarForViewport();
 
 const toolTips = [
-    { element: delAllBtn, text: 'Delete rooms', position: 'top' },
-    { element: refreshBtn, text: 'Refresh rooms', position: 'top' },
+    { element: delAllBtn, text: t('client.deleteRooms'), position: 'top' },
+    { element: refreshBtn, text: t('client.refreshRooms'), position: 'top' },
 ];
 
 const tokens = {
@@ -479,7 +489,7 @@ $(document).ready(async function () {
                         icon.style.fontSize = '0';
                         const img = document.createElement('img');
                         img.src = oidcStatus.picture;
-                        img.alt = oidcStatus.name || 'Profile';
+                        img.alt = oidcStatus.name || t('client.profile');
                         img.className = 'oidc-profile-img';
                         icon.appendChild(img);
                     }
@@ -487,7 +497,7 @@ $(document).ready(async function () {
                 const profileImg = myProfile?.querySelector('img');
                 if (profileImg) {
                     profileImg.src = oidcStatus.picture;
-                    profileImg.alt = oidcStatus.name || 'Profile';
+                    profileImg.alt = oidcStatus.name || t('client.profile');
                 }
                 // Show profile image in Account panel
                 const avatarSection = document.getElementById('accountAvatarSection');
@@ -495,7 +505,7 @@ $(document).ready(async function () {
                 const avatarName = document.getElementById('accountAvatarName');
                 if (avatarSection && avatarImg) {
                     avatarImg.src = oidcStatus.picture;
-                    avatarImg.alt = oidcStatus.name || 'Profile';
+                    avatarImg.alt = oidcStatus.name || t('client.profile');
                     if (avatarName && oidcStatus.name) avatarName.textContent = oidcStatus.name;
                     avatarSection.classList.remove('hidden');
                 }
@@ -621,7 +631,7 @@ function showWelcomeMessage() {
     const message = window.sessionStorage.getItem('welcomeMessage');
     if (!message) return;
     window.sessionStorage.removeItem('welcomeMessage');
-    popupMessage('success', message);
+    popupMessage('success', tServerHtml(message));
 }
 
 // One-time welcome after the pricing page activates or upgrades a plan.
@@ -632,19 +642,25 @@ function showPlanWelcome() {
         .then((billing) => {
             if (!billing?.active) return;
             window.trackEvent?.('plan-activated', { plan: billing.subscriptionType || 'unknown' });
-            const planName = { monthly: 'Monthly', yearly: 'Annual', lifetime: 'Lifetime' }[billing.subscriptionType];
+            const planName = {
+                monthly: t('common.monthly'),
+                yearly: t('common.annual'),
+                lifetime: t('common.lifetime'),
+            }[billing.subscriptionType];
             const miroTalk = config?.MiroTalk || {};
             const canCreateRoom = ['P2P', 'SFU', 'C2C', 'BRO'].some((type) => miroTalk[type]?.Visible);
             Swal.fire({
                 position: 'top',
                 icon: 'success',
-                title: 'Welcome aboard!',
-                html: `<p>${planName ? `Your <strong>${planName}</strong> plan` : 'Your plan'} is active. Thank you for subscribing!</p>${
-                    canCreateRoom ? '<p>Create your first room to start meeting.</p>' : ''
+                title: t('client.welcomeAboard'),
+                html: `<p>${planName ? t('client.namedPlanActive', { plan: planName }) : t('client.planActive')}</p>${
+                    canCreateRoom ? `<p>${t('client.createYourFirstRoomToStart')}</p>` : ''
                 }`,
                 showCancelButton: canCreateRoom,
-                confirmButtonText: canCreateRoom ? '<i class="uil uil-plus"></i> Create a room' : 'Get started',
-                cancelButtonText: 'Later',
+                confirmButtonText: canCreateRoom
+                    ? `<i class="uil uil-plus"></i> ${t('common.createARoom')}`
+                    : t('client.getStarted'),
+                cancelButtonText: t('client.later'),
                 reverseButtons: true,
                 showClass: { popup: 'animate__animated animate__fadeInDown' },
                 hideClass: { popup: 'animate__animated animate__fadeOutUp' },
@@ -674,13 +690,15 @@ function showDemoAccountPrompt(currentUser) {
             sessionStorage.setItem(promptKey, 'true');
             Swal.fire({
                 icon: 'info',
-                title: 'You are exploring a shared dashboard',
+                title: t('client.youAreExploringASharedDashboard'),
                 html: `
-                    <p>This live demo is open to everyone, so rooms and changes may be visible to other visitors or reset at any time.</p>
-                    <p><strong>Create your own account for a private dashboard, persistent rooms and a workspace that is entirely yours.</strong></p>
+                    <p>${t('client.thisLiveDemoIsOpenTo')}</p>
+                    <p><strong>${t('client.createYourOwnAccountForA')}</strong></p>
                 `,
-                confirmButtonText: config?.SAAS?.enabled ? 'Create my account' : 'Create my free account',
-                cancelButtonText: 'Continue exploring',
+                confirmButtonText: config?.SAAS?.enabled
+                    ? t('client.createMyAccount')
+                    : t('client.createMyFreeAccount'),
+                cancelButtonText: t('client.continueExploring'),
                 showCancelButton: true,
                 reverseButtons: true,
                 allowOutsideClick: false,
@@ -703,7 +721,7 @@ function handleUserRoles() {
         .then((res) => {
             console.log('[API] - USER ROLES GET RESPONSE', res);
             if (res.message) {
-                popupMessage('warning', `${res.message}`);
+                popupMessage('warning', tServer(res.message));
             } else {
                 userId = res._id;
                 window.sessionStorage.userId = res._id;
@@ -769,7 +787,7 @@ function handleUserRoles() {
         .catch((err) => {
             pageLoadingOverlay.hidden = true;
             console.error('[API] - USER ROLES GET ERROR', err);
-            popupMessage('error', `USER ROLES GET error: ${err.message}`);
+            popupMessage('error', t('client.userRolesGetErrorMessage', { message: tServer(err.message) }));
         });
 }
 
@@ -878,14 +896,14 @@ function confirmLogout(logoutUrl) {
     Swal.fire({
         position: 'top',
         icon: 'question',
-        title: 'Log out',
-        text: 'Are you sure you want to log out?',
+        title: t('common.logOut'),
+        text: t('client.areYouSureYouWantTo'),
         showCancelButton: true,
         showCloseButton: true,
         focusCancel: true,
         reverseButtons: true,
-        confirmButtonText: 'Log out',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: t('common.logOut'),
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -1102,7 +1120,7 @@ function btnLoading(btn, label) {
         btn.style.pointerEvents = 'none';
         btn.innerHTML = '<span class="btn-spinner"></span>';
     } else {
-        btn.innerHTML = `<span class="btn-spinner"></span> ${label || 'Loading...'}`;
+        btn.innerHTML = `<span class="btn-spinner"></span> ${label || t('client.loading')}`;
     }
 }
 
@@ -1139,9 +1157,9 @@ function formatDurationLabel(minutes) {
     const hours = Math.floor(m / 60);
     const mins = Math.round(m % 60);
     const parts = [];
-    if (hours > 0) parts.push(`${hours}h`);
-    if (mins > 0) parts.push(`${mins}m`);
-    return parts.join(' ') || `${m}m`;
+    if (hours > 0) parts.push(t('common.hoursShort', { value: hours }));
+    if (mins > 0) parts.push(t('common.minutesShort', { value: mins }));
+    return parts.join(' ') || t('common.minutesShort', { value: m });
 }
 
 function buildDurationDropdownOptions(value) {
@@ -1338,7 +1356,7 @@ addUserPlan.addEventListener('change', () => {
 });
 refreshUsersBtn.addEventListener('click', () => {
     loadUsers();
-    popupMessage('toast', 'Users refreshed');
+    popupMessage('toast', t('client.usersRefreshed'));
 });
 deleteUsersBtn.addEventListener('click', () => {
     deleteRegularUsers();
@@ -1475,7 +1493,7 @@ document.getElementById('myInput').addEventListener('keyup', function () {
 
 function toggleAddRows() {
     if (addRowDiv.classList.contains('show')) {
-        animateCSS(addRowDiv, 'slideOutRight').then((ok) => {
+        animateCSS(addRowDiv, `slideOut${panelSide}`).then((ok) => {
             addRowDiv.classList.toggle('show');
             finishPanelClose(addRowDiv);
             hideBackdrop();
@@ -1484,13 +1502,13 @@ function toggleAddRows() {
         addRowDiv.classList.toggle('show');
         preparePanelOpen(addRowDiv, closeAddBtn);
         showBackdrop();
-        animateCSS(addRowDiv, 'slideInRight');
+        animateCSS(addRowDiv, `slideIn${panelSide}`);
     }
 }
 
 function toggleAccount() {
     if (accountDiv.classList.contains('show')) {
-        animateCSS(accountDiv, 'slideOutRight').then((ok) => {
+        animateCSS(accountDiv, `slideOut${panelSide}`).then((ok) => {
             accountDiv.classList.toggle('show');
             finishPanelClose(accountDiv);
             hideBackdrop();
@@ -1499,13 +1517,13 @@ function toggleAccount() {
         accountDiv.classList.toggle('show');
         preparePanelOpen(accountDiv, accountClose);
         showBackdrop();
-        animateCSS(accountDiv, 'slideInRight');
+        animateCSS(accountDiv, `slideIn${panelSide}`);
     }
 }
 
 function toggleSettings() {
     if (settingsDiv.classList.contains('show')) {
-        animateCSS(settingsDiv, 'slideOutRight').then((ok) => {
+        animateCSS(settingsDiv, `slideOut${panelSide}`).then((ok) => {
             settingsDiv.classList.toggle('show');
             finishPanelClose(settingsDiv);
             hideBackdrop();
@@ -1514,13 +1532,13 @@ function toggleSettings() {
         settingsDiv.classList.toggle('show');
         preparePanelOpen(settingsDiv, settingsClose);
         showBackdrop();
-        animateCSS(settingsDiv, 'slideInRight');
+        animateCSS(settingsDiv, `slideIn${panelSide}`);
     }
 }
 
 function toggleAddUserPanel() {
     if (addUserDiv.classList.contains('show')) {
-        animateCSS(addUserDiv, 'slideOutRight').then((ok) => {
+        animateCSS(addUserDiv, `slideOut${panelSide}`).then((ok) => {
             addUserDiv.classList.toggle('show');
             finishPanelClose(addUserDiv);
             hideBackdrop();
@@ -1529,7 +1547,7 @@ function toggleAddUserPanel() {
         addUserDiv.classList.toggle('show');
         preparePanelOpen(addUserDiv, closeAddUserBtn);
         showBackdrop();
-        animateCSS(addUserDiv, 'slideInRight');
+        animateCSS(addUserDiv, `slideIn${panelSide}`);
     }
 }
 
@@ -1678,7 +1696,7 @@ function loadUsers() {
         })
         .catch((err) => {
             console.error('[API] - USER GET ALL ERROR', err);
-            popupMessage('error', `Failed to load users: ${err.message}`);
+            popupMessage('error', t('client.failedToLoadUsersMessage', { message: tServer(err.message) }));
         });
 }
 
@@ -1695,22 +1713,22 @@ function getUserRow(u) {
     const selfDisabled = isSelf ? 'disabled' : '';
     const userAllow = Array.isArray(u.allow) ? u.allow : ['ALL'];
     const roomsStr = Array.isArray(u.allowedRooms) ? u.allowedRooms.join(', ') : '*';
-    const createdDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-';
+    const createdDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString(getLocale()) : '-';
     const createdISO = u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : '';
 
     const services = ['ALL', 'P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'];
 
     const roleOptions = [
-        { value: 'admin', label: 'admin' },
-        { value: 'guest', label: 'guest' },
+        { value: 'admin', label: t('client.roleAdmin') },
+        { value: 'guest', label: t('client.roleGuest') },
     ];
     const allowDropdownOptions = services.map((s) => ({ value: s, label: s }));
     const selectedAllow = userAllow[0] || 'ALL';
     const planOptions = [
-        { value: 'none', label: 'None' },
-        { value: 'monthly', label: 'Monthly' },
-        { value: 'yearly', label: 'Annual' },
-        { value: 'lifetime', label: 'Lifetime' },
+        { value: 'none', label: t('common.none') },
+        { value: 'monthly', label: t('common.monthly') },
+        { value: 'yearly', label: t('common.annual') },
+        { value: 'lifetime', label: t('common.lifetime') },
     ];
     const selectedPlan = ['monthly', 'yearly', 'lifetime'].includes(u.subscriptionType) ? u.subscriptionType : 'none';
     const subscriptionExpires = u.subscriptionExpiresAt
@@ -1720,36 +1738,36 @@ function getUserRow(u) {
     const planAttributes = `data-user-plan="${selectedPlan}" data-user-plan-active="${plan.className !== 'none'}" data-stripe-managed="${!!u.subscriptionManagedByStripe}"`;
     const planEditor = u.subscriptionManagedByStripe
         ? `<div class="user-plan-editor" ${planAttributes}>
-            <span class="user-plan-badge ${plan.className}" data-tippy-content="Managed by Stripe">${plan.label}</span>
-            <span class="user-plan-managed"><i class="uil uil-lock"></i> Stripe managed</span>
+            <span class="user-plan-badge ${plan.className}" data-tippy-content="${t('client.managedByStripe')}">${plan.label}</span>
+            <span class="user-plan-managed"><i class="uil uil-lock"></i> ${t('client.stripeManaged')}</span>
         </div>`
         : `<div class="user-plan-editor" ${planAttributes}>
             ${buildCustomDropdownHTML('uplan_' + u._id, planOptions, selectedPlan, false)}
-            <input id="uexpires_${u._id}" class="user-plan-expiry" type="date" value="${subscriptionExpires}" aria-label="Subscription expiry" ${['monthly', 'yearly'].includes(selectedPlan) ? '' : 'hidden'} />
+            <input id="uexpires_${u._id}" class="user-plan-expiry" type="date" value="${subscriptionExpires}" aria-label="${t('client.subscriptionExpiry')}" ${['monthly', 'yearly'].includes(selectedPlan) ? '' : 'hidden'} />
         </div>`;
 
     const userInlineIcons = [];
     if (u.stripeSubscriptionDashboardUrl) {
         userInlineIcons.push(
-            `<a href="${escapeHtml(u.stripeSubscriptionDashboardUrl)}" target="_blank" rel="noopener noreferrer" class="action-icon" data-tippy-content="Open subscription in Stripe" aria-label="Open ${escapeHtml(u.username)}'s subscription in Stripe"><i class="uil uil-external-link-alt" aria-hidden="true"></i></a>`
+            `<a href="${escapeHtml(u.stripeSubscriptionDashboardUrl)}" target="_blank" rel="noopener noreferrer" class="action-icon" data-tippy-content="${t('client.openSubscriptionInStripe')}" aria-label="${t('client.openUsernameSSubscriptionInStripe', { username: escapeHtml(u.username) })}"><i class="uil uil-external-link-alt" aria-hidden="true"></i></a>`
         );
     }
     userInlineIcons.push(
-        `<i id="usave_${u._id}" onclick="saveUser('${u._id}')" class="uil uil-save action-icon" data-tippy-content="Save"></i>`
+        `<i id="usave_${u._id}" onclick="saveUser('${u._id}')" class="uil uil-save action-icon" data-tippy-content="${t('common.save')}"></i>`
     );
     if (u.invitationPending && !isSelf) {
         userInlineIcons.push(
-            `<button id="uinvite_${u._id}" type="button" onclick="resendUserInvitation('${u._id}')" class="action-icon invite" data-tippy-content="Resend invite" aria-label="Resend invite to ${escapeHtml(u.email)}"><i class="uil uil-envelope-redo" aria-hidden="true"></i></button>`
+            `<button id="uinvite_${u._id}" type="button" onclick="resendUserInvitation('${u._id}')" class="action-icon invite" data-tippy-content="${t('client.resendInvite')}" aria-label="${t('client.resendInviteToEmail', { email: escapeHtml(u.email) })}"><i class="uil uil-envelope-redo" aria-hidden="true"></i></button>`
         );
     }
     if (u.twoFactorEnabled && !isSelf) {
         userInlineIcons.push(
-            `<button type="button" onclick="resetUserTwoFactor('${u._id}')" class="action-icon" data-tippy-content="Disable two-factor sign-in" aria-label="Disable two-factor sign-in for ${escapeHtml(u.email)}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
+            `<button type="button" onclick="resetUserTwoFactor('${u._id}')" class="action-icon" data-tippy-content="${t('client.disableTwoFactorSignIn')}" aria-label="${t('client.disableTwoFactorSignInFor', { email: escapeHtml(u.email) })}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
         );
     }
     if (!isSelf) {
         userInlineIcons.push(
-            `<i id="udel_${u._id}" onclick="deleteUser('${u._id}')" class="uil uil-trash-alt action-icon danger" data-tippy-content="Delete"></i>`
+            `<i id="udel_${u._id}" onclick="deleteUser('${u._id}')" class="uil uil-trash-alt action-icon danger" data-tippy-content="${t('common.delete')}"></i>`
         );
     }
 
@@ -1762,12 +1780,12 @@ function getUserRow(u) {
         buildCustomDropdownHTML('uallow_' + u._id, allowDropdownOptions, selectedAllow),
         `<input id="urooms_${u._id}" type="text" value="${escapeHtml(roomsStr)}" />`,
         `<label class="user-active-badge ${u.active ? 'active' : 'inactive'}">
-            <input id="uactive_${u._id}" type="checkbox" ${activeChecked} ${selfDisabled} onchange="this.parentElement.className='user-active-badge '+(this.checked?'active':'inactive');this.parentElement.querySelector('span').textContent=this.checked?'Active':'Inactive'" />
-            <span>${u.active ? 'Active' : 'Inactive'}</span>
+            <input id="uactive_${u._id}" type="checkbox" ${activeChecked} ${selfDisabled} onchange="this.parentElement.className='user-active-badge '+(this.checked?'active':'inactive');this.parentElement.querySelector('span').textContent=t(this.checked?'client.active':'client.inactive')" />
+            <span>${u.active ? t('client.active') : t('client.inactive')}</span>
         </label>`,
         u.twoFactorEnabled
-            ? `<span class="user-2fa-badge on" data-tippy-content="Two-factor sign-in enabled"><i class="uil uil-shield-check" aria-hidden="true"></i> On</span>`
-            : `<span class="user-2fa-badge off" data-tippy-content="Two-factor sign-in not enabled"><i class="uil uil-shield" aria-hidden="true"></i> Off</span>`,
+            ? `<span class="user-2fa-badge on" data-tippy-content="${t('client.twoFactorSignInEnabled')}"><i class="uil uil-shield-check" aria-hidden="true"></i> ${t('common.on')}</span>`
+            : `<span class="user-2fa-badge off" data-tippy-content="${t('client.twoFactorSignInNotEnabled')}"><i class="uil uil-shield" aria-hidden="true"></i> ${t('common.off')}</span>`,
         planEditor,
         `<span data-date="${createdISO}">${createdDate}</span>`,
         actionsHtml,
@@ -1779,15 +1797,15 @@ function getUserPlan(u) {
     const notExpired = !u.subscriptionExpiresAt || new Date(u.subscriptionExpiresAt).getTime() > Date.now();
 
     if (u.subscriptionType === 'lifetime' && isActive) {
-        return { label: 'Lifetime', className: 'lifetime' };
+        return { label: t('common.lifetime'), className: 'lifetime' };
     }
     if (u.subscriptionType === 'monthly' && isActive && notExpired) {
-        return { label: 'Monthly', className: 'monthly' };
+        return { label: t('common.monthly'), className: 'monthly' };
     }
     if (u.subscriptionType === 'yearly' && isActive && notExpired) {
-        return { label: 'Annual', className: 'yearly' };
+        return { label: t('common.annual'), className: 'yearly' };
     }
-    return { label: 'None', className: 'none' };
+    return { label: t('common.none'), className: 'none' };
 }
 
 function updateUserPlanExpiry(id) {
@@ -1835,7 +1853,7 @@ function saveUser(id) {
         const subscriptionExpiry = document.getElementById(`uexpires_${id}`).value;
         const isRecurringPlan = ['monthly', 'yearly'].includes(subscriptionType);
         if (isRecurringPlan && (!subscriptionExpiry || new Date(`${subscriptionExpiry}T23:59:59.999Z`) <= new Date())) {
-            popupMessage('warning', 'Select a future expiry date for recurring plans');
+            popupMessage('warning', t('client.selectAFutureExpiryDateFor'));
             return;
         }
 
@@ -1853,9 +1871,9 @@ function saveUser(id) {
             .then((res) => {
                 console.log('[API] - USER UPDATE RESPONSE', res);
                 if (res && res.message) {
-                    popupMessage('warning', res.message);
+                    popupMessage('warning', tServer(res.message));
                 } else {
-                    popupMessage('toast', 'User updated successfully');
+                    popupMessage('toast', t('client.userUpdatedSuccessfully'));
                     saved = true;
                     loadUsers();
                     loadDashboardStats();
@@ -1866,7 +1884,12 @@ function saveUser(id) {
             })
             .catch((err) => {
                 console.error('[API] - USER UPDATE ERROR', err);
-                popupMessage('error', `Failed to update user: ${err.response?.data?.message || err.message}`);
+                popupMessage(
+                    'error',
+                    t('client.failedToUpdateUserMessage', {
+                        message: tServer(err.response?.data?.message || err.message),
+                    })
+                );
             })
             .finally(() => {
                 if (saveBtn) {
@@ -1882,13 +1905,13 @@ function saveUser(id) {
             allowEscapeKey: false,
             position: 'top',
             icon: 'warning',
-            title: 'Assign admin role',
-            text: 'Are you sure you want to assign the admin role to this user?',
+            title: t('client.assignAdminRole'),
+            text: t('client.areYouSureYouWantToAssign'),
             showCancelButton: true,
             focusCancel: true,
             reverseButtons: true,
-            confirmButtonText: 'Assign admin role',
-            cancelButtonText: 'Cancel',
+            confirmButtonText: t('client.assignAdminRole'),
+            cancelButtonText: t('common.cancel'),
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         }).then((result) => {
@@ -1901,7 +1924,7 @@ function saveUser(id) {
 
 function deleteUser(id) {
     if (id === userId) {
-        popupMessage('warning', 'You cannot delete your own account from here. Use Account settings.');
+        popupMessage('warning', t('client.youCannotDeleteYourOwnAccount'));
         return;
     }
     Swal.fire({
@@ -1909,14 +1932,14 @@ function deleteUser(id) {
         allowEscapeKey: false,
         position: 'top',
         icon: 'warning',
-        title: 'Delete user',
-        text: 'Are you sure you want to delete this user and all their associated data?',
+        title: t('client.deleteUser'),
+        text: t('client.areYouSureYouWantToDelete'),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Delete user',
-        cancelButtonText: 'Keep user',
+        confirmButtonText: t('client.deleteUser'),
+        cancelButtonText: t('client.keepUser'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -1924,13 +1947,13 @@ function deleteUser(id) {
             userDelete(id)
                 .then((res) => {
                     console.log('[API] - USER DELETE RESPONSE', res);
-                    popupMessage('toast', 'User deleted successfully');
+                    popupMessage('toast', t('client.userDeletedSuccessfully'));
                     loadUsers();
                     loadDashboardStats();
                 })
                 .catch((err) => {
                     console.error('[API] - USER DELETE ERROR', err);
-                    popupMessage('error', `Failed to delete user: ${err.message}`);
+                    popupMessage('error', t('client.failedToDeleteUserMessage', { message: tServer(err.message) }));
                 });
         }
     });
@@ -1942,14 +1965,14 @@ function deleteRegularUsers() {
         allowEscapeKey: false,
         position: 'top',
         icon: 'warning',
-        title: 'Delete all regular users?',
-        text: 'This permanently deletes every non-admin, non-demo user without an active subscription, including all their associated data. Admin, demo, active lifetime, and active unexpired monthly or annual accounts will be kept.',
+        title: t('client.deleteAllRegularUsers'),
+        text: t('client.thisPermanentlyDeletesEveryNonAdmin'),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Delete users',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: t('client.deleteUsers'),
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -1959,13 +1982,13 @@ function deleteRegularUsers() {
         userDeleteRegularUsers()
             .then((res) => {
                 console.log('[API] - REGULAR USERS DELETE RESPONSE', res);
-                popupMessage('toast', res.message);
+                popupMessage('toast', tServer(res.message));
                 loadUsers();
                 loadDashboardStats();
             })
             .catch((err) => {
                 console.error('[API] - REGULAR USERS DELETE ERROR', err);
-                popupMessage('error', `Failed to delete users: ${err.message}`);
+                popupMessage('error', t('client.failedToDeleteUsersMessage', { message: tServer(err.message) }));
             })
             .finally(() => {
                 deleteUsersBtn.disabled = false;
@@ -1984,7 +2007,7 @@ function getUsersFilterSummary() {
 function exportUsers() {
     const totalCount = usersDataTable.rows().count();
     if (totalCount === 0) {
-        popupMessage('info', 'There are no users to export');
+        popupMessage('info', t('client.thereAreNoUsersToExport'));
         return;
     }
     const filteredIds = usersDataTable
@@ -1999,17 +2022,19 @@ function exportUsers() {
         allowEscapeKey: false,
         position: 'top',
         icon: 'info',
-        title: 'Export users backup',
+        title: t('client.exportUsersBackup'),
         html: `<div class="users-backup-dialog">
-            <p>The file includes password hashes and Stripe billing IDs, so users can sign in again after a restore. Store it somewhere safe and never share it.</p>
-            ${canExportFiltered ? '<p>A filtered export only contains users matching the current search and filters. Use <b>Export all</b> for a full backup.</p>' : ''}
+            <p>${t('client.theFileIncludesPasswordHashesAnd')}</p>
+            ${canExportFiltered ? `<p>${t('client.aFilteredExportOnlyContainsUsers')}</p>` : ''}
         </div>`,
         showCancelButton: true,
         showDenyButton: canExportFiltered,
         reverseButtons: true,
-        confirmButtonText: canExportFiltered ? `Export filtered (${filteredIds.length})` : `Export all (${totalCount})`,
-        denyButtonText: `Export all (${totalCount})`,
-        cancelButtonText: 'Cancel',
+        confirmButtonText: canExportFiltered
+            ? t('client.exportFilteredValue', { value: filteredIds.length })
+            : t('client.exportAllValue', { value: totalCount }),
+        denyButtonText: t('client.exportAllValue', { value: totalCount }),
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -2023,7 +2048,7 @@ function downloadUsersBackup(ids) {
     userExport()
         .then((backup) => {
             if (!backup || !Array.isArray(backup.users)) {
-                throw new Error(backup?.message || 'Unexpected export response');
+                throw new Error(backup?.message || t('client.unexpectedExportResponse'));
             }
             const idSet = ids ? new Set(ids) : null;
             const users = idSet ? backup.users.filter((u) => idSet.has(String(u._id))) : backup.users;
@@ -2042,19 +2067,20 @@ function downloadUsersBackup(ids) {
             link.download = `mirotalk-users-${scope}-${stamp}.json`;
             link.click();
             URL.revokeObjectURL(url);
-            popupMessage('toast', `Exported ${users.length} user${users.length === 1 ? '' : 's'}`);
+            popupMessage('toast', t('client.usersExported', { count: users.length }));
         })
         .catch((err) => {
             console.error('[API] - USERS EXPORT ERROR', err);
-            popupMessage('error', `Failed to export users: ${escapeHtml(err.response?.data?.message || err.message)}`);
+            popupMessage(
+                'error',
+                t('client.failedToExportUsersMessage', {
+                    message: escapeHtml(tServer(err.response?.data?.message || err.message)),
+                })
+            );
         })
         .finally(() => {
             exportUsersBtn.disabled = false;
         });
-}
-
-function formatUserCount(count) {
-    return `${count} user${count === 1 ? '' : 's'}`;
 }
 
 function buildUsersImportCounts(counts) {
@@ -2069,7 +2095,7 @@ function buildUsersImportIssues(items, total) {
     const hidden = total - shown.length;
     return `<ul class="users-import-issues">
         ${shown.map(([label, detail]) => `<li>${escapeHtml(label)}: ${escapeHtml(detail)}</li>`).join('')}
-        ${hidden > 0 ? `<li>…and ${hidden} more</li>` : ''}
+        ${hidden > 0 ? `<li>${t('client.andMore', { count: hidden })}</li>` : ''}
     </ul>`;
 }
 
@@ -2077,10 +2103,10 @@ function buildStripeSyncSummary(report, stripeResults) {
     const linked = report.stripeLinkedCount || 0;
     if (!linked) return '';
     if (!report.stripeSyncAvailable) {
-        return `<p>${formatUserCount(linked)} linked to Stripe, but Stripe is not enabled on this server, so their billing will not be re-synced.</p>`;
+        return `<p>${t('client.stripeLinkedDisabled', { count: linked })}</p>`;
     }
     if (report.dryRun) {
-        return `<p>${formatUserCount(linked)} linked to Stripe. Their plan and billing status will be re-synced from Stripe after the import.</p>`;
+        return `<p>${t('client.stripeLinkedResync', { count: linked })}</p>`;
     }
     if (!stripeResults) return '';
 
@@ -2089,35 +2115,40 @@ function buildStripeSyncSummary(report, stripeResults) {
         .filter((item) => item.status === 'updated' || item.status === 'error')
         .map((item) => [
             item.email || item.id,
-            item.status === 'error' ? `Failed: ${item.message}` : item.changes.join('; '),
+            item.status === 'error'
+                ? t('client.failedWithReason', { message: tServer(item.message) })
+                : item.changes.map(tServer).join('; '),
         ]);
-    return `<p class="users-import-section">Stripe re-sync</p>
+    return `<p class="users-import-section">${t('client.stripeReSync')}</p>
         ${buildUsersImportCounts([
-            ['Updated from Stripe', countOf('updated')],
-            ['Already up to date', countOf('unchanged') + countOf('skipped')],
-            ['Failed', countOf('error')],
+            [t('client.updatedFromStripe'), countOf('updated')],
+            [t('client.alreadyUpToDate'), countOf('unchanged') + countOf('skipped')],
+            [t('client.failed'), countOf('error')],
         ])}
         ${buildUsersImportIssues(details, details.length)}`;
 }
 
 function buildUsersImportSummary(report, stripeResults) {
     const counts = [
-        ['Users in file', report.total],
-        [report.dryRun ? 'Will be created' : 'Created', report.dryRun ? report.toCreate : report.created],
-        ['Skipped', report.skippedCount],
-        ['Invalid', report.invalidCount],
+        [t('client.usersInFile'), report.total],
+        [
+            report.dryRun ? t('client.willBeCreated') : t('client.created'),
+            report.dryRun ? report.toCreate : report.created,
+        ],
+        [t('client.skipped'), report.skippedCount],
+        [t('client.invalid'), report.invalidCount],
     ];
-    if (!report.dryRun && report.failed) counts.push(['Failed', report.failed]);
+    if (!report.dryRun && report.failed) counts.push([t('client.failed'), report.failed]);
 
     const issues = [...(report.skipped || []), ...(report.invalid || [])].map((item) => [
-        item.email || `Record #${item.index + 1}`,
-        item.reason,
+        item.email || t('client.recordNumber', { number: item.index + 1 }),
+        tServer(item.reason),
     ]);
 
     return `<div class="users-backup-dialog">
         ${buildUsersImportCounts(counts)}
         ${buildUsersImportIssues(issues, report.skippedCount + report.invalidCount)}
-        <p>Existing users are never modified.</p>
+        <p>${t('client.existingUsersAreNeverModified')}</p>
         ${buildStripeSyncSummary(report, stripeResults)}
     </div>`;
 }
@@ -2129,8 +2160,8 @@ async function syncImportedUsersWithStripe(ids) {
         allowOutsideClick: false,
         allowEscapeKey: false,
         position: 'top',
-        title: 'Syncing billing with Stripe',
-        html: `<div class="users-backup-dialog"><p id="users-stripe-sync-progress">0 / ${ids.length} users</p></div>`,
+        title: t('client.syncingBillingWithStripe'),
+        html: `<div class="users-backup-dialog"><p id="users-stripe-sync-progress">${t('client.usersProgress', { done: 0, count: ids.length })}</p></div>`,
         showConfirmButton: false,
         didOpen: () => Swal.showLoading(),
     });
@@ -2138,14 +2169,19 @@ async function syncImportedUsersWithStripe(ids) {
         const batch = ids.slice(i, i + batchSize);
         try {
             const response = await stripeSyncUsers(batch);
-            if (!Array.isArray(response?.results)) throw new Error(response?.message || 'Unexpected sync response');
+            if (!Array.isArray(response?.results))
+                throw new Error(response?.message || t('client.unexpectedSyncResponse'));
             results.push(...response.results);
         } catch (err) {
-            const message = err.response?.data?.message || err.message;
+            const message = tServer(err.response?.data?.message || err.message);
             results.push(...batch.map((id) => ({ id, email: null, status: 'error', changes: [], message })));
         }
         const progress = document.getElementById('users-stripe-sync-progress');
-        if (progress) progress.textContent = `${Math.min(i + batchSize, ids.length)} / ${ids.length} users`;
+        if (progress)
+            progress.textContent = t('client.usersProgress', {
+                done: Math.min(i + batchSize, ids.length),
+                count: ids.length,
+            });
     }
     console.log('[API] - USERS STRIPE SYNC RESPONSE', results);
     return results;
@@ -2157,27 +2193,27 @@ function isUsersImportReport(report) {
 
 async function importUsersBackup(file) {
     if (file.size > USERS_BACKUP_MAX_BYTES) {
-        popupMessage('warning', 'The backup file is larger than 20 MB');
+        popupMessage('warning', t('client.theBackupFileIsLargerThan'));
         return;
     }
     let backup;
     try {
         backup = JSON.parse(await file.text());
     } catch (err) {
-        popupMessage('error', 'The selected file is not a valid JSON backup');
+        popupMessage('error', t('client.theSelectedFileIsNotA'));
         return;
     }
 
     importUsersBtn.disabled = true;
     try {
         const preview = await userImport(backup, true);
-        if (!isUsersImportReport(preview)) throw new Error(preview?.message || 'Unexpected import response');
+        if (!isUsersImportReport(preview)) throw new Error(preview?.message || t('client.unexpectedImportResponse'));
 
         if (preview.toCreate === 0) {
             Swal.fire({
                 position: 'top',
                 icon: 'info',
-                title: 'Nothing to import',
+                title: t('client.nothingToImport'),
                 html: buildUsersImportSummary(preview),
                 showClass: { popup: 'animate__animated animate__fadeInDown' },
                 hideClass: { popup: 'animate__animated animate__fadeOutUp' },
@@ -2190,19 +2226,19 @@ async function importUsersBackup(file) {
             allowEscapeKey: false,
             position: 'top',
             icon: 'question',
-            title: 'Import users?',
+            title: t('client.importUsers'),
             html: buildUsersImportSummary(preview),
             showCancelButton: true,
             reverseButtons: true,
-            confirmButtonText: `Import ${preview.toCreate} user${preview.toCreate === 1 ? '' : 's'}`,
-            cancelButtonText: 'Cancel',
+            confirmButtonText: t('client.importUsersButton', { count: preview.toCreate }),
+            cancelButtonText: t('common.cancel'),
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         });
         if (!result.isConfirmed) return;
 
         const report = await userImport(backup, false);
-        if (!isUsersImportReport(report)) throw new Error(report?.message || 'Unexpected import response');
+        if (!isUsersImportReport(report)) throw new Error(report?.message || t('client.unexpectedImportResponse'));
         console.log('[API] - USERS IMPORT RESPONSE', report);
         const stripeResults =
             report.stripeSyncAvailable && report.stripeSyncIds?.length
@@ -2214,14 +2250,19 @@ async function importUsersBackup(file) {
         Swal.fire({
             position: 'top',
             icon: hasProblems ? 'warning' : 'success',
-            title: 'Import finished',
+            title: t('client.importFinished'),
             html: buildUsersImportSummary(report, stripeResults),
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         });
     } catch (err) {
         console.error('[API] - USERS IMPORT ERROR', err);
-        popupMessage('error', `Failed to import users: ${escapeHtml(err.response?.data?.message || err.message)}`);
+        popupMessage(
+            'error',
+            t('client.failedToImportUsersMessage', {
+                message: escapeHtml(tServer(err.response?.data?.message || err.message)),
+            })
+        );
     } finally {
         importUsersBtn.disabled = false;
     }
@@ -2244,7 +2285,7 @@ function createUser() {
                 field.style.boxShadow = isEmpty ? '0 0 0 2px var(--danger-bg-light)' : '';
             }
         });
-        popupMessage('warning', 'Username, email, and password are required');
+        popupMessage('warning', t('client.usernameEmailAndPasswordAreRequired'));
         return;
     }
 
@@ -2253,7 +2294,7 @@ function createUser() {
 
     const isRecurringPlan = ['monthly', 'yearly'].includes(subscriptionType);
     if (isRecurringPlan && (!subscriptionExpiry || new Date(`${subscriptionExpiry}T23:59:59.999Z`) <= new Date())) {
-        popupMessage('warning', 'Select a future expiry date for recurring plans');
+        popupMessage('warning', t('client.selectAFutureExpiryDateFor'));
         return;
     }
 
@@ -2274,13 +2315,13 @@ function createUser() {
         subscriptionExpiresAt: isRecurringPlan ? `${subscriptionExpiry}T23:59:59.999Z` : null,
     };
 
-    btnLoading(addUserBtn, 'Creating...');
+    btnLoading(addUserBtn, t('client.creating'));
 
     userAdminCreate(data)
         .then((res) => {
             console.log('[API] - USER CREATE RESPONSE', res);
             if (res && res.message && !res._id) {
-                popupMessage('info', res.message);
+                popupMessage('info', tServer(res.message));
             } else if (res && res._id) {
                 toggleAddUserPanel();
                 loadUsers();
@@ -2290,8 +2331,8 @@ function createUser() {
         })
         .catch((err) => {
             console.error('[API] - USER CREATE ERROR', err);
-            const msg = err.response?.data?.message || err.message;
-            popupMessage('error', `Failed to create user: ${msg}`);
+            const msg = tServer(err.response?.data?.message || err.message);
+            popupMessage('error', t('client.failedToCreateUserMessage', { message: msg }));
         })
         .finally(() => {
             btnReset(addUserBtn);
@@ -2304,12 +2345,12 @@ function promptSendInvitation(username, email) {
         allowEscapeKey: true,
         position: 'top',
         icon: 'success',
-        title: 'User Created',
-        html: `Send <strong>${escapeHtml(email)}</strong> a secure link to set their password?`,
+        title: t('client.userCreated'),
+        html: t('client.sendEmailASecureLinkTo', { email: escapeHtml(email) }),
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: '<i class="uil uil-envelope-send"></i> Send Invitation',
-        cancelButtonText: 'Skip',
+        confirmButtonText: `<i class="uil uil-envelope-send"></i> ${t('client.sendInvitation')}`,
+        cancelButtonText: t('client.skip'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -2317,15 +2358,15 @@ function promptSendInvitation(username, email) {
             userSendInvitation({ username, email })
                 .then((res) => {
                     console.log('[API] - SEND INVITATION RESPONSE', res);
-                    popupMessage('toast', 'Invitation email sent successfully');
+                    popupMessage('toast', t('client.invitationEmailSentSuccessfully'));
                 })
                 .catch((err) => {
                     console.error('[API] - SEND INVITATION ERROR', err);
-                    const msg = err.response?.data?.message || err.message;
-                    popupMessage('error', `Failed to send invitation: ${msg}`);
+                    const msg = tServer(err.response?.data?.message || err.message);
+                    popupMessage('error', t('client.failedToSendInvitationMessage', { message: msg }));
                 });
         } else {
-            popupMessage('toast', 'User created successfully');
+            popupMessage('toast', t('client.userCreatedSuccessfully'));
         }
     });
 }
@@ -2333,30 +2374,30 @@ function promptSendInvitation(username, email) {
 function resendUserInvitation(id) {
     const username = document.getElementById(`uname_${id}`)?.value;
     const email = document.getElementById(`uemail_${id}`)?.value;
-    if (!username || !email) return popupMessage('error', 'Unable to identify this user');
+    if (!username || !email) return popupMessage('error', t('client.unableToIdentifyThisUser'));
 
     Swal.fire({
         position: 'top',
         icon: 'question',
-        title: 'Resend account invitation?',
-        html: `Send <strong>${escapeHtml(email)}</strong> a new password setup link? The previous link will stop working.`,
+        title: t('client.resendAccountInvitation'),
+        html: t('client.sendEmailANewPasswordSetup', { email: escapeHtml(email) }),
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: '<i class="uil uil-envelope-redo"></i> Resend invite',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: `<i class="uil uil-envelope-redo"></i> ${t('client.resendInvite')}`,
+        cancelButtonText: t('common.cancel'),
     }).then((result) => {
         if (!result.isConfirmed) return;
         const inviteButton = document.getElementById(`uinvite_${id}`);
         if (inviteButton) btnLoading(inviteButton);
         userSendInvitation({ username, email })
             .then(() => {
-                popupMessage('toast', 'A new account setup link was sent');
+                popupMessage('toast', t('client.aNewAccountSetupLinkWas'));
                 loadUsers();
             })
             .catch((err) => {
                 console.error('[API] - RESEND INVITATION ERROR', err);
-                const message = err.response?.data?.message || err.message;
-                popupMessage('error', `Failed to resend invitation: ${message}`);
+                const message = tServer(err.response?.data?.message || err.message);
+                popupMessage('error', t('client.failedToResendInvitationMessage', { message }));
                 if (inviteButton) btnReset(inviteButton);
             });
     });
@@ -2364,37 +2405,37 @@ function resendUserInvitation(id) {
 
 function resetUserTwoFactor(id) {
     if (id === userId) {
-        popupMessage('warning', 'Use Account > Two-factor sign-in to manage your own account.');
+        popupMessage('warning', t('client.useAccountTwoFactorSignIn'));
         return;
     }
-    const email = document.getElementById(`uemail_${id}`)?.value || 'this user';
+    const email = document.getElementById(`uemail_${id}`)?.value || t('client.thisUser');
 
     Swal.fire({
         allowOutsideClick: false,
         allowEscapeKey: false,
         position: 'top',
         icon: 'warning',
-        title: 'Disable two-factor sign-in?',
-        html: `<strong>${escapeHtml(email)}</strong> will be able to sign in with username and password only. Their authenticator and backup codes will stop working, and they can turn two-factor sign-in on again from Account settings.`,
+        title: t('client.disableTwoFactorSignIn2'),
+        html: t('client.emailWillBeAbleToSign', { email: escapeHtml(email) }),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: '<i class="uil uil-shield-slash"></i> Disable 2FA',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: `<i class="uil uil-shield-slash"></i> ${t('client.disable2fa')}`,
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
         if (!result.isConfirmed) return;
         twoFactorAdminReset(id)
             .then(() => {
-                popupMessage('toast', 'Two-factor sign-in disabled');
+                popupMessage('toast', t('client.twoFactorSignInDisabled'));
                 loadUsers();
             })
             .catch((err) => {
                 console.error('[API] - TWO-FACTOR RESET ERROR', err);
-                const message = err.response?.data?.message || err.message;
-                popupMessage('error', `Failed to disable two-factor sign-in: ${message}`);
+                const message = tServer(err.response?.data?.message || err.message);
+                popupMessage('error', t('client.failedToDisableTwoFactorSign', { message }));
             });
     });
 }
@@ -2440,7 +2481,7 @@ async function loadRooms({ keepUnsaved = false } = {}) {
 
 function showRoomsLoadError(err) {
     console.error('[API] - GET ALL ROOMS ERROR', err);
-    popupMessage('error', `API GET ALL ROOMS error: ${err.message}`);
+    popupMessage('error', t('client.apiGetAllRoomsErrorMessage', { message: tServer(err.message) }));
 }
 
 async function showDataTable() {
@@ -2455,14 +2496,14 @@ async function showDataTable() {
                         allowEscapeKey: false,
                         position: 'top',
                         icon: 'warning',
-                        title: 'Expired rooms found',
-                        text: `You have ${pastRooms.length} expired room${pastRooms.length > 1 ? 's' : ''}. Would you like to delete them?${linkedDeleteWarning(pastRooms.map((room) => room._id))}`,
+                        title: t('client.expiredRoomsFound'),
+                        text: `${t('client.expiredRoomsFoundText', { count: pastRooms.length })}${linkedDeleteWarning(pastRooms.map((room) => room._id))}`,
                         showCancelButton: true,
                         focusCancel: true,
                         customClass: { confirmButton: 'swal-action-danger' },
                         reverseButtons: true,
-                        confirmButtonText: 'Delete expired rooms',
-                        cancelButtonText: 'Keep rooms',
+                        confirmButtonText: t('client.deleteExpiredRooms'),
+                        cancelButtonText: t('client.keepRooms'),
                         showClass: { popup: 'animate__animated animate__fadeInDown' },
                         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
                     }).then((result) => {
@@ -2475,14 +2516,14 @@ async function showDataTable() {
                                     dataTable.draw();
                                     toggleRoomsList(dataTable.rows().count() > 0);
                                     debouncedLoadStats();
-                                    popupMessage(
-                                        'toast',
-                                        `${pastIds.length} expired room${pastIds.length > 1 ? 's' : ''} deleted`
-                                    );
+                                    popupMessage('toast', t('client.expiredRoomsDeleted', { count: pastIds.length }));
                                 })
                                 .catch((err) => {
                                     console.log('[API] - DELETE PAST ROOMS ERROR', err);
-                                    popupMessage('error', `Failed to delete expired rooms: ${err.message}`);
+                                    popupMessage(
+                                        'error',
+                                        t('client.failedToDeleteExpiredRoomsMessage', { message: tServer(err.message) })
+                                    );
                                 });
                         }
                     });
@@ -2519,17 +2560,17 @@ function addRow() {
         }
     });
     if (!allValid) {
-        popupMessage('warning', 'Please fill in all required fields');
+        popupMessage('warning', t('client.pleaseFillInAllRequiredFields'));
         return false;
     }
 
-    btnLoading(addRowBtn, 'Creating...');
+    btnLoading(addRowBtn, t('client.creating'));
 
     roomCreate(data)
         .then((res) => {
             console.log('[API] - ROOM CREATE RESPONSE', res);
             if (res.message) {
-                popupMessage('warning', `${res.message}`);
+                popupMessage('warning', tServer(res.message));
                 removeLastRow();
             } else {
                 const tableRow = getRow(res);
@@ -2546,7 +2587,10 @@ function addRow() {
         })
         .catch((err) => {
             console.error('[API] - ROOM CREATE ERROR', err);
-            popupMessage('error', `API ROOM CREATE error: ${err.response?.data?.message || err.message}`);
+            popupMessage(
+                'error',
+                t('client.apiRoomCreateErrorMessage', { message: tServer(err.response?.data?.message || err.message) })
+            );
         })
         .finally(() => {
             btnReset(addRowBtn);
@@ -2555,18 +2599,18 @@ function addRow() {
 
 function recurringBadgeTooltip(obj, recurring) {
     try {
-        if (!obj || !obj.date || !obj.time) return 'Recurring weekly invitation active';
-        const day = new Date(`${obj.date}T00:00:00Z`).toLocaleDateString(undefined, {
+        if (!obj || !obj.date || !obj.time) return t('client.recurringWeeklyInvitationActive');
+        const day = new Date(`${obj.date}T00:00:00Z`).toLocaleDateString(getLocale(), {
             weekday: 'short',
             timeZone: 'UTC',
         });
         const zone = obj.timezone || 'UTC';
         const recipients = recurring && Array.isArray(recurring.recipients) ? recurring.recipients.length : 0;
-        const recLabel = recipients ? ` • ${recipients} recipient${recipients === 1 ? '' : 's'}` : '';
+        const recLabel = recipients ? ` • ${t('client.recipientCount', { count: recipients })}` : '';
         const durLabel = obj && obj.duration ? ` • ${formatDurationLabel(obj.duration)}` : '';
-        return `Recurring weekly • ${day} ${obj.time} (${zone})${durLabel}${recLabel}`;
+        return `${t('client.recurringWeekly')} • ${day} ${obj.time} (${zone})${durLabel}${recLabel}`;
     } catch (_) {
-        return 'Recurring weekly invitation active';
+        return t('client.recurringWeeklyInvitationActive');
     }
 }
 
@@ -2576,7 +2620,7 @@ function recurringBadgeTooltipHTML(obj, recurring) {
     let nextLabel = '—';
     try {
         if (obj && obj.date && obj.time) {
-            const day = new Date(`${obj.date}T00:00:00Z`).toLocaleDateString(undefined, {
+            const day = new Date(`${obj.date}T00:00:00Z`).toLocaleDateString(getLocale(), {
                 weekday: 'short',
                 timeZone: 'UTC',
             });
@@ -2585,14 +2629,16 @@ function recurringBadgeTooltipHTML(obj, recurring) {
     } catch (_) {}
 
     const recipients = recurring && Array.isArray(recurring.recipients) ? recurring.recipients.length : 0;
-    const recipientsLine = recipients ? `${recipients} recipient${recipients === 1 ? '' : 's'}` : 'No recipients';
+    const recipientsLine = recipients ? t('client.recipientCount', { count: recipients }) : t('client.noRecipients');
 
     let lastLine = '';
     if (recurring && recurring.lastRunAt) {
         try {
             const last = new Date(recurring.lastRunAt);
             if (!isNaN(last.getTime())) {
-                lastLine = `Last sent: ${last.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ${last.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+                lastLine = t('client.lastSent', {
+                    date: `${last.toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' })} ${last.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })}`,
+                });
             }
         } catch (_) {}
     }
@@ -2600,7 +2646,7 @@ function recurringBadgeTooltipHTML(obj, recurring) {
     const tpl = document.getElementById('recurringTooltipTemplate');
     if (!tpl || !tpl.content) {
         // Fallback (template missing) — minimal plain text so tippy still renders something.
-        return `Recurring weekly • Next: ${nextLabel} • ${recipientsLine}`;
+        return `${t('client.recurringWeekly')} • ${t('client.nextOccurrence', { date: nextLabel })} • ${recipientsLine}`;
     }
 
     const frag = tpl.content.cloneNode(true);
@@ -2673,61 +2719,65 @@ function getRow(obj) {
     const eventLocked = isPast || !!event;
     let linkBadge = '';
     if (booking) {
-        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${escapeHtml(`Booked by ${booking.guestName}. Click to view the booking`)}"><i class="uil uil-calendar-alt"></i>Booked</button>`;
+        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${escapeHtml(t('client.bookedByGuestNameClickTo', { guestName: booking.guestName }))}"><i class="uil uil-calendar-alt"></i>${t('client.booked')}</button>`;
     } else if (event) {
-        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${event.published ? 'Public event' : 'Draft event'}. Click to view the event"><i class="uil uil-ticket"></i>Event</button>`;
+        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${event.published ? t('client.publicEventClickToView') : t('client.draftEventClickToView')}"><i class="uil uil-ticket"></i>${t('client.event')}</button>`;
     }
     const automationBadges = [];
     if (recurring) {
         automationBadges.push(
-            `<button id="${obj._id}_recurring" type="button" class="recurring-badge" onclick="disableRecurringInvitation('${obj._id}')" data-tippy="${escapeHtml(recurringBadgeTooltip(obj, recurring))}, click to disable" data-tippy-html="${encodeURIComponent(recurringBadgeTooltipHTML(obj, recurring))}"><i class="uil uil-sync"></i>Recurring</button>`
+            `<button id="${obj._id}_recurring" type="button" class="recurring-badge" onclick="disableRecurringInvitation('${obj._id}')" data-tippy="${escapeHtml(t('client.clickToDisable', { details: recurringBadgeTooltip(obj, recurring) }))}" data-tippy-html="${encodeURIComponent(recurringBadgeTooltipHTML(obj, recurring))}"><i class="uil uil-sync"></i>${t('client.recurring')}</button>`
         );
     }
     if (reminder) {
         const status = reminder.status || (reminder.enabled ? 'scheduled' : 'sent');
-        const reminderAt = reminder.scheduledFor ? new Date(reminder.scheduledFor).toLocaleString() : '';
+        const reminderAt = reminder.scheduledFor ? new Date(reminder.scheduledFor).toLocaleString(getLocale()) : '';
         const attempts = Number(reminder.attempts) || 0;
         const tooltip =
             status === 'scheduled'
-                ? `Reminder scheduled for ${reminderAt}. Click to cancel`
+                ? t('client.reminderScheduledForReminderAtClick', { reminderAt })
                 : status === 'sent'
-                  ? `Reminder sent${reminder.sentAt ? ` at ${new Date(reminder.sentAt).toLocaleString()}` : ''}`
+                  ? reminder.sentAt
+                      ? t('client.reminderSentAt', { date: new Date(reminder.sentAt).toLocaleString(getLocale()) })
+                      : t('client.reminderSent')
                   : status === 'retrying'
-                    ? `Reminder delivery retrying after ${attempts} attempt${attempts === 1 ? '' : 's'}`
+                    ? t('client.reminderRetrying', { count: attempts })
                     : status === 'failed'
-                      ? `Reminder delivery failed${reminder.lastError ? `: ${reminder.lastError}` : ''}`
-                      : 'Reminder queued for delivery';
+                      ? reminder.lastError
+                          ? t('client.reminderFailedWithReason', { message: tServer(reminder.lastError) })
+                          : t('client.reminderFailed')
+                      : t('client.reminderQueuedForDelivery');
         if (status === 'scheduled') {
             automationBadges.push(
-                `<button id="${obj._id}_reminder" type="button" class="recurring-badge reminder-badge" onclick="disableRoomReminder('${obj._id}')" data-tippy-content="${escapeHtml(tooltip)}"><i class="uil uil-bell"></i>Reminder</button>`
+                `<button id="${obj._id}_reminder" type="button" class="recurring-badge reminder-badge" onclick="disableRoomReminder('${obj._id}')" data-tippy-content="${escapeHtml(tooltip)}"><i class="uil uil-bell"></i>${t('client.reminder')}</button>`
             );
         } else if (status !== 'canceled') {
             const icon =
                 status === 'sent' ? 'uil-check' : status === 'failed' ? 'uil-exclamation-triangle' : 'uil-clock';
             automationBadges.push(
-                `<span id="${obj._id}_reminder" class="recurring-badge reminder-badge-${status}" data-tippy-content="${escapeHtml(tooltip)}"><i class="uil ${icon}"></i>${status}</span>`
+                `<span id="${obj._id}_reminder" class="recurring-badge reminder-badge-${status}" data-tippy-content="${escapeHtml(tooltip)}"><i class="uil ${icon}"></i>${escapeHtml(statusLabel(status))}</span>`
             );
         }
     }
     const automationCell = automationBadges.length
         ? automationBadges.join('')
-        : `<span class="recurring-badge recurring-badge-off" data-tippy-content="No invitation automation enabled"><i class="uil uil-bell-slash"></i>Off</span>`;
+        : `<span class="recurring-badge recurring-badge-off" data-tippy-content="${t('client.noInvitationAutomationEnabled')}"><i class="uil uil-bell-slash"></i>${t('common.off')}</span>`;
 
     // Inline primary actions (1-click)
     const inlineIcons = [];
     if (config.BUTTONS.joinInternal && !isPast) {
         inlineIcons.push(
-            `<button id="${obj._id}_joinInternal" type="button" onclick="joinRoom('${obj._id}')" class="action-icon action-primary"><i class="uil uil-play"></i><span class="action-label">Join</span></button>`
+            `<button id="${obj._id}_joinInternal" type="button" onclick="joinRoom('${obj._id}')" class="action-icon action-primary"><i class="uil uil-play"></i><span class="action-label">${t('common.join')}</span></button>`
         );
     }
     if (config.BUTTONS.updateRow && !isPast) {
         inlineIcons.push(
-            `<button id="${obj._id}_save" type="button" onclick="updateRow('${obj._id}')" class="action-icon" data-tippy="Save" aria-label="Save room"><i class="uil uil-save"></i></button>`
+            `<button id="${obj._id}_save" type="button" onclick="updateRow('${obj._id}')" class="action-icon" data-tippy="${t('common.save')}" aria-label="${t('client.saveRoom')}"><i class="uil uil-save"></i></button>`
         );
     }
     if (config.BUTTONS.delRow) {
         inlineIcons.push(
-            `<button id="${obj._id}_delete" type="button" onclick="delRow('${obj._id}')" class="action-icon danger" data-tippy="Delete" aria-label="Delete room"><i class="uil uil-trash-alt"></i></button>`
+            `<button id="${obj._id}_delete" type="button" onclick="delRow('${obj._id}')" class="action-icon danger" data-tippy="${t('common.delete')}" aria-label="${t('client.deleteRoom')}"><i class="uil uil-trash-alt"></i></button>`
         );
     }
 
@@ -2737,17 +2787,17 @@ function getRow(obj) {
     if (!isPast) {
         if (config.BUTTONS.copyRoom) {
             actionItems.push(
-                `<button id="${obj._id}_copy" class="action-dropdown-item" onclick="copyRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-copy"></i> Copy Room</button>`
+                `<button id="${obj._id}_copy" class="action-dropdown-item" onclick="copyRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-copy"></i> ${t('common.copyRoom')}</button>`
             );
         }
         if (config.BUTTONS.shareRoom && isMobile) {
             actionItems.push(
-                `<button id="${obj._id}_share" class="action-dropdown-item" onclick="shareRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-share-alt"></i> Share Room</button>`
+                `<button id="${obj._id}_share" class="action-dropdown-item" onclick="shareRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-share-alt"></i> ${t('client.shareRoom')}</button>`
             );
         }
         if (config.BUTTONS.setRandomRoom && user.allowedRoomsALL) {
             actionItems.push(
-                `<button id="${obj._id}_randomRoom" class="action-dropdown-item" onclick="setRandomRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-redo"></i> Random Room</button>`
+                `<button id="${obj._id}_randomRoom" class="action-dropdown-item" onclick="setRandomRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-redo"></i> ${t('client.randomRoom')}</button>`
             );
         }
 
@@ -2757,30 +2807,30 @@ function getRow(obj) {
 
         if (config.BUTTONS.sendEmail) {
             actionItems.push(
-                `<button id="${obj._id}_send_email" class="action-dropdown-item" onclick="sendEmail('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-envelope-open"></i> Send Email</button>`
+                `<button id="${obj._id}_send_email" class="action-dropdown-item" onclick="sendEmail('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-envelope-open"></i> ${t('client.sendEmail')}</button>`
             );
             if (config.EMAIL_INVITATION && config.EMAIL_INVITATION.serverSide) {
                 actionItems.push(
-                    `<button id="${obj._id}_send_email_server" class="action-dropdown-item" onclick="openServerInvitationModal('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-envelope-send"></i> Send Invitation</button>`
+                    `<button id="${obj._id}_send_email_server" class="action-dropdown-item" onclick="openServerInvitationModal('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-envelope-send"></i> ${t('client.sendInvitation')}</button>`
                 );
             }
             if (config.EMAIL_INVITATION && config.EMAIL_INVITATION.recurring && recurring) {
                 actionItems.push(
-                    `<button id="${obj._id}_recurring_off" class="action-dropdown-item" onclick="disableRecurringInvitation('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-sync-slash"></i> Disable Recurring</button>`
+                    `<button id="${obj._id}_recurring_off" class="action-dropdown-item" onclick="disableRecurringInvitation('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-sync-slash"></i> ${t('client.disableRecurring')}</button>`
                 );
             }
         }
         if (config.BUTTONS.sendSmSInvitation) {
             actionItems.push(
-                `<button id="${obj._id}_send_sms" class="action-dropdown-item" onclick="sendSmSInvitation('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-comment-alt-message"></i> Send SMS</button>`
+                `<button id="${obj._id}_send_sms" class="action-dropdown-item" onclick="sendSmSInvitation('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-comment-alt-message"></i> ${t('client.sendSms')}</button>`
             );
         }
 
         actionItems.push(`<div class="action-dropdown-divider"></div>`);
         actionItems.push(
-            `<button class="action-dropdown-item" onclick="addRoomToGoogleCalendar('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-google"></i> Google Calendar</button>`,
-            `<button class="action-dropdown-item" onclick="addRoomToOutlook('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-microsoft"></i> Outlook Calendar</button>`,
-            `<button class="action-dropdown-item" onclick="downloadRoomIcs('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-calendar-alt"></i> Download .ics</button>`
+            `<button class="action-dropdown-item" onclick="addRoomToGoogleCalendar('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-google"></i> ${t('common.googleCalendar')}</button>`,
+            `<button class="action-dropdown-item" onclick="addRoomToOutlook('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-microsoft"></i> ${t('common.outlookCalendar')}</button>`,
+            `<button class="action-dropdown-item" onclick="downloadRoomIcs('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-calendar-alt"></i> ${t('client.downloadIcs')}</button>`
         );
 
         if (config.BUTTONS.joinExternal) {
@@ -2789,7 +2839,7 @@ function getRow(obj) {
 
         if (config.BUTTONS.joinExternal) {
             actionItems.push(
-                `<button id="${obj._id}_joinExternal" class="action-dropdown-item" onclick="joinRoom('${obj._id}', true); closeActionDropdown(this);"><i class="uil uil-external-link-alt"></i> Join via link</button>`
+                `<button id="${obj._id}_joinExternal" class="action-dropdown-item" onclick="joinRoom('${obj._id}', true); closeActionDropdown(this);"><i class="uil uil-external-link-alt"></i> ${t('client.joinViaLink')}</button>`
             );
         }
     }
@@ -2797,11 +2847,11 @@ function getRow(obj) {
     if (config.EMAIL_INVITATION && config.EMAIL_INVITATION.serverSide) {
         if (actionItems.length > 0) actionItems.push(`<div class="action-dropdown-divider"></div>`);
         actionItems.push(
-            `<button class="action-dropdown-item" onclick="openInvitationHistory('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-users-alt"></i> Attendees &amp; history</button>`
+            `<button class="action-dropdown-item" onclick="openInvitationHistory('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-users-alt"></i> ${t('client.attendeesHistory')}</button>`
         );
     }
 
-    let rooms = `<input id="${obj._id}_room" type="text" placeholder="Room name" name="room" value="${escapeHtml(obj.room)}"${isPast ? ' readonly' : ''}/>`;
+    let rooms = `<input id="${obj._id}_room" type="text" placeholder="${t('client.roomName')}" name="room" value="${escapeHtml(obj.room)}"${isPast ? ' readonly' : ''}/>`;
 
     if (!user.allowedRoomsALL) {
         const roomOptions = user.allowedRooms.map((room) => ({ value: room, label: room }));
@@ -2832,11 +2882,11 @@ function getRow(obj) {
 
     return [
         roomTypeControl,
-        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${escapeHtml(obj.tag)}"${eventLocked ? ' readonly' : ''}/>${linkBadge}`,
-        `<input id="${obj._id}_email" type="email" name="email" aria-label="Email address" placeholder="Email address" value="${escapeHtml(obj.email)}"${ro}/>`,
-        `<input id="${obj._id}_phone" type="text" name="text" aria-label="Phone number" placeholder="Phone number" value="${escapeHtml(obj.phone)}"${ro}/>`,
-        `<input id="${obj._id}_date" type="text" name="date" aria-label="Meeting date" placeholder="Date" value="${escapeHtml(obj.date)}" class="flatpickr-date"${scheduleRo}/>`,
-        `<input id="${obj._id}_time" type="text" name="time" aria-label="Meeting time" placeholder="Time" value="${escapeHtml(obj.time)}" class="flatpickr-time"${scheduleRo}/>`,
+        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="${t('client.meetingTitle')}" placeholder="${t('client.meetingTitle')}" value="${escapeHtml(obj.tag)}"${eventLocked ? ' readonly' : ''}/>${linkBadge}`,
+        `<input id="${obj._id}_email" type="email" name="email" aria-label="${t('common.emailAddress')}" placeholder="${t('common.emailAddress')}" value="${escapeHtml(obj.email)}"${ro}/>`,
+        `<input id="${obj._id}_phone" type="text" name="text" aria-label="${t('client.phoneNumber')}" placeholder="${t('client.phoneNumber')}" value="${escapeHtml(obj.phone)}"${ro}/>`,
+        `<input id="${obj._id}_date" type="text" name="date" aria-label="${t('client.meetingDate')}" placeholder="${t('client.date')}" value="${escapeHtml(obj.date)}" class="flatpickr-date"${scheduleRo}/>`,
+        `<input id="${obj._id}_time" type="text" name="time" aria-label="${t('client.meetingTime')}" placeholder="${t('client.time')}" value="${escapeHtml(obj.time)}" class="flatpickr-time"${scheduleRo}/>`,
         durationCellHtml,
         rooms,
         automationCell,
@@ -2846,7 +2896,7 @@ function getRow(obj) {
                 actionItems.length > 0
                     ? `
             <div class="action-dropdown-wrap">
-                <button type="button" class="action-dropdown-trigger" onclick="toggleActionDropdown(this)" aria-label="More room actions">
+                <button type="button" class="action-dropdown-trigger" onclick="toggleActionDropdown(this)" aria-label="${t('client.moreRoomActions')}">
                     <i class="uil uil-ellipsis-v"></i>
                 </button>
                 <div class="action-dropdown-menu">
@@ -2886,12 +2936,12 @@ function addRowToolTips(id) {
     // Join / Save / Delete inline action icons — use tippy for consistency with the badge.
     const saveEl = document.getElementById(`${id}_save`);
     if (saveEl && !saveEl._tippy) {
-        setTippy(saveEl, 'Save', 'top');
+        setTippy(saveEl, t('common.save'), 'top');
         saveEl.removeAttribute('title');
     }
     const delEl = document.getElementById(`${id}_delete`);
     if (delEl && !delEl._tippy) {
-        setTippy(delEl, 'Delete', 'top');
+        setTippy(delEl, t('common.delete'), 'top');
         delEl.removeAttribute('title');
     }
 }
@@ -2945,8 +2995,10 @@ function openActionDropdown(triggerBtn) {
     const rect = triggerBtn.getBoundingClientRect();
     menu.style.maxHeight = 'none';
     menu.style.top = rect.bottom + menuGap + 'px';
-    menu.style.left = 'auto';
-    menu.style.right = window.innerWidth - rect.right + 'px';
+    // The actions column is on the left side in right-to-left languages, so the menu opens towards the right.
+    const isRtl = document.documentElement.dir === 'rtl';
+    menu.style.left = isRtl ? rect.left + 'px' : 'auto';
+    menu.style.right = isRtl ? 'auto' : window.innerWidth - rect.right + 'px';
 
     requestAnimationFrame(() => {
         const topBar = document.querySelector('.dashboard .top');
@@ -3060,9 +3112,9 @@ function copyRoom(id) {
                     <canvas id="qrRoom"></canvas>
                 </div>
                 <br/>
-                <p class="txt-green">Join from your mobile device</p>
+                <p class="txt-green">${t('client.joinFromYourMobileDevice')}</p>
                 <br/>
-                <p class="txt-qr">No need for apps, simply capture the QR code with your mobile camera Or Invite someone else to join by sending them the following URL</p>
+                <p class="txt-qr">${t('client.noNeedForAppsSimplyCapture')}</p>
                 <br/>
                 <p class="txt-green">${escapeHtml(roomURL)}</p>`
             );
@@ -3094,7 +3146,7 @@ async function shareRoom(id) {
             console.error('[Error] navigator share', err);
         }
     } else {
-        popupMessage('warning', 'Navigator Share is not supported on this device.');
+        popupMessage('warning', t('client.navigatorShareIsNotSupportedOn'));
     }
 }
 
@@ -3102,11 +3154,17 @@ function sendEmail(id) {
     const newLine = '%0D%0A%0D%0A';
     const data = getRowValues(id);
     const roomURL = getRoomURL(data, false);
-    const emailSubject = `Please join our MiroTalk ${data.type} Video Chat Meeting`;
+    const emailSubject = t('client.pleaseJoinOurMirotalkTypeVideo', { type: data.type });
     const durationLine = Number.isFinite(data.duration)
-        ? ` Duration: ${formatDurationLabel(data.duration)} ${newLine}`
+        ? t('client.durationDurationNewLine', { duration: formatDurationLabel(data.duration), newLine })
         : '';
-    const emailBody = `The meeting is scheduled at: ${newLine} Date: ${data.date} ${newLine} Time: ${data.time} ${newLine}${durationLine} Click to join: ${roomURL} ${newLine}`;
+    const emailBody = t('client.theMeetingIsScheduledAtNew', {
+        newLine,
+        date: data.date,
+        time: data.time,
+        durationLine,
+        roomURL,
+    });
     document.location = 'mailto:' + data.email + '?subject=' + emailSubject + '&body=' + emailBody;
 }
 
@@ -3116,12 +3174,12 @@ function requirePaidPlan(message) {
     Swal.fire({
         position: 'top',
         icon: 'warning',
-        title: 'Upgrade required',
+        title: t('client.upgradeRequired'),
         text: message,
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: '<i class="uil uil-tag-alt"></i> View Plans',
-        cancelButtonText: 'Close',
+        confirmButtonText: `<i class="uil uil-tag-alt"></i> ${t('client.viewPlans')}`,
+        cancelButtonText: t('client.close'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -3144,8 +3202,8 @@ function getRoomCalendarEvent(id) {
         start,
         end,
         roomUrl,
-        title: `MiroTalk ${data.type} meeting: ${data.tag || data.room}`,
-        description: `Join: ${roomUrl}`,
+        title: t('client.mirotalkTypeMeetingRoom', { type: data.type, room: data.tag || data.room }),
+        description: t('common.joinLink', { url: roomUrl }),
     };
 }
 
@@ -3157,9 +3215,9 @@ function formatCalendarUtc(date) {
 }
 
 function addRoomToGoogleCalendar(id) {
-    if (!requirePaidPlan('Calendar integrations are available on a paid plan.')) return;
+    if (!requirePaidPlan(t('client.calendarIntegrationsAreAvailableOnA'))) return;
     const event = getRoomCalendarEvent(id);
-    if (!event) return popupMessage('warning', 'Save a valid room date and time first');
+    if (!event) return popupMessage('warning', t('client.saveAValidRoomDateAnd'));
     const params = new URLSearchParams({
         action: 'TEMPLATE',
         text: event.title,
@@ -3171,9 +3229,9 @@ function addRoomToGoogleCalendar(id) {
 }
 
 function addRoomToOutlook(id) {
-    if (!requirePaidPlan('Calendar integrations are available on a paid plan.')) return;
+    if (!requirePaidPlan(t('client.calendarIntegrationsAreAvailableOnA'))) return;
     const event = getRoomCalendarEvent(id);
-    if (!event) return popupMessage('warning', 'Save a valid room date and time first');
+    if (!event) return popupMessage('warning', t('client.saveAValidRoomDateAnd'));
     const params = new URLSearchParams({
         path: '/calendar/action/compose',
         rru: 'addevent',
@@ -3188,7 +3246,7 @@ function addRoomToOutlook(id) {
 
 function downloadRoomIcs(id) {
     const event = getRoomCalendarEvent(id);
-    if (!event) return popupMessage('warning', 'Save a valid room date and time first');
+    if (!event) return popupMessage('warning', t('client.saveAValidRoomDateAnd'));
     const escapeIcs = (value) =>
         String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
     const content = [
@@ -3217,17 +3275,22 @@ function downloadRoomIcs(id) {
     URL.revokeObjectURL(url);
 }
 
+// Invitation, reminder and subscription states come from the server as identifiers.
+function statusLabel(status) {
+    return t(`client.status.${status}`, { defaultValue: String(status) });
+}
+
 function invitationStatusBadge(status) {
     const badge = document.createElement('span');
     badge.className = `inv-history-badge inv-history-badge-${status || 'unknown'}`;
-    badge.textContent = status || 'unknown';
+    badge.textContent = statusLabel(status || 'unknown');
     return badge;
 }
 
 function invitationHistoryDate(value) {
     if (!value) return '—';
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(getLocale());
 }
 
 function buildInvitationHistoryContent(data, roomId) {
@@ -3237,10 +3300,10 @@ function buildInvitationHistoryContent(data, roomId) {
     const summary = document.createElement('div');
     summary.className = 'inv-history-summary';
     const summaryItems = [
-        ['Attendees', data.counts.attendees],
-        ['Accepted', data.counts.accepted],
-        ['Awaiting', data.counts.invited + data.counts.tentative],
-        ['Delivered', data.counts.sent],
+        [t('client.attendees'), data.counts.attendees],
+        [t('client.accepted'), data.counts.accepted],
+        [t('client.awaiting'), data.counts.invited + data.counts.tentative],
+        [t('client.delivered'), data.counts.sent],
     ];
     summaryItems.forEach(([label, value]) => {
         const item = document.createElement('div');
@@ -3256,20 +3319,19 @@ function buildInvitationHistoryContent(data, roomId) {
 
     const attendeeSection = document.createElement('section');
     const attendeeHeading = document.createElement('h3');
-    attendeeHeading.textContent = 'Attendees';
+    attendeeHeading.textContent = t('client.attendees');
     attendeeSection.appendChild(attendeeHeading);
     if (data.attendees.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'inv-history-empty';
-        empty.innerHTML = '<i class="uil uil-envelope-info"></i><span>No server-side invitations yet.</span>';
+        empty.innerHTML = `<i class="uil uil-envelope-info"></i><span>${t('client.noServerSideInvitationsYet')}</span>`;
         attendeeSection.appendChild(empty);
     } else {
         const tableWrap = document.createElement('div');
         tableWrap.className = 'inv-history-table-wrap';
         const table = document.createElement('table');
         table.className = 'inv-history-table';
-        table.innerHTML =
-            '<thead><tr><th>Recipient</th><th>Response</th><th>Delivery</th><th>Last activity</th></tr></thead>';
+        table.innerHTML = `<thead><tr><th>${t('client.recipient')}</th><th>${t('client.response')}</th><th>${t('client.delivery')}</th><th>${t('client.lastActivity')}</th></tr></thead>`;
         const body = document.createElement('tbody');
         data.attendees.forEach((attendee) => {
             const row = document.createElement('tr');
@@ -3284,7 +3346,7 @@ function buildInvitationHistoryContent(data, roomId) {
             ['invited', 'accepted', 'tentative', 'declined'].forEach((status) => {
                 const option = document.createElement('option');
                 option.value = status;
-                option.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+                option.textContent = capitalize(statusLabel(status));
                 option.selected = status === attendee.attendeeStatus;
                 select.appendChild(option);
             });
@@ -3293,7 +3355,7 @@ function buildInvitationHistoryContent(data, roomId) {
             delivery.appendChild(invitationStatusBadge(attendee.deliveryStatus));
             const activity = document.createElement('td');
             activity.textContent = invitationHistoryDate(attendee.lastActivityAt);
-            if (attendee.lastError) activity.dataset.tippyContent = attendee.lastError;
+            if (attendee.lastError) activity.dataset.tippyContent = tServer(attendee.lastError);
             row.append(email, response, delivery, activity);
             body.appendChild(row);
         });
@@ -3307,7 +3369,7 @@ function buildInvitationHistoryContent(data, roomId) {
     historySection.className = 'inv-history-events';
     historySection.open = data.attendees.length === 0;
     const historySummary = document.createElement('summary');
-    historySummary.textContent = `Delivery history (${data.history.length})`;
+    historySummary.textContent = t('client.deliveryHistoryValue', { value: data.history.length });
     historySection.appendChild(historySummary);
     if (data.history.length > 0) {
         const list = document.createElement('div');
@@ -3326,10 +3388,10 @@ function buildInvitationHistoryContent(data, roomId) {
                         : 'uil uil-envelope-send';
             const detail = document.createElement('div');
             const title = document.createElement('strong');
-            title.textContent = `${event.kind} · ${event.recipient}`;
+            title.textContent = `${statusLabel(event.kind)} · ${event.recipient}`;
             const meta = document.createElement('span');
-            meta.textContent = `${invitationHistoryDate(event.sentAt || event.createdAt)} · ${event.attempts} attempt${event.attempts === 1 ? '' : 's'}`;
-            if (event.lastError) meta.dataset.tippyContent = event.lastError;
+            meta.textContent = `${invitationHistoryDate(event.sentAt || event.createdAt)} · ${t('client.attemptCount', { count: event.attempts })}`;
+            if (event.lastError) meta.dataset.tippyContent = tServer(event.lastError);
             detail.append(title, meta);
             item.append(icon, detail, invitationStatusBadge(event.status));
             list.appendChild(item);
@@ -3342,7 +3404,7 @@ function buildInvitationHistoryContent(data, roomId) {
 
 async function openInvitationHistory(id) {
     Swal.fire({
-        title: 'Loading invitation history',
+        title: t('client.loadingInvitationHistory'),
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading(),
     });
@@ -3350,10 +3412,10 @@ async function openInvitationHistory(id) {
         const data = await roomGetInvitationHistory(id);
         const content = buildInvitationHistoryContent(data, id);
         Swal.fire({
-            title: data.room.tag || data.room.name || 'Attendees & history',
+            title: data.room.tag || data.room.name || t('client.attendeesHistory2'),
             html: content,
             width: 900,
-            confirmButtonText: 'Close',
+            confirmButtonText: t('client.close'),
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
             didOpen: () => {
@@ -3371,7 +3433,7 @@ async function openInvitationHistory(id) {
                             setTimeout(() => select.classList.remove('is-saved'), 1200);
                         } catch (error) {
                             select.value = previous;
-                            Swal.showValidationMessage(error.response?.data?.message || error.message);
+                            Swal.showValidationMessage(tServer(error.response?.data?.message || error.message));
                         } finally {
                             select.disabled = false;
                         }
@@ -3381,7 +3443,7 @@ async function openInvitationHistory(id) {
             },
         });
     } catch (error) {
-        popupMessage('error', error.response?.data?.message || 'Unable to load invitation history');
+        popupMessage('error', tServer(error.response?.data?.message) || t('client.unableToLoadInvitationHistory'));
     }
 }
 
@@ -3392,11 +3454,11 @@ async function openInvitationHistory(id) {
 function openServerInvitationModal(id) {
     // In SaaS mode, server-side invitations require an active paid plan.
     // Nudge demo/free users to the pricing page instead of opening the form.
-    if (!requirePaidPlan('Sending invitations directly from the server is available on a paid plan.')) return;
+    if (!requirePaidPlan(t('client.sendingInvitationsDirectlyFromTheServer'))) return;
 
     const data = getRowValues(id);
     const maxRecipients = (config.EMAIL_INVITATION && config.EMAIL_INVITATION.maxRecipients) || 50;
-    const defaultSubject = `Please join our MiroTalk ${data.type} Video Chat Meeting`;
+    const defaultSubject = t('client.pleaseJoinOurMirotalkTypeVideo', { type: data.type });
     const defaultRecipients = data.email ? data.email : '';
 
     // Clone the template and populate dynamic fields via DOM APIs (safe from XSS).
@@ -3439,12 +3501,12 @@ function openServerInvitationModal(id) {
         allowOutsideClick: false,
         allowEscapeKey: false,
         position: 'top',
-        title: 'Send Invitation ',
+        title: t('client.sendInvitation'),
         width: 640,
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: 'Send invitations',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: t('client.sendInvitations'),
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         html: formNode,
@@ -3465,7 +3527,7 @@ function openServerInvitationModal(id) {
 
             const importCsvFile = (file) => {
                 if (!file) return;
-                dropFileLabel.textContent = `Loaded: ${file.name}`;
+                dropFileLabel.textContent = t('client.loadedName', { name: file.name });
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                     const text = String(ev.target.result || '');
@@ -3525,7 +3587,7 @@ function openServerInvitationModal(id) {
                       ? Number(reminderEl.value)
                       : null;
             if (!recipients) {
-                Swal.showValidationMessage('Please enter at least one recipient');
+                Swal.showValidationMessage(t('client.pleaseEnterAtLeastOneRecipient'));
                 return false;
             }
             if (
@@ -3533,7 +3595,7 @@ function openServerInvitationModal(id) {
                 reminderEl.value === 'custom' &&
                 (!Number.isInteger(reminderOffset) || reminderOffset < 1 || reminderOffset > 10080)
             ) {
-                Swal.showValidationMessage('Custom reminder must be between 1 minute and 7 days');
+                Swal.showValidationMessage(t('client.customReminderMustBeBetween1'));
                 return false;
             }
             return { recipients, subject, message, recurring, reminderOffset };
@@ -3570,12 +3632,12 @@ function openServerInvitationModal(id) {
                             message: payload.message,
                         });
                         console.log('[API] - RECURRING ENABLED', r);
-                        recurringLine = '<br/><b>Recurring weekly invitation enabled.</b>';
+                        recurringLine = `<br/><b>${t('client.recurringWeeklyInvitationEnabled')}</b>`;
                         refreshRoomRow(id);
                     } catch (err) {
                         console.error('[API] - RECURRING ENABLE ERROR', err);
-                        const m = err.response?.data?.message || err.message;
-                        recurringLine = `<br/><b style="color:#d33">Failed to enable recurring:</b> ${m}`;
+                        const m = tServer(err.response?.data?.message || err.message);
+                        recurringLine = `<br/><b style="color:#d33">${t('client.recurringEnableFailed')}</b> ${m}`;
                     }
                 }
 
@@ -3592,37 +3654,40 @@ function openServerInvitationModal(id) {
                             message: payload.message,
                         });
                         console.log('[API] - REMINDER ENABLED', reminderResponse);
-                        reminderLine = `<br/><b>Reminder scheduled ${formatReminderOffset(reminderOffset)}.</b>`;
+                        reminderLine = `<br/><b>${t('client.reminderScheduledFor', { offset: formatReminderOffset(reminderOffset) })}</b>`;
                         refreshRoomRow(id);
                     } catch (err) {
                         console.error('[API] - REMINDER ENABLE ERROR', err);
-                        const message = err.response?.data?.message || err.message;
-                        reminderLine = `<br/><b style="color:#d33">Failed to schedule reminder:</b> ${message}`;
+                        const message = tServer(err.response?.data?.message || err.message);
+                        reminderLine = `<br/><b style="color:#d33">${t('client.reminderScheduleFailed')}</b> ${message}`;
                     }
                 } else if (existingReminder) {
                     try {
                         await roomSetReminder(id, { enabled: false });
-                        reminderLine = '<br/><b>Previous reminder canceled.</b>';
+                        reminderLine = `<br/><b>${t('client.previousReminderCanceled')}</b>`;
                         refreshRoomRow(id);
                     } catch (err) {
                         console.error('[API] - REMINDER DISABLE ERROR', err);
-                        const message = err.response?.data?.message || err.message;
-                        reminderLine = `<br/><b style="color:#d33">Failed to cancel reminder:</b> ${message}`;
+                        const message = tServer(err.response?.data?.message || err.message);
+                        reminderLine = `<br/><b style="color:#d33">${t('client.reminderCancelFailedLabel')}</b> ${message}`;
                     }
                 }
 
                 if (queued > 0) {
                     popupMessage(
                         'success',
-                        `Queued ${queued} invitation${queued === 1 ? '' : 's'}.<br/>` +
-                            (invalid ? `Invalid: ${invalid}<br/>` : '') +
-                            (blocked ? `Blocked: ${blocked}<br/>` : '') +
-                            (duplicates ? `Duplicates: ${duplicates}` : '') +
+                        `${t('client.invitationsQueued', { count: queued })}<br/>` +
+                            (invalid ? `${t('client.invalidInvalid', { invalid })}<br/>` : '') +
+                            (blocked ? `${t('client.blockedBlocked', { blocked })}<br/>` : '') +
+                            (duplicates ? t('client.duplicatesDuplicates', { duplicates }) : '') +
                             recurringLine +
                             reminderLine
                     );
                 } else {
-                    popupMessage('warning', (res.message || 'No invitations queued') + recurringLine + reminderLine);
+                    popupMessage(
+                        'warning',
+                        (tServer(res.message) || t('client.noInvitationsQueued')) + recurringLine + reminderLine
+                    );
                 }
             })
             .catch((err) => {
@@ -3633,12 +3698,12 @@ function openServerInvitationModal(id) {
                     Swal.fire({
                         position: 'top',
                         icon: 'warning',
-                        title: 'Upgrade required',
-                        text: data.message || 'This feature is available on a paid plan.',
+                        title: t('client.upgradeRequired'),
+                        text: tServer(data.message) || t('client.thisFeatureIsAvailableOnA'),
                         showCancelButton: true,
                         reverseButtons: true,
-                        confirmButtonText: '<i class="uil uil-tag-alt"></i> View Plans',
-                        cancelButtonText: 'Close',
+                        confirmButtonText: `<i class="uil uil-tag-alt"></i> ${t('client.viewPlans')}`,
+                        cancelButtonText: t('client.close'),
                         showClass: { popup: 'animate__animated animate__fadeInDown' },
                         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
                     }).then((result) => {
@@ -3646,8 +3711,8 @@ function openServerInvitationModal(id) {
                     });
                     return;
                 }
-                const msg = data.message || err.message;
-                popupMessage('error', `Failed to send invitations: ${msg}`);
+                const msg = tServer(data.message || err.message);
+                popupMessage('error', t('client.failedToSendInvitationsMessage', { message: msg }));
             });
     });
 }
@@ -3660,29 +3725,34 @@ function sendSmSInvitation(id) {
         showCancelButton: true,
         reverseButtons: true,
         imageUrl: '../Images/sms.png',
-        title: 'SMS Invitation',
+        title: t('client.smsInvitation'),
         position: 'top',
         input: 'text',
-        inputPlaceholder: 'Enter phone number: [Prefix][Number]',
+        inputPlaceholder: t('client.enterPhoneNumberPrefixNumber'),
         inputValue: `${data.phone}`,
-        confirmButtonText: 'Send SMS',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: t('client.sendSms'),
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         inputValidator: async (phoneNumber) => {
-            if (!phoneNumber) return 'Please enter phone number';
+            if (!phoneNumber) return t('client.pleaseEnterPhoneNumber');
             smsSend({ roomId: id, toNumber: phoneNumber })
                 .then((res) => {
                     console.log('[API] - SMS INVITATION RESPONSE', res);
                     if (res.message) {
-                        popupMessage('warning', `${res.message}`);
+                        popupMessage('warning', tServer(res.message));
                     } else {
-                        popupMessage('success', `SMS Meeting Invitation Sent: ${res.sid}`);
+                        popupMessage('success', t('client.smsMeetingInvitationSentSid', { sid: res.sid }));
                     }
                 })
                 .catch((err) => {
                     console.error('[API] - SMS INVITATION ERROR', err);
-                    popupMessage('error', `API SMS INVITATION error: ${err.response?.data?.message || err.message}`);
+                    popupMessage(
+                        'error',
+                        t('client.apiSmsInvitationErrorMessage', {
+                            message: tServer(err.response?.data?.message || err.message),
+                        })
+                    );
                 });
         },
     });
@@ -3736,9 +3806,9 @@ function updateRow(id) {
         .then((res) => {
             console.log('[API] - UPDATE ROW RESPONSE', res);
             if (res.message) {
-                popupMessage('warning', `${res.message}`);
+                popupMessage('warning', tServer(res.message));
             } else {
-                popupMessage('toast', 'Data saved successfully');
+                popupMessage('toast', t('client.dataSavedSuccessfully'));
                 saved = true;
                 debouncedLoadStats();
                 flashRow(document.getElementById(id));
@@ -3747,11 +3817,14 @@ function updateRow(id) {
         .catch((err) => {
             console.log('[API] - UPDATE ROW ERROR', err);
             if (err.response?.data?.code === 'ROOM_LOCKED') {
-                popupMessage('warning', err.response.data.message);
+                popupMessage('warning', tServer(err.response.data.message));
                 refreshRoomRow(id);
                 return;
             }
-            popupMessage('error', `API UPDATE ROW error: ${err.response?.data?.message || err.message}`);
+            popupMessage(
+                'error',
+                t('client.apiUpdateRowErrorMessage', { message: tServer(err.response?.data?.message || err.message) })
+            );
             loadRooms({ keepUnsaved: true }).catch(showRoomsLoadError);
         })
         .finally(() => {
@@ -3780,14 +3853,14 @@ function delRow(id) {
         Swal.fire({
             position: 'top',
             icon: 'warning',
-            title: 'Recurring invitation active',
-            text: 'Disable recurring invitations before deleting this room.',
-            confirmButtonText: 'Disable recurring',
+            title: t('client.recurringInvitationActive'),
+            text: t('client.disableRecurringInvitationsBeforeDeletingThis'),
+            confirmButtonText: t('client.disableRecurring2'),
             showCancelButton: true,
             focusCancel: true,
             customClass: { confirmButton: 'swal-action-danger' },
             reverseButtons: true,
-            cancelButtonText: 'Cancel',
+            cancelButtonText: t('common.cancel'),
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         }).then((r) => {
@@ -3816,12 +3889,8 @@ function linkedDeleteWarning(roomIds) {
     const bookings = roomIds.filter((id) => getActiveRoomBooking(id)).length;
     const events = roomIds.filter((id) => getRoomLink(id, 'event')).length;
     let warning = '';
-    if (bookings) {
-        warning += ` This cancels ${bookings} guest booking${bookings > 1 ? 's' : ''} and notifies the guests.`;
-    }
-    if (events) {
-        warning += ` This deletes ${events} event${events > 1 ? 's' : ''} and ${events > 1 ? 'their public pages' : 'its public page'}.`;
-    }
+    if (bookings) warning += ` ${t('client.deleteCancelsBookings', { count: bookings })}`;
+    if (events) warning += ` ${t('client.deleteRemovesEvents', { count: events })}`;
     return warning;
 }
 
@@ -3864,10 +3933,10 @@ async function cancelBookedRoom(booking) {
     try {
         await bookingDelete(booking.id, result.value.trim());
         removeLinkedRoomRow('booking', booking.id);
-        popupMessage('toast', 'Booking canceled');
+        popupMessage('toast', t('common.bookingCanceled'));
     } catch (err) {
         console.log('[API] - CANCEL BOOKED ROOM ERROR', err);
-        popupMessage('error', err.response?.data?.message || 'Unable to cancel the booking');
+        popupMessage('error', tServer(err.response?.data?.message) || t('client.unableToCancelTheBooking'));
     }
 }
 
@@ -3882,14 +3951,14 @@ function confirmDeleteRoom(id) {
         allowEscapeKey: false,
         position: 'top',
         icon: 'warning',
-        title: 'Delete room',
-        text: `Are you sure you want to delete the room?${linkedDeleteWarning([id])}`,
+        title: t('client.deleteRoom'),
+        text: `${t('client.deleteRoomConfirm')}${linkedDeleteWarning([id])}`,
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Delete room',
-        cancelButtonText: 'Keep room',
+        confirmButtonText: t('client.deleteRoom'),
+        cancelButtonText: t('client.keepRoom'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -3905,10 +3974,10 @@ function confirmDeleteRoom(id) {
                     console.log('[API] - DELETE ROW ERROR', err);
                     const data = err && err.response && err.response.data;
                     if (data && data.code === 'RECURRING_ACTIVE') {
-                        popupMessage('warning', data.message);
+                        popupMessage('warning', tServer(data.message));
                         return;
                     }
-                    popupMessage('error', `API DELETE ROW error: ${err.message}`);
+                    popupMessage('error', t('client.apiDeleteRowErrorMessage', { message: tServer(err.message) }));
                 });
         }
     });
@@ -3956,14 +4025,14 @@ function disableRecurringInvitation(id, options = {}) {
             .then((res) => {
                 console.log('[API] - RECURRING DISABLED', res);
                 if (window.__roomRecurring) window.__roomRecurring[id] = null;
-                popupMessage('toast', 'Recurring invitation disabled');
+                popupMessage('toast', t('client.recurringInvitationDisabled'));
                 refreshRoomRow(id);
                 if (typeof onSuccess === 'function') onSuccess();
             })
             .catch((err) => {
                 console.error('[API] - RECURRING DISABLE ERROR', err);
-                const m = err.response?.data?.message || err.message;
-                popupMessage('error', `Failed to disable recurring: ${m}`);
+                const m = tServer(err.response?.data?.message || err.message);
+                popupMessage('error', t('client.failedToDisableRecurringMessage', { message: m }));
             });
     };
 
@@ -3975,14 +4044,14 @@ function disableRecurringInvitation(id, options = {}) {
     Swal.fire({
         position: 'top',
         icon: 'question',
-        title: 'Disable recurring invitation?',
-        text: 'No further weekly invitation emails will be sent for this room.',
+        title: t('client.disableRecurringInvitation'),
+        text: t('client.noFurtherWeeklyInvitationEmailsWill'),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Disable recurring',
-        cancelButtonText: 'Keep recurring',
+        confirmButtonText: t('client.disableRecurring2'),
+        cancelButtonText: t('client.keepRecurring'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -3991,35 +4060,35 @@ function disableRecurringInvitation(id, options = {}) {
 }
 
 function formatReminderOffset(offsetMinutes) {
-    if (offsetMinutes === 10) return '10 minutes before the meeting';
-    if (offsetMinutes === 60) return '1 hour before the meeting';
-    if (offsetMinutes === 1440) return '1 day before the meeting';
-    return `${formatDurationLabel(offsetMinutes)} before the meeting`;
+    if (offsetMinutes === 10) return t('client.n10MinutesBeforeTheMeeting');
+    if (offsetMinutes === 60) return t('client.n1HourBeforeTheMeeting');
+    if (offsetMinutes === 1440) return t('client.n1DayBeforeTheMeeting');
+    return t('client.offsetMinutesBeforeTheMeeting', { offsetMinutes: formatDurationLabel(offsetMinutes) });
 }
 
 function disableRoomReminder(id) {
     Swal.fire({
         position: 'top',
         icon: 'question',
-        title: 'Cancel meeting reminder?',
-        text: 'The scheduled reminder email will not be sent.',
+        title: t('client.cancelMeetingReminder'),
+        text: t('client.theScheduledReminderEmailWillNot'),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Cancel reminder',
-        cancelButtonText: 'Keep reminder',
+        confirmButtonText: t('client.cancelReminder'),
+        cancelButtonText: t('client.keepReminder'),
     }).then((result) => {
         if (!result.isConfirmed) return;
         roomSetReminder(id, { enabled: false })
             .then(() => {
                 if (window.__roomReminder) window.__roomReminder[id] = null;
-                popupMessage('toast', 'Meeting reminder canceled');
+                popupMessage('toast', t('client.meetingReminderCanceled'));
                 refreshRoomRow(id);
             })
             .catch((err) => {
-                const message = err.response?.data?.message || err.message;
-                popupMessage('error', `Failed to cancel reminder: ${message}`);
+                const message = tServer(err.response?.data?.message || err.message);
+                popupMessage('error', t('client.failedToCancelReminderMessage', { message }));
             });
     });
 }
@@ -4028,20 +4097,12 @@ function getActiveFilter() {
     const active = document.querySelector('.filter-chip.active');
     return active ? active.dataset.filter : 'all';
 }
-function getFilterLabel() {
-    const filter = getActiveFilter();
-    if (filter === 'today') return "today's";
-    if (filter === 'upcoming') return 'upcoming';
-    if (filter === 'past') return 'past';
-    if (filter === 'booked') return 'booked';
-    if (filter === 'events') return 'event';
-    return 'all';
-}
 
 function delAllRows() {
     if (dataTable.rows().count() === 0) return;
     const filter = getActiveFilter();
-    const label = getFilterLabel();
+    // One sentence per filter: "today's" or "past" cannot be dropped into a translated sentence.
+    const filterKey = ['today', 'upcoming', 'past', 'booked', 'events'].includes(filter) ? filter : 'all';
     const roomIds = [];
     dataTable.rows(filter === 'all' ? {} : { search: 'applied' }).every(function () {
         roomIds.push(this.node().id);
@@ -4052,14 +4113,14 @@ function delAllRows() {
         allowEscapeKey: false,
         position: 'top',
         icon: 'warning',
-        title: `Delete ${label} rooms`,
-        text: `Are you sure you want to delete ${label} rooms?${linkedDeleteWarning(roomIds)}`,
+        title: t(`client.deleteRoomsTitle.${filterKey}`),
+        text: `${t(`client.deleteRoomsConfirm.${filterKey}`)}${linkedDeleteWarning(roomIds)}`,
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Delete rooms',
-        cancelButtonText: 'Keep rooms',
+        confirmButtonText: t('client.deleteRooms'),
+        cancelButtonText: t('client.keepRooms'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -4074,7 +4135,7 @@ function delAllRows() {
                     })
                     .catch((err) => {
                         console.log('[API] - DELETE ALL ROWS ERROR', err);
-                        popupMessage('error', `API DELETE ALL error: ${err.message}`);
+                        popupMessage('error', t('client.apiDeleteAllErrorMessage', { message: tServer(err.message) }));
                     });
             } else {
                 const rowIds = [];
@@ -4082,20 +4143,20 @@ function delAllRows() {
                     rowIds.push(this.node().id);
                 });
                 if (rowIds.length === 0) {
-                    popupMessage('info', `No ${label} rooms to delete`);
+                    popupMessage('info', t(`client.noRoomsToDelete.${filterKey}`));
                     return;
                 }
                 Promise.all(rowIds.map((id) => roomDelete(id)))
                     .then(() => {
-                        console.log(`[API] - DELETE ${label.toUpperCase()} ROWS RESPONSE`, rowIds);
+                        console.log(`[API] - DELETE ${filterKey.toUpperCase()} ROWS RESPONSE`, rowIds);
                         rowIds.forEach((id) => dataTable.row(`#${id}`).remove());
                         dataTable.draw();
                         toggleRoomsList(dataTable.rows().count() > 0);
                         debouncedLoadStats();
                     })
                     .catch((err) => {
-                        console.log(`[API] - DELETE ${label.toUpperCase()} ROWS ERROR`, err);
-                        popupMessage('error', `API DELETE error: ${err.message}`);
+                        console.log(`[API] - DELETE ${filterKey.toUpperCase()} ROWS ERROR`, err);
+                        popupMessage('error', t('client.apiDeleteErrorMessage', { message: tServer(err.message) }));
                     });
             }
         }
@@ -4116,7 +4177,9 @@ function removeLastRow() {
 function setAccountDate(input, value) {
     const date = value ? new Date(value) : null;
     const isValid = date && !Number.isNaN(date.getTime());
-    input.value = isValid ? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : value || '-';
+    input.value = isValid
+        ? date.toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' })
+        : value || '-';
     input.title = value || '';
 }
 
@@ -4125,7 +4188,7 @@ function getMyAccount() {
         .then((res) => {
             console.log('[API] - USER GET RESPONSE', res);
             if (res.message) {
-                popupMessage('warning', `${res.message}`);
+                popupMessage('warning', tServer(res.message));
             } else {
                 accountID.value = res._id;
                 accountID.title = res._id || '';
@@ -4135,7 +4198,7 @@ function getMyAccount() {
                 setAccountDate(accountUpdatedAt, res.updatedAt);
                 accountServicesAllowed.value = res.allow;
                 accountRoomsAllowed.value = res.allowedRooms;
-                accountRole.value = res.role === 'admin' ? 'Admin' : 'Guest';
+                accountRole.value = res.role === 'admin' ? t('client.admin') : t('client.guest');
                 accountRoleIcon.innerHTML =
                     res.role === 'admin'
                         ? '<i class="uil uil-shield-check admin-role-icon"></i>'
@@ -4148,7 +4211,7 @@ function getMyAccount() {
         })
         .catch((err) => {
             console.error('[API] - USER GET ERROR', err);
-            popupMessage('error', `USER GET error: ${err.message}`);
+            popupMessage('error', t('client.userGetErrorMessage', { message: tServer(err.message) }));
         });
 }
 
@@ -4169,44 +4232,48 @@ function loadBilling() {
             accountBillingSection.classList.remove('hidden');
 
             if (res.subscriptionType === 'lifetime') {
-                accountPlan.textContent = 'Lifetime License';
+                accountPlan.textContent = t('client.lifetimeLicense');
                 setBillingStatus(
-                    res.active ? 'Active' : capitalize(res.subscriptionStatus) || 'Inactive',
+                    res.active
+                        ? t('client.active')
+                        : capitalize(res.subscriptionStatus && statusLabel(res.subscriptionStatus)) ||
+                              t('client.inactive'),
                     res.active ? 'active' : 'inactive'
                 );
                 accountRenewalField.classList.add('hidden');
             } else if (['monthly', 'yearly'].includes(res.subscriptionType)) {
                 const canceled = res.subscriptionStatus === 'canceled';
-                accountPlan.textContent = res.subscriptionType === 'yearly' ? 'Annual' : 'Monthly';
+                accountPlan.textContent = res.subscriptionType === 'yearly' ? t('common.annual') : t('common.monthly');
                 setBillingStatus(
                     res.subscriptionCancelAtPeriodEnd
-                        ? 'Ending'
+                        ? t('client.ending')
                         : canceled
-                          ? 'Canceled'
+                          ? t('client.canceled')
                           : res.active
-                            ? 'Active'
-                            : capitalize(res.subscriptionStatus) || 'Inactive',
+                            ? t('client.active')
+                            : capitalize(res.subscriptionStatus && statusLabel(res.subscriptionStatus)) ||
+                              t('client.inactive'),
                     res.subscriptionCancelAtPeriodEnd ? 'ending' : res.active ? 'active' : 'inactive'
                 );
                 accountRenewalField.classList.remove('hidden');
                 document.getElementById('account-renewal-label').textContent = res.subscriptionCancelAtPeriodEnd
-                    ? 'Cancels on'
+                    ? t('client.cancelsOn')
                     : canceled
-                      ? 'Ended on'
-                      : 'Renews on';
+                      ? t('client.endedOn')
+                      : t('client.renewsOn');
                 accountRenewal.textContent = res.subscriptionExpiresAt
-                    ? new Date(res.subscriptionExpiresAt).toLocaleDateString()
+                    ? new Date(res.subscriptionExpiresAt).toLocaleDateString(getLocale())
                     : '-';
             } else {
-                accountPlan.textContent = 'No active plan';
-                setBillingStatus('Inactive', 'inactive');
+                accountPlan.textContent = t('common.noActivePlan');
+                setBillingStatus(t('client.inactive'), 'inactive');
                 accountRenewalField.classList.add('hidden');
             }
 
             accountManageSubscription.innerHTML =
                 res.subscriptionType === 'lifetime'
-                    ? '<i class="uil uil-receipt"></i> Billing and invoices'
-                    : '<i class="uil uil-cog"></i> Manage billing';
+                    ? `<i class="uil uil-receipt"></i> ${t('client.billingAndInvoices')}`
+                    : `<i class="uil uil-cog"></i> ${t('common.manageBilling')}`;
             accountUpgradeSubscription.classList.toggle(
                 'hidden',
                 !res.active || !['monthly', 'yearly'].includes(res.subscriptionType)
@@ -4237,12 +4304,12 @@ function manageSubscription() {
             if (res && res.url) {
                 window.location.href = res.url;
             } else {
-                popupMessage('error', 'Unable to open the billing portal.');
+                popupMessage('error', t('client.unableToOpenTheBillingPortal'));
                 accountManageSubscription.disabled = false;
             }
         })
         .catch((err) => {
-            const message = err?.response?.data?.message || 'Unable to open the billing portal.';
+            const message = tServer(err?.response?.data?.message) || t('client.unableToOpenTheBillingPortal');
             popupMessage('error', message);
             accountManageSubscription.disabled = false;
         });
@@ -4254,14 +4321,14 @@ function delMyAccount() {
         allowEscapeKey: false,
         position: 'top',
         icon: 'warning',
-        title: 'Delete your account?',
-        text: 'This permanently deletes your account and all associated data. This cannot be undone.',
+        title: t('common.deleteYourAccount'),
+        text: t('common.thisPermanentlyDeletesYourAccountAnd'),
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
         reverseButtons: true,
-        confirmButtonText: 'Delete my account',
-        cancelButtonText: 'Keep my account',
+        confirmButtonText: t('client.deleteMyAccount'),
+        cancelButtonText: t('client.keepMyAccount'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
     }).then((result) => {
@@ -4273,7 +4340,7 @@ function delMyAccount() {
                 })
                 .catch((err) => {
                     console.log('[API] - USER DELETE ERROR', err);
-                    popupMessage('error', `API USER DELETE error: ${err.message}`);
+                    popupMessage('error', t('client.apiUserDeleteErrorMessage', { message: tServer(err.message) }));
                 });
         }
     });
@@ -4285,28 +4352,28 @@ function changeMyPassword() {
         allowEscapeKey: true,
         position: 'top',
         icon: 'info',
-        title: 'Change Password',
+        title: t('client.changePassword'),
         html: `
             <div class="change-password-form">
                 <div>
-                    <label>Current Password</label>
+                    <label>${t('client.currentPassword')}</label>
                     <div class="password-input-wrap">
-                        <input type="password" id="swal-current-password" class="swal2-input" placeholder="Current password">
-                        <button type="button" class="password-action-btn swal-toggle-pw" data-tippy-content="Show password" aria-label="Show password"><i class="uil uil-eye"></i></button>
+                        <input type="password" id="swal-current-password" class="swal2-input" placeholder="${t('common.currentPassword')}">
+                        <button type="button" class="password-action-btn swal-toggle-pw" data-tippy-content="${t('common.showPassword')}" aria-label="${t('common.showPassword')}"><i class="uil uil-eye"></i></button>
                     </div>
                 </div>
                 <div>
-                    <label>New Password</label>
+                    <label>${t('common.newPassword')}</label>
                     <div class="password-input-wrap">
-                        <input type="password" id="swal-new-password" class="swal2-input" placeholder="New password (min 6 chars)">
-                        <button type="button" class="password-action-btn swal-toggle-pw" data-tippy-content="Show password" aria-label="Show password"><i class="uil uil-eye"></i></button>
+                        <input type="password" id="swal-new-password" class="swal2-input" placeholder="${t('client.newPasswordMin6Chars')}">
+                        <button type="button" class="password-action-btn swal-toggle-pw" data-tippy-content="${t('common.showPassword')}" aria-label="${t('common.showPassword')}"><i class="uil uil-eye"></i></button>
                     </div>
                 </div>
                 <div>
-                    <label>Confirm New Password</label>
+                    <label>${t('client.confirmNewPassword')}</label>
                     <div class="password-input-wrap">
-                        <input type="password" id="swal-confirm-password" class="swal2-input" placeholder="Confirm new password">
-                        <button type="button" class="password-action-btn swal-toggle-pw" data-tippy-content="Show password" aria-label="Show password"><i class="uil uil-eye"></i></button>
+                        <input type="password" id="swal-confirm-password" class="swal2-input" placeholder="${t('common.confirmNewPassword')}">
+                        <button type="button" class="password-action-btn swal-toggle-pw" data-tippy-content="${t('common.showPassword')}" aria-label="${t('common.showPassword')}"><i class="uil uil-eye"></i></button>
                     </div>
                 </div>
             </div>
@@ -4321,8 +4388,8 @@ function changeMyPassword() {
         },
         showCancelButton: true,
         reverseButtons: true,
-        confirmButtonText: '<i class="uil uil-check-circle"></i> Change password',
-        cancelButtonText: 'Cancel',
+        confirmButtonText: `<i class="uil uil-check-circle"></i> ${t('client.changePassword2')}`,
+        cancelButtonText: t('common.cancel'),
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         preConfirm: () => {
@@ -4330,15 +4397,15 @@ function changeMyPassword() {
             const newPassword = document.getElementById('swal-new-password').value;
             const confirmPassword = document.getElementById('swal-confirm-password').value;
             if (!currentPassword || !newPassword || !confirmPassword) {
-                Swal.showValidationMessage('All fields are required');
+                Swal.showValidationMessage(t('client.allFieldsAreRequired'));
                 return false;
             }
             if (newPassword.length < 6) {
-                Swal.showValidationMessage('New password must be at least 6 characters');
+                Swal.showValidationMessage(t('client.newPasswordMustBeAtLeast'));
                 return false;
             }
             if (newPassword !== confirmPassword) {
-                Swal.showValidationMessage('New passwords do not match');
+                Swal.showValidationMessage(t('client.newPasswordsDoNotMatch'));
                 return false;
             }
             return { currentPassword, newPassword };
@@ -4348,11 +4415,11 @@ function changeMyPassword() {
             passwordChange(result.value)
                 .then((res) => {
                     console.log('[API] - CHANGE PASSWORD RESPONSE', res);
-                    popupMessage('toast', res.message || 'Password changed successfully');
+                    popupMessage('toast', tServer(res.message) || t('client.passwordChangedSuccessfully'));
                 })
                 .catch((err) => {
                     console.error('[API] - CHANGE PASSWORD ERROR', err);
-                    const msg = err.response?.data?.message || err.message;
+                    const msg = tServer(err.response?.data?.message || err.message);
                     popupMessage('warning', msg);
                 });
         }
@@ -4388,7 +4455,7 @@ function togglePasswordVisibility(input, btn) {
         input.type = 'password';
         icon.classList.replace('uil-eye-slash', 'uil-eye');
     }
-    const label = input.type === 'password' ? 'Show password' : 'Hide password';
+    const label = input.type === 'password' ? t('common.showPassword') : t('common.hidePassword');
     btn.dataset.tippyContent = label;
     btn.setAttribute('aria-label', label);
 }
@@ -4396,7 +4463,7 @@ function togglePasswordVisibility(input, btn) {
 function refreshPage() {
     showDataTable();
     loadDashboardStats();
-    popupMessage('toast', 'Data refreshed');
+    popupMessage('toast', t('client.dataRefreshed'));
 }
 
 function loadDashboardStats() {
@@ -4445,13 +4512,13 @@ function renderDashboardStats(data) {
             statLifetimeSubsVal.textContent = lifetime;
             statTotalSubsVal.textContent = monthly + yearly + lifetime;
         }
-        statTotalRoomsLabel.textContent = 'Total Rooms';
+        statTotalRoomsLabel.textContent = t('client.totalRooms');
         statTodayVal.textContent = data.todayRooms;
-        statTodayLabel.textContent = 'Today';
+        statTodayLabel.textContent = t('client.today');
         statUpcomingVal.textContent = data.upcomingRooms;
-        statUpcomingLabel.textContent = 'Upcoming';
-        statsRoomsSectionTitle.textContent = 'Rooms';
-        statsTypesSectionTitle.textContent = 'Room Types';
+        statUpcomingLabel.textContent = t('client.upcoming');
+        statsRoomsSectionTitle.textContent = t('client.rooms');
+        statsTypesSectionTitle.textContent = t('client.roomTypes');
         statP2PVal.textContent = data.roomsByType.P2P;
         statSFUVal.textContent = data.roomsByType.SFU;
         statC2CVal.textContent = data.roomsByType.C2C;
@@ -4462,15 +4529,17 @@ function renderDashboardStats(data) {
         elemDisplay(statsUsersSection, false);
         elemDisplay(statsSubscriptionsSection, false);
         elemDisplay(statMemberSince, true);
-        statMemberSinceVal.textContent = data.memberSince ? new Date(data.memberSince).toLocaleDateString() : '-';
+        statMemberSinceVal.textContent = data.memberSince
+            ? new Date(data.memberSince).toLocaleDateString(getLocale())
+            : '-';
         statTotalRoomsVal.textContent = data.myRooms;
-        statTotalRoomsLabel.textContent = 'My Rooms';
+        statTotalRoomsLabel.textContent = t('client.myRooms');
         statTodayVal.textContent = data.myTodayRooms;
-        statTodayLabel.textContent = 'Today';
+        statTodayLabel.textContent = t('client.today');
         statUpcomingVal.textContent = data.myUpcomingRooms;
-        statUpcomingLabel.textContent = 'Upcoming';
-        statsRoomsSectionTitle.textContent = 'My Rooms';
-        statsTypesSectionTitle.textContent = 'My Room Types';
+        statUpcomingLabel.textContent = t('client.upcoming');
+        statsRoomsSectionTitle.textContent = t('client.myRooms');
+        statsTypesSectionTitle.textContent = t('client.myRoomTypes');
         statP2PVal.textContent = data.myRoomsByType.P2P;
         statSFUVal.textContent = data.myRoomsByType.SFU;
         statC2CVal.textContent = data.myRoomsByType.C2C;
@@ -4502,7 +4571,7 @@ function renderUpcomingReminders(reminders) {
 
         const delivery = document.createElement('div');
         delivery.className = 'upcoming-reminder-time';
-        delivery.textContent = new Date(reminder.scheduledFor).toLocaleString();
+        delivery.textContent = new Date(reminder.scheduledFor).toLocaleString(getLocale());
 
         const offset = document.createElement('div');
         offset.className = 'upcoming-reminder-meta';
@@ -4510,7 +4579,7 @@ function renderUpcomingReminders(reminders) {
 
         const recipients = document.createElement('div');
         recipients.className = 'upcoming-reminder-meta';
-        recipients.textContent = `${reminder.recipientCount} recipient${reminder.recipientCount === 1 ? '' : 's'}`;
+        recipients.textContent = t('client.recipientCount', { count: reminder.recipientCount });
         item.append(room, delivery, offset, recipients);
         list.appendChild(item);
     });
@@ -4761,7 +4830,7 @@ function updateRoomLinkPreview() {
     const roomValue = (user && user.allowedRoomsALL ? addRoom.value : selRoom.value || addRoom.value) || '';
     const room = roomValue.trim().replace(/\s+/g, '-');
     if (!room || !addType?.value) {
-        addrowLinkPreviewUrl.textContent = 'Room link will appear here';
+        addrowLinkPreviewUrl.textContent = t('client.roomLinkWillAppearHere');
         addrowLinkPreview.classList.add('empty');
         return;
     }
@@ -4771,7 +4840,7 @@ function updateRoomLinkPreview() {
         addrowLinkPreview.classList.toggle('empty', !url);
     } catch (_) {
         addrowLinkPreview.classList.add('empty');
-        addrowLinkPreviewUrl.textContent = 'Room link will appear here';
+        addrowLinkPreviewUrl.textContent = t('client.roomLinkWillAppearHere');
     }
 }
 [addUserUsername, addUserEmail, addUserPassword].forEach((el) => {
@@ -4783,6 +4852,27 @@ function updateRoomLinkPreview() {
         }
     });
 });
+
+// flatpickr ships English month and weekday names; use the ones of the interface language.
+function localizeFlatpickr() {
+    const names = (count, options, date) =>
+        Array.from({ length: count }, (_, index) =>
+            new Intl.DateTimeFormat(getLocale(), { ...options, timeZone: 'UTC' }).format(date(index))
+        );
+    const weekday = (index) => new Date(Date.UTC(2023, 0, 1 + index)); // 1 January 2023 is a Sunday
+    const month = (index) => new Date(Date.UTC(2023, index, 1));
+    flatpickr.localize({
+        weekdays: {
+            shorthand: names(7, { weekday: 'short' }, weekday),
+            longhand: names(7, { weekday: 'long' }, weekday),
+        },
+        months: {
+            shorthand: names(12, { month: 'short' }, month),
+            longhand: names(12, { month: 'long' }, month),
+        },
+    });
+}
+localizeFlatpickr();
 
 function getFlatpickrOnReady() {
     const isDark = document.body.classList.contains('dark');

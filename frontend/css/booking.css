@@ -165,7 +165,7 @@ main {
 .host-panel {
     position: relative;
     padding: 52px 42px;
-    border-right: 1px solid var(--line);
+    border-inline-end: 1px solid var(--line);
     background: var(--panel);
     overflow: hidden;
     isolation: isolate;
@@ -176,7 +176,7 @@ main {
     z-index: -1;
     width: 180px;
     height: 180px;
-    right: -70px;
+    inset-inline-end: -70px;
     bottom: -60px;
     border: 28px solid var(--warm-soft);
     border-radius: 50%;
@@ -566,7 +566,7 @@ main {
     display: grid;
     gap: 12px;
     margin-top: 28px;
-    text-align: left;
+    text-align: start;
 }
 .type-card {
     display: grid;
@@ -575,7 +575,7 @@ main {
     gap: 6px 16px;
     padding: 18px 20px;
     border: 1px solid var(--line);
-    border-left: 4px solid var(--accent);
+    border-inline-start: 4px solid var(--accent);
     border-radius: 6px;
     color: inherit;
     text-decoration: none;
@@ -704,7 +704,7 @@ footer {
     }
     .host-panel {
         padding: 32px 28px;
-        border-right: 0;
+        border-inline-end: 0;
         border-bottom: 1px solid var(--line);
     }
     .host-panel h1 {

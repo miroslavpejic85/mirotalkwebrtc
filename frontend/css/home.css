@@ -221,7 +221,7 @@ body {
 
 .password-requirements li::before {
     content: '○';
-    margin-right: 4px;
+    margin-inline-end: 4px;
 }
 
 .password-requirements li.met {
@@ -233,7 +233,8 @@ body {
 }
 
 .input-group > i {
-    padding: 0 0 0 14px;
+    padding-block: 0;
+    padding-inline: 14px 0;
     color: var(--text-muted);
     font-size: 14px;
     min-width: 20px;
@@ -1133,7 +1134,7 @@ body.home > .swal2-container {
 .hero-video button {
     position: absolute;
     top: 10px;
-    right: 10px;
+    inset-inline-end: 10px;
     display: grid;
     place-items: center;
     width: 32px;
@@ -1285,18 +1286,19 @@ body.home > .swal2-container {
 .workflow-steps article {
     position: relative;
     min-width: 0;
-    padding: 34px 34px 12px 0;
+    padding-block: 34px 12px;
+    padding-inline: 0 34px;
 }
 
 .workflow-steps article + article {
-    padding-left: 34px;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    padding-inline-start: 34px;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .workflow-steps strong {
     position: absolute;
     top: 18px;
-    right: 24px;
+    inset-inline-end: 24px;
     color: var(--text-muted);
     font-size: 12px;
 }
@@ -1369,7 +1371,7 @@ body.home > .swal2-container {
 }
 
 .footer-version {
-    margin-left: 6px;
+    margin-inline-start: 6px;
     opacity: 0.75;
 }
 
@@ -1548,14 +1550,14 @@ html[data-theme='light'] .workflow-band {
     }
 
     .hero-subtitle {
-        margin-left: auto;
-        margin-right: auto;
+        margin-inline-start: auto;
+        margin-inline-end: auto;
     }
 
     .hero-features {
-        margin-left: auto;
-        margin-right: auto;
-        text-align: left;
+        margin-inline-start: auto;
+        margin-inline-end: auto;
+        text-align: start;
     }
 
     .hero-actions,
@@ -1585,8 +1587,8 @@ html[data-theme='light'] .workflow-band {
 
     .nav-links .nav-signin,
     .nav-links .nav-cta {
-        padding-right: 12px;
-        padding-left: 12px;
+        padding-inline-end: 12px;
+        padding-inline-start: 12px;
         white-space: nowrap;
     }
 
@@ -1623,7 +1625,7 @@ html[data-theme='light'] .workflow-band {
     .workflow-steps article,
     .workflow-steps article + article {
         padding: 28px 0;
-        border-left: 0;
+        border-inline-start: 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <title>MiroTalk WEB - Open Source WebRTC Video SaaS Platform</title>
+        <title data-i18n="home.mirotalkWebOpenSourceWebrtcVideo">
+            MiroTalk WEB - Open Source WebRTC Video SaaS Platform
+        </title>
         <link rel="apple-touch-icon" href="../Images/apple-touch-icon.png" />
         <link rel="icon" type="image/x-icon" href="../Images/favicon.ico" />
 
@@ -10,6 +12,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="color-scheme" content="dark light" />
         <script src="../js/theme.js"></script>
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/i18next@27.2.17/dist/umd/i18next.min.js"
+            integrity="sha384-xmy7wzvBZlih0hx2lZjANfo7tS1eOEyNH+amaEyaztNRMFeKcp3ddEfMQT7ihR4R"
+            crossorigin="anonymous"
+        ></script>
+        <script src="../js/i18n.js" data-default-language="{{APP_LANGUAGE}}"></script>
         <script
             defer
             src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/2.11.8/umd/popper.min.js"
@@ -26,6 +35,7 @@
         <meta
             name="description"
             content="Build your own video SaaS with MiroTalk WEB, an open-source self-hosted WebRTC platform for user accounts, meeting scheduling, dashboards, subscription plans, customer management and branded video communication."
+            data-i18n="[content]home.buildYourOwnVideoSaasWith"
         />
 
         <!-- https://ogp.me -->
@@ -59,6 +69,7 @@
         />
         <link rel="stylesheet" href="../css/home.css" />
         <link rel="stylesheet" href="../css/common.css" />
+        <link rel="stylesheet" href="../css/i18n.css" />
 
         <script
             defer
@@ -84,14 +95,20 @@
         <script defer src="../js/api.js"></script>
         <script defer src="../js/two-factor.js"></script>
         <script defer src="../js/home.js"></script>
-        <script defer src="../js/translate.js"></script>
 
         <!-- SANTA_HAT_START -->
         <script defer src="../js/santa-hat.js"></script>
         <!-- SANTA_HAT_END -->
     </head>
     <body class="home">
-        <div id="pageLoadingOverlay" class="page-loading-overlay" role="status" aria-label="Signing in" hidden>
+        <div
+            id="pageLoadingOverlay"
+            class="page-loading-overlay"
+            role="status"
+            aria-label="Signing in"
+            hidden
+            data-i18n="[aria-label]home.signingIn"
+        >
             <span class="page-loading-spinner" aria-hidden="true"></span>
         </div>
 
@@ -99,7 +116,12 @@
         <header class="landing-nav">
             <a class="brand" href="/">
                 <span class="brand-logo">
-                    <img id="brandLogo" src="../Images/logo.png" alt="MiroTalk logo" />
+                    <img
+                        id="brandLogo"
+                        src="../Images/logo.png"
+                        alt="MiroTalk logo"
+                        data-i18n="[alt]common.mirotalkLogo"
+                    />
                     <!-- SANTA_HAT_START -->
                     <svg id="santaHat" class="santa-hat" viewBox="0 0 64 56" aria-hidden="true" hidden>
                         <path fill="#d62f2f" d="M9 42C12 25 25 9 44 8c9-.5 14 5 12 15-4-5-9-6-13-2-3 3-3 10 0 21z" />
@@ -112,65 +134,99 @@
                 <span id="brandName">MiroTalk</span>
             </a>
             <nav class="nav-links">
-                <a class="nav-product" href="#how-it-works"><i class="uil uil-grid"></i> Product</a>
-                <a id="navPricingBtn" href="/pricing"><i class="uil uil-tag-alt"></i> Pricing</a>
-                <button type="button" class="nav-theme" data-theme-toggle aria-label="Switch to light mode">
+                <a class="nav-product" href="#how-it-works" data-i18n="common.product"
+                    ><i class="uil uil-grid"></i> Product</a
+                >
+                <a id="navPricingBtn" href="/pricing" data-i18n="common.pricing"
+                    ><i class="uil uil-tag-alt"></i> Pricing</a
+                >
+                <label class="language-select" data-i18n="[title]common.language" title="Language">
+                    <i class="uil uil-globe" aria-hidden="true"></i>
+                    <select data-language-select aria-label="Language" data-i18n="[aria-label]common.language"></select>
+                </label>
+                <button
+                    type="button"
+                    class="nav-theme"
+                    data-theme-toggle
+                    aria-label="Switch to light mode"
+                    data-i18n="[aria-label]common.switchToLightMode"
+                >
                     <i class="uil uil-sun"></i>
                 </button>
-                <button id="navSignInBtn" type="button" class="nav-signin">Sign in</button>
-                <button id="navSignUpBtn" type="button" class="nav-cta">{{APP_SIGNUP_CTA}}</button>
+                <button id="navSignInBtn" type="button" class="nav-signin" data-i18n="common.signIn">Sign in</button>
+                <button id="navSignUpBtn" type="button" class="nav-cta" data-i18n="{{APP_SIGNUP_CTA_KEY}}">
+                    {{APP_SIGNUP_CTA}}
+                </button>
             </nav>
         </header>
         <div class="landing-grid">
             <!-- Hero / value proposition -->
             <section class="hero">
-                <span class="hero-eyebrow"><i class="uil uil-shield-check"></i> Secure, browser-based meetings</span>
+                <span class="hero-eyebrow" data-i18n="home.secureBrowserBasedMeetings"
+                    ><i class="uil uil-shield-check"></i> Secure, browser-based meetings</span
+                >
 
-                <h1 class="hero-title">
+                <h1 class="hero-title" data-i18n="home.scheduleMeetingsSkipTheComplexity">
                     Schedule meetings.<br />
                     <span class="accent">Skip the complexity.</span>
                 </h1>
 
-                <p class="hero-subtitle">
+                <p class="hero-subtitle" data-i18n="home.givesYouOnePlaceToCreate">
                     <span id="brandNameSubtitle">MiroTalk WEB</span> gives you one place to create meeting rooms, invite
                     participants and launch secure video calls from any browser.
                 </p>
 
                 <ul class="hero-features">
-                    <li><i class="uil uil-clock"></i> Booking page for your availability</li>
-                    <li><i class="uil uil-calendar-alt"></i> Calendar invites for every booking</li>
-                    <li><i class="uil uil-envelope-send"></i> {{APP_FEATURE_EMAIL}}</li>
-                    <li><i class="uil uil-globe"></i> No downloads required</li>
+                    <li data-i18n="home.bookingPageForYourAvailability">
+                        <i class="uil uil-clock"></i> Booking page for your availability
+                    </li>
+                    <li data-i18n="home.calendarInvitesForEveryBooking">
+                        <i class="uil uil-calendar-alt"></i> Calendar invites for every booking
+                    </li>
+                    <li data-i18n="{{APP_FEATURE_EMAIL_KEY}}">
+                        <i class="uil uil-envelope-send"></i> {{APP_FEATURE_EMAIL}}
+                    </li>
+                    <li data-i18n="home.noDownloadsRequired"><i class="uil uil-globe"></i> No downloads required</li>
                 </ul>
 
                 <div class="hero-actions">
-                    <button id="heroDemoBtn" type="button" class="hero-cta-primary" hidden>
+                    <button id="heroDemoBtn" type="button" class="hero-cta-primary" hidden data-i18n="home.tryLiveDemo">
                         <i class="uil uil-play-circle"></i> Try live demo
                     </button>
-                    <button id="heroSignUpBtn" type="button" class="hero-cta-primary">
+                    <button
+                        id="heroSignUpBtn"
+                        type="button"
+                        class="hero-cta-primary"
+                        data-i18n="{{APP_SIGNUP_CTA_KEY}}"
+                    >
                         <i class="uil uil-rocket"></i> {{APP_SIGNUP_CTA}}
                     </button>
                 </div>
                 <p class="hero-cta-note">
-                    <span id="heroDemoNote" hidden>No sign-up needed.</span>
-                    {{APP_PLAN_NOTE}}
-                    <a id="heroPricingBtn" href="/pricing">View pricing</a>
+                    <span id="heroDemoNote" hidden data-i18n="home.noSignUpNeeded">No sign-up needed.</span>
+                    <span data-i18n="{{APP_PLAN_NOTE_KEY}}">{{APP_PLAN_NOTE}}</span>
+                    <a id="heroPricingBtn" href="/pricing" data-i18n="home.viewPricing">View pricing</a>
                 </p>
 
                 <div class="hero-trust">
-                    <span><i class="uil uil-check-circle"></i> Encrypted calls</span>
-                    <span><i class="uil uil-check-circle"></i> Guests need no account</span>
-                    <span><i class="uil uil-check-circle"></i> Self-host ready</span>
+                    <span data-i18n="home.encryptedCalls"><i class="uil uil-check-circle"></i> Encrypted calls</span>
+                    <span data-i18n="home.guestsNeedNoAccount"
+                        ><i class="uil uil-check-circle"></i> Guests need no account</span
+                    >
+                    <span data-i18n="home.selfHostReady"><i class="uil uil-check-circle"></i> Self-host ready</span>
                 </div>
 
                 <figure class="hero-mockup">
-                    <figcaption><span></span> Everything you need, in one focused workspace</figcaption>
+                    <figcaption data-i18n="home.everythingYouNeedInOneFocused">
+                        <span></span> Everything you need, in one focused workspace
+                    </figcaption>
                     <img
                         id="brandImage"
                         src="../Images/mirotalk-web.png"
                         data-theme-src-dark="../Images/mirotalk-web.png"
                         data-theme-src-light="../Images/mirotalk-web-light.png"
                         alt="MiroTalk dashboard on desktop and mobile"
+                        data-i18n="[alt]home.mirotalkDashboardOnDesktopAndMobile"
                     />
                     <div id="heroVideoWrap" class="hero-video" hidden>
                         <video
@@ -184,8 +240,14 @@
                             playsinline
                             preload="none"
                             aria-label="Demo: create a meeting type, a guest books a time, the booking appears on the dashboard and the video call starts in the browser"
+                            data-i18n="[aria-label]home.demoCreateAMeetingTypeA"
                         ></video>
-                        <button id="heroVideoToggle" type="button" aria-label="Pause demo video">
+                        <button
+                            id="heroVideoToggle"
+                            type="button"
+                            aria-label="Pause demo video"
+                            data-i18n="[aria-label]home.pauseDemoVideo"
+                        >
                             <i class="uil uil-pause"></i>
                         </button>
                     </div>
@@ -195,12 +257,19 @@
             <!-- Auth card -->
             <div class="main">
                 <div class="auth-intro">
-                    <span class="auth-kicker">Your meeting workspace</span>
-                    <h2>Ready when you are</h2>
-                    <p id="authIntroText">Create an account or sign in to manage your rooms.</p>
+                    <span class="auth-kicker" data-i18n="home.yourMeetingWorkspace">Your meeting workspace</span>
+                    <h2 data-i18n="home.readyWhenYouAre">Ready when you are</h2>
+                    <p id="authIntroText" data-i18n="home.createAnAccountOrSignInTo">
+                        Create an account or sign in to manage your rooms.
+                    </p>
                 </div>
 
-                <div class="tab-header" role="tablist" aria-label="Account access">
+                <div
+                    class="tab-header"
+                    role="tablist"
+                    aria-label="Account access"
+                    data-i18n="[aria-label]home.accountAccess"
+                >
                     <button
                         id="tabLogin"
                         class="tab-btn active"
@@ -208,6 +277,7 @@
                         role="tab"
                         aria-selected="true"
                         aria-controls="loginPanel"
+                        data-i18n="common.signIn"
                     >
                         Sign in
                     </button>
@@ -219,6 +289,7 @@
                         aria-selected="false"
                         aria-controls="signupPanel"
                         tabindex="-1"
+                        data-i18n="home.signUp"
                     >
                         Sign up
                     </button>
@@ -228,7 +299,7 @@
                     <form id="loginPanel" class="tab-panel active" role="tabpanel" aria-labelledby="tabLogin">
                         <div class="input-group">
                             <i class="uil uil-user"></i>
-                            <label class="sr-only" for="loginUsernameInput">User name</label>
+                            <label class="sr-only" for="loginUsernameInput" data-i18n="home.userName">User name</label>
                             <input
                                 id="loginUsernameInput"
                                 type="text"
@@ -236,11 +307,12 @@
                                 placeholder="User name"
                                 autocomplete="username"
                                 required
+                                data-i18n="[placeholder]home.userName"
                             />
                         </div>
                         <div class="input-group">
                             <i class="uil uil-envelope"></i>
-                            <label class="sr-only" for="loginEmailIdInput">Email</label>
+                            <label class="sr-only" for="loginEmailIdInput" data-i18n="common.email">Email</label>
                             <input
                                 id="loginEmailIdInput"
                                 type="email"
@@ -248,11 +320,14 @@
                                 placeholder="Email"
                                 autocomplete="email"
                                 required
+                                data-i18n="[placeholder]common.email"
                             />
                         </div>
                         <div class="input-group">
                             <i class="uil uil-lock"></i>
-                            <label class="sr-only" for="loginPasswordIdInput">Password</label>
+                            <label class="sr-only" for="loginPasswordIdInput" data-i18n="common.password"
+                                >Password</label
+                            >
                             <input
                                 id="loginPasswordIdInput"
                                 type="password"
@@ -260,24 +335,30 @@
                                 placeholder="Password"
                                 autocomplete="current-password"
                                 required
+                                data-i18n="[placeholder]common.password"
                             />
                             <button
                                 type="button"
                                 class="password-toggle"
                                 aria-label="Show password"
                                 aria-pressed="false"
+                                data-i18n="[aria-label]common.showPassword"
                             >
                                 <i class="uil uil-eye"></i>
                             </button>
                         </div>
-                        <button id="loginBtn" type="submit"><i class="uil uil-sign-in-alt"></i> Sign in</button>
-                        <a id="forgotPasswordLink" href="/password-forgot">Forgot Password?</a>
+                        <button id="loginBtn" type="submit" data-i18n="common.signIn">
+                            <i class="uil uil-sign-in-alt"></i> Sign in
+                        </button>
+                        <a id="forgotPasswordLink" href="/password-forgot" data-i18n="home.forgotPassword"
+                            >Forgot Password?</a
+                        >
                     </form>
 
                     <form id="signupPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabSignup" hidden>
                         <div class="input-group">
                             <i class="uil uil-user"></i>
-                            <label class="sr-only" for="signupUsernameInput">User name</label>
+                            <label class="sr-only" for="signupUsernameInput" data-i18n="home.userName">User name</label>
                             <input
                                 id="signupUsernameInput"
                                 type="text"
@@ -285,11 +366,12 @@
                                 placeholder="User name"
                                 autocomplete="username"
                                 required
+                                data-i18n="[placeholder]home.userName"
                             />
                         </div>
                         <div class="input-group">
                             <i class="uil uil-envelope"></i>
-                            <label class="sr-only" for="signupEmailIdInput">Email</label>
+                            <label class="sr-only" for="signupEmailIdInput" data-i18n="common.email">Email</label>
                             <input
                                 id="signupEmailIdInput"
                                 type="email"
@@ -297,11 +379,14 @@
                                 placeholder="Email"
                                 autocomplete="email"
                                 required
+                                data-i18n="[placeholder]common.email"
                             />
                         </div>
                         <div class="input-group">
                             <i class="uil uil-lock"></i>
-                            <label class="sr-only" for="signupPasswordIdInput">Password</label>
+                            <label class="sr-only" for="signupPasswordIdInput" data-i18n="common.password"
+                                >Password</label
+                            >
                             <input
                                 id="signupPasswordIdInput"
                                 type="password"
@@ -310,30 +395,40 @@
                                 autocomplete="new-password"
                                 aria-describedby="signupPasswordGuidance"
                                 required
+                                data-i18n="[placeholder]common.password"
                             />
                             <button
                                 type="button"
                                 class="password-toggle"
                                 aria-label="Show password"
                                 aria-pressed="false"
+                                data-i18n="[aria-label]common.showPassword"
                             >
                                 <i class="uil uil-eye"></i>
                             </button>
                         </div>
                         <div id="signupPasswordGuidance" class="password-guidance" aria-live="polite">
-                            <p class="password-hint">6–64 characters · mixed case · number · symbol</p>
+                            <p class="password-hint" data-i18n="home.n664CharactersMixedCaseNumber">
+                                6–64 characters · mixed case · number · symbol
+                            </p>
                             <ul id="signupPasswordRequirements" class="password-requirements" hidden>
-                                <li data-password-rule="length">6–64 characters</li>
-                                <li data-password-rule="lowercase">Lowercase</li>
-                                <li data-password-rule="uppercase">Uppercase</li>
-                                <li data-password-rule="number">Number</li>
-                                <li data-password-rule="special">Symbol (any, e.g. ! - . #)</li>
+                                <li data-password-rule="length" data-i18n="home.n664Characters">6–64 characters</li>
+                                <li data-password-rule="lowercase" data-i18n="home.lowercase">Lowercase</li>
+                                <li data-password-rule="uppercase" data-i18n="home.uppercase">Uppercase</li>
+                                <li data-password-rule="number" data-i18n="home.number">Number</li>
+                                <li data-password-rule="special" data-i18n="home.symbolAnyEG">
+                                    Symbol (any, e.g. ! - . #)
+                                </li>
                             </ul>
-                            <p class="password-success" hidden><i class="uil uil-check-circle"></i> Strong password</p>
+                            <p class="password-success" hidden data-i18n="home.strongPassword">
+                                <i class="uil uil-check-circle"></i> Strong password
+                            </p>
                         </div>
                         <div class="input-group">
                             <i class="uil uil-lock"></i>
-                            <label class="sr-only" for="signupRepeatPasswordIdInput">Confirm password</label>
+                            <label class="sr-only" for="signupRepeatPasswordIdInput" data-i18n="home.confirmPassword"
+                                >Confirm password</label
+                            >
                             <input
                                 id="signupRepeatPasswordIdInput"
                                 type="password"
@@ -341,12 +436,14 @@
                                 placeholder="Confirm password"
                                 autocomplete="new-password"
                                 required
+                                data-i18n="[placeholder]home.confirmPassword"
                             />
                             <button
                                 type="button"
                                 class="password-toggle"
                                 aria-label="Show password"
                                 aria-pressed="false"
+                                data-i18n="[aria-label]common.showPassword"
                             >
                                 <i class="uil uil-eye"></i>
                             </button>
@@ -358,15 +455,19 @@
                                 data-legal-version="{{LEGAL_POLICY_VERSION}}"
                                 required
                             />
-                            <span>
+                            <span data-i18n="home.iAgreeToTheTermsPrivacy">
                                 I agree to the
                                 <a href="/terms" target="_blank" rel="noopener">Terms</a> &amp;
                                 <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
                             </span>
                         </label>
-                        <p class="signup-plan-note">{{APP_SIGNUP_PLAN_NOTE}}</p>
-                        <button id="signupBtn" type="submit"><i class="uil uil-user-plus"></i> Create account</button>
-                        <p class="auth-switch-hint">
+                        <p class="signup-plan-note" data-i18n="{{APP_SIGNUP_PLAN_NOTE_KEY}}">
+                            {{APP_SIGNUP_PLAN_NOTE}}
+                        </p>
+                        <button id="signupBtn" type="submit" data-i18n="common.createAccount">
+                            <i class="uil uil-user-plus"></i> Create account
+                        </button>
+                        <p class="auth-switch-hint" data-i18n="home.alreadyHaveAnAccountSignIn">
                             Already have an account?
                             <button id="switchToLoginLink" type="button">Sign in</button>
                         </p>
@@ -376,21 +477,28 @@
                         <div class="pending-confirmation-icon" aria-hidden="true">
                             <i class="uil uil-envelope-check"></i>
                         </div>
-                        <h2>Check your inbox</h2>
-                        <p>
+                        <h2 data-i18n="home.checkYourInbox">Check your inbox</h2>
+                        <p data-i18n="home.weSentAConfirmationLinkTo">
                             We sent a confirmation link to
                             <strong id="pendingConfirmationEmail"></strong>
                         </p>
-                        <p class="pending-confirmation-hint">
+                        <p class="pending-confirmation-hint" data-i18n="home.openTheLinkToActivateYour">
                             Open the link to activate your account. Check your spam or junk folder if you do not see it.
                         </p>
                         <p id="pendingConfirmationStatus" class="pending-confirmation-status" aria-live="polite"></p>
-                        <button id="resendConfirmationBtn" class="pending-primary" type="button">
+                        <button
+                            id="resendConfirmationBtn"
+                            class="pending-primary"
+                            type="button"
+                            data-i18n="home.resendConfirmation"
+                        >
                             <i class="uil uil-envelope-redo"></i> Resend confirmation
                         </button>
                         <div class="pending-confirmation-actions">
-                            <button id="changeConfirmationEmailBtn" type="button">Change email</button>
-                            <button id="pendingSignInBtn" type="button">Sign in</button>
+                            <button id="changeConfirmationEmailBtn" type="button" data-i18n="home.changeEmail">
+                                Change email
+                            </button>
+                            <button id="pendingSignInBtn" type="button" data-i18n="common.signIn">Sign in</button>
                         </div>
                     </section>
                 </div>
@@ -399,55 +507,68 @@
 
         <section id="how-it-works" class="workflow-band">
             <div class="section-heading">
-                <span>Simple by design</span>
-                <h2>From idea to meeting in three steps</h2>
-                <p>Spend less time configuring calls and more time having them.</p>
+                <span data-i18n="home.simpleByDesign">Simple by design</span>
+                <h2 data-i18n="home.fromIdeaToMeetingInThree">From idea to meeting in three steps</h2>
+                <p data-i18n="home.spendLessTimeConfiguringCallsAnd">
+                    Spend less time configuring calls and more time having them.
+                </p>
             </div>
             <div class="workflow-steps">
                 <article>
                     <strong>01</strong>
                     <i class="uil uil-calendar-alt"></i>
-                    <h3>Create a room</h3>
-                    <p>Choose when the meeting starts and keep every room organized in one dashboard.</p>
+                    <h3 data-i18n="common.createARoom">Create a room</h3>
+                    <p data-i18n="home.chooseWhenTheMeetingStartsAnd">
+                        Choose when the meeting starts and keep every room organized in one dashboard.
+                    </p>
                 </article>
                 <article>
                     <strong>02</strong>
                     <i class="uil uil-envelope-send"></i>
-                    <h3>Invite your people</h3>
-                    <p>Share a secure link so participants can join without installing another app.</p>
+                    <h3 data-i18n="home.inviteYourPeople">Invite your people</h3>
+                    <p data-i18n="home.shareASecureLinkSoParticipants">
+                        Share a secure link so participants can join without installing another app.
+                    </p>
                 </article>
                 <article>
                     <strong>03</strong>
                     <i class="uil uil-video"></i>
-                    <h3>Meet securely</h3>
-                    <p>Launch the call from your browser with video, screen sharing and recording tools.</p>
+                    <h3 data-i18n="home.meetSecurely">Meet securely</h3>
+                    <p data-i18n="home.launchTheCallFromYourBrowser">
+                        Launch the call from your browser with video, screen sharing and recording tools.
+                    </p>
                 </article>
             </div>
         </section>
 
         <section class="closing-cta">
             <div>
-                <span>Make your next meeting easier</span>
-                <h2>See how simple scheduling can be.</h2>
+                <span data-i18n="home.makeYourNextMeetingEasier">Make your next meeting easier</span>
+                <h2 data-i18n="home.seeHowSimpleSchedulingCanBe">See how simple scheduling can be.</h2>
             </div>
-            <button id="closingDemoBtn" type="button" class="closing-cta-button" hidden>
+            <button id="closingDemoBtn" type="button" class="closing-cta-button" hidden data-i18n="home.tryLiveDemo">
                 <i class="uil uil-play-circle"></i> Try live demo
             </button>
-            <button id="closingSignUpBtn" type="button" class="closing-cta-button">
+            <button id="closingSignUpBtn" type="button" class="closing-cta-button" data-i18n="{{APP_SIGNUP_CTA_KEY}}">
                 {{APP_SIGNUP_CTA}} <i class="uil uil-arrow-right"></i>
             </button>
         </section>
 
         <footer class="landing-footer">
             <div class="landing-footer-inner">
-                <p>
+                <p data-i18n="home.n2026MirotalkAllRightsReserved">
                     &copy; 2026 MiroTalk, all rights reserved
                     <span id="footerVersion" class="footer-version">{{APP_VERSION}}</span>
                 </p>
-                <nav aria-label="Legal and support">
-                    <a href="/privacy">Privacy Policy</a>
-                    <a href="/terms">Terms of Service</a>
-                    <a id="supportBtn" href="https://codecanyon.net/user/miroslavpejic85" target="_blank" rel="noopener"
+                <nav aria-label="Legal and support" data-i18n="[aria-label]home.legalAndSupport">
+                    <a href="/privacy" data-i18n="common.privacyPolicy">Privacy Policy</a>
+                    <a href="/terms" data-i18n="common.termsOfService">Terms of Service</a>
+                    <a
+                        id="supportBtn"
+                        href="https://codecanyon.net/user/miroslavpejic85"
+                        target="_blank"
+                        rel="noopener"
+                        data-i18n="common.support"
                         >Support</a
                     >
                 </nav>

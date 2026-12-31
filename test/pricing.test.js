@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { i18nGlobals } = require('./helpers/i18n');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../frontend/js/pricing.js'), 'utf8');
 
@@ -12,6 +13,7 @@ function loadPricing({ billing, token = 'session-token', confirmed = true, error
     const messages = [];
     const calls = [];
     const context = {
+        ...i18nGlobals(),
         window: {
             matchMedia: () => ({ matches: false }),
             location: { href: '/pricing' },
@@ -215,6 +217,7 @@ for (const [name, billing, visible] of [
     test(`delete account button is ${visible ? 'shown' : 'hidden'} for ${name}`, () => {
         const elements = {};
         const context = {
+            ...i18nGlobals(),
             window: { matchMedia: () => ({ matches: false }) },
             document: {
                 addEventListener() {},

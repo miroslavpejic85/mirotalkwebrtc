@@ -23,6 +23,7 @@ const password = require('./routes/password');
 const dashboard = require('./routes/dashboard');
 const booking = require('./routes/booking');
 const events = require('./routes/events');
+const locales = require('./routes/locales');
 const oidc = require('./routes/oidc');
 const stripe = require('./routes/stripe');
 const controllersStripe = require('./controllers/stripe');
@@ -131,6 +132,7 @@ mongoose
         app.use(cors(corsOptions()));
         app.use(compression());
         app.use(express.static(frontendDir));
+        app.use('/locales', locales);
 
         // Stripe webhook needs the raw request body to verify the signature,
         // so it must be registered before the JSON body parser below.

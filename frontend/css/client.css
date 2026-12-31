@@ -425,7 +425,7 @@ button:focus-visible,
 
 .premium-badge {
     display: inline-flex;
-    margin-left: 6px;
+    margin-inline-start: 6px;
     border: 1px solid rgba(224, 152, 69, 0.45);
     border-radius: 10px;
     padding: 2px 7px;
@@ -465,7 +465,7 @@ button:focus-visible,
     width: 18px;
     height: 18px;
     top: 3px;
-    left: 3px;
+    inset-inline-start: 3px;
     border-radius: 50%;
     background: #fff;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
@@ -654,7 +654,8 @@ button:focus-visible,
 }
 
 .availability-grid select {
-    padding: 0 32px 0 11px;
+    padding-block: 0;
+    padding-inline: 11px 32px;
     appearance: none;
     -webkit-appearance: none;
     background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
@@ -679,7 +680,7 @@ button:focus-visible,
 }
 
 .availability-url-field > span {
-    padding-left: 11px;
+    padding-inline-start: 11px;
     color: var(--black-light-color);
     font-weight: 400;
     white-space: nowrap;
@@ -687,7 +688,7 @@ button:focus-visible,
 
 .availability-url-field input {
     border: 0;
-    padding-left: 3px;
+    padding-inline-start: 3px;
 }
 
 .availability-url-field input:focus-visible {
@@ -906,7 +907,7 @@ input[type='date'] {
 .booking-theme-swatch i {
     width: 60%;
     height: 24px;
-    border-left: 10px solid var(--swatch-accent);
+    border-inline-start: 10px solid var(--swatch-accent);
     border-radius: 3px;
     background: var(--swatch-paper);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
@@ -963,12 +964,12 @@ input[type='date'] {
     gap: 16px;
     padding: 14px 16px;
     border: 1px solid var(--border-color);
-    border-left: 4px solid var(--accent-color);
+    border-inline-start: 4px solid var(--accent-color);
     border-radius: 8px;
 }
 
 .event-type-card.is-off {
-    border-left-color: var(--border-color);
+    border-inline-start-color: var(--border-color);
     opacity: 0.65;
 }
 
@@ -1004,7 +1005,7 @@ input[type='date'] {
 }
 
 .event-type-form {
-    text-align: left;
+    text-align: start;
 }
 
 /* Same focus style as the other dialog fields; an outside outline would be clipped by the dialog edges. */
@@ -1133,7 +1134,7 @@ input[type='date'] {
     border-radius: 6px;
     background: var(--hover-bg-subtle);
     color: var(--text-color);
-    text-align: left;
+    text-align: start;
 }
 
 .booking-share-url i {
@@ -1391,12 +1392,12 @@ input[type='date'] {
 nav {
     position: fixed;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     height: 100%;
     width: 250px;
     padding: 10px 14px;
     background-color: var(--panel-color);
-    border-right: 1px solid var(--border-color);
+    border-inline-end: 1px solid var(--border-color);
     transition: var(--tran-05);
 }
 
@@ -1422,7 +1423,7 @@ nav .logo-image img {
 }
 
 nav .logo-name .logo_name {
-    margin-left: 14px;
+    margin-inline-start: 14px;
     color: var(--text-color);
     font-size: 20px;
     font-weight: 600;
@@ -1456,7 +1457,7 @@ nav .menu-items {
     color: inherit;
     background: transparent;
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
     border-radius: 8px;
     transition:
@@ -1551,7 +1552,7 @@ body.dark .menu-items .logout-mode li button:hover {
 .menu-items .mode-toggle {
     position: absolute;
     display: flex;
-    right: 14px;
+    inset-inline-end: 14px;
     height: 44px;
     min-width: 45px;
     align-items: center;
@@ -1576,7 +1577,7 @@ body.dark .menu-items .logout-mode li button:hover {
 .mode-toggle .toggle-slider:before {
     content: '';
     position: absolute;
-    left: 3px;
+    inset-inline-start: 3px;
     top: 50%;
     transform: translateY(-50%);
     width: 18px;
@@ -1592,12 +1593,12 @@ body.dark .menu-items .logout-mode li button:hover {
 }
 
 .mode-toggle .toggle-checkbox:checked + .toggle-slider:before {
-    left: 23px;
+    inset-inline-start: 23px;
 }
 
 .dashboard {
     position: relative;
-    left: 250px;
+    inset-inline-start: 250px;
     min-height: 100vh;
     width: calc(100% - 250px);
     padding: 10px 14px;
@@ -1606,7 +1607,7 @@ body.dark .menu-items .logout-mode li button:hover {
 }
 
 nav.close ~ .dashboard {
-    left: 73px;
+    inset-inline-start: 73px;
     width: calc(100% - 73px);
 }
 
@@ -1614,7 +1615,7 @@ nav.close ~ .dashboard {
     position: fixed;
     z-index: 10;
     top: 0;
-    left: 250px;
+    inset-inline-start: 250px;
     display: flex;
     width: calc(100% - 250px);
     justify-content: space-between;
@@ -1625,7 +1626,7 @@ nav.close ~ .dashboard {
 }
 
 nav.close ~ .dashboard .top {
-    left: 73px;
+    inset-inline-start: 73px;
     width: calc(100% - 73px);
 }
 
@@ -1756,7 +1757,7 @@ iframe {
 }
 
 .dash-content .title .text {
-    margin-left: 10px;
+    margin-inline-start: 10px;
     color: var(--text-color);
     font-size: 20px;
     font-weight: 600;
@@ -2139,7 +2140,7 @@ body.dark .dash-content .boxes .box:hover {
     overflow-x: auto;
 }
 .dsRooms .title .text {
-    margin-left: 5px;
+    margin-inline-start: 5px;
 }
 .dsRooms .title .actions {
     display: flex;
@@ -2147,7 +2148,7 @@ body.dark .dash-content .boxes .box:hover {
 }
 
 .dsRooms .title .actions i {
-    margin-left: 10px;
+    margin-inline-start: 10px;
     cursor: pointer;
 }
 .dsRooms .title .actions i:hover {
@@ -2167,29 +2168,29 @@ body.dark .dash-content .boxes .box:hover {
 }
 
 #myTable thead tr:first-child th:first-child {
-    border-top-left-radius: 12px;
+    border-start-start-radius: 12px;
 }
 
 #myTable thead tr:first-child th:last-child {
-    border-top-right-radius: 12px;
+    border-start-end-radius: 12px;
 }
 
 #myTable tbody tr:last-child td:first-child {
-    border-bottom-left-radius: 12px;
+    border-end-start-radius: 12px;
 }
 
 #myTable tbody tr:last-child td:last-child {
-    border-bottom-right-radius: 12px;
+    border-end-end-radius: 12px;
 }
 
 #myTable th,
 #myTable td {
     padding: 12px 16px;
     border-bottom: 1px solid var(--border-color);
-    border-right: none;
-    border-left: none;
+    border-inline-end: none;
+    border-inline-start: none;
     border-top: none;
-    text-align: left;
+    text-align: start;
     font-size: 14px;
     word-wrap: break-word;
 }
@@ -2242,7 +2243,7 @@ body.dark #myTable tbody tr:hover {
     #usersTable th:last-child,
     #usersTable td:last-child {
         position: sticky;
-        right: 0;
+        inset-inline-end: 0;
         z-index: 2;
         box-shadow: -10px 0 14px -14px rgba(15, 23, 42, 0.55);
     }
@@ -2321,7 +2322,7 @@ body.dark #myTable tbody tr:hover {
         display: block;
         width: 100%;
         box-sizing: border-box;
-        text-align: left;
+        text-align: start;
     }
 
     #myTable th {
@@ -2371,7 +2372,7 @@ body.dark #myTable tbody tr:hover {
 
     #myTable .recurring-cell {
         order: 2;
-        text-align: left;
+        text-align: start;
     }
 
     #myTable .room-title-cell {
@@ -2474,7 +2475,7 @@ body.dark #myTable tbody tr:hover {
 .panel-backdrop {
     position: fixed;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     width: 100%;
     height: 100%;
     background: rgba(0, 0, 0, 0.4);
@@ -2495,14 +2496,14 @@ body.dark #myTable tbody tr:hover {
     position: fixed;
     z-index: 99;
     top: 0px;
-    right: 0px;
+    inset-inline-end: 0px;
     width: 50%;
     max-width: 480px;
     height: 100%;
     padding: 24px 28px;
     overflow-y: auto;
     border: none;
-    border-left: 1px solid var(--border-color);
+    border-inline-start: 1px solid var(--border-color);
     background-color: var(--panel-color);
     color: var(--text-color);
     box-shadow: -4px 0 24px rgba(0, 0, 0, 0.08);
@@ -2665,7 +2666,7 @@ body.dark .addRowDiv {
     position: relative;
     display: flex;
     align-items: center;
-    right: auto;
+    inset-inline-end: auto;
     height: auto;
     min-width: auto;
     margin: 0;
@@ -2674,33 +2675,6 @@ body.dark .addRowDiv {
 
 .settings-translate-item {
     gap: 16px;
-}
-
-.settings-translate-item a {
-    min-width: 0;
-}
-
-.settings-translate-item #google_translate_element {
-    flex: 0 1 160px;
-    min-width: 120px;
-}
-
-.settings-translate-item #google_translate_element select {
-    width: 100%;
-    min-height: 36px;
-    margin: 0 !important;
-    padding: 0 28px 0 10px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    color: var(--text-color);
-    background: var(--body-color)
-        url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")
-        no-repeat right 8px center / 14px;
-    font: inherit;
-    font-size: 13px;
-    appearance: none;
-    -webkit-appearance: none;
-    cursor: pointer;
 }
 
 .accountDiv input,
@@ -3192,7 +3166,7 @@ body.dark .custom-dropdown-options {
     color: inherit;
     font-family: inherit;
     font-weight: 400;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
     transition: var(--tran-03);
     position: relative;
@@ -3671,7 +3645,7 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
 }
 
 .account-billing-meta strong {
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--text-color);
     font-size: 13px;
     font-weight: 600;
@@ -3708,7 +3682,7 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    text-align: left;
+    text-align: start;
     margin-top: 10px;
 }
 
@@ -3867,7 +3841,7 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
 
 .rooms-search-box i {
     position: absolute;
-    left: 10px;
+    inset-inline-start: 10px;
     font-size: 16px;
     color: var(--text-color);
     opacity: 0.5;
@@ -3876,7 +3850,8 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
 
 #myInput {
     height: 36px;
-    padding: 0 12px 0 32px;
+    padding-block: 0;
+    padding-inline: 32px 12px;
     border: 1px solid var(--field-border);
     border-radius: 6px;
     background-color: var(--panel-color);
@@ -3957,7 +3932,7 @@ td .custom-dropdown-option {
 .dataTables_paginate * {
     padding: 5px;
     display: inline-flex;
-    float: right;
+    float: inline-end;
     background-color: transparent;
     color: var(--text-color);
     color-scheme: var(--input-color-schema);
@@ -4001,7 +3976,7 @@ table {
 th,
 td {
     padding: 8px;
-    text-align: left;
+    text-align: start;
     color: var(--text-color);
 }
 
@@ -4014,7 +3989,7 @@ td input {
     color: var(--text-color);
     color-scheme: var(--input-color-schema);
     font-size: 14px;
-    text-align: left;
+    text-align: start;
     cursor: auto;
     outline: none;
     transition:
@@ -4251,22 +4226,22 @@ tr:nth-child(even) {
     }
 
     nav ~ .dashboard {
-        left: 73px;
+        inset-inline-start: 73px;
         width: calc(100% - 73px);
     }
 
     nav.open ~ .dashboard {
-        left: 250px;
+        inset-inline-start: 250px;
         width: calc(100% - 250px);
     }
 
     nav ~ .dashboard .top {
-        left: 73px;
+        inset-inline-start: 73px;
         width: calc(100% - 73px);
     }
 
     nav.open ~ .dashboard .top {
-        left: 250px;
+        inset-inline-start: 250px;
         width: calc(100% - 250px);
     }
     .dash-content .boxes {
@@ -4338,22 +4313,22 @@ tr:nth-child(even) {
     }
 
     nav ~ .dashboard {
-        left: 0;
+        inset-inline-start: 0;
         width: 100%;
     }
 
     nav.open ~ .dashboard {
-        left: 0;
+        inset-inline-start: 0;
         width: 100%;
     }
 
     nav ~ .dashboard .top {
-        left: 0;
+        inset-inline-start: 0;
         width: 100%;
     }
 
     nav.open ~ .dashboard .top {
-        left: 0;
+        inset-inline-start: 0;
         width: 100%;
     }
 }
@@ -4422,10 +4397,10 @@ tr.room-past td .custom-dropdown {
     color: inherit;
 }
 tr.room-today {
-    border-left: 3px solid var(--accent-color);
+    border-inline-start: 3px solid var(--accent-color);
 }
 tr.room-today td:first-child {
-    padding-left: 13px;
+    padding-inline-start: 13px;
 }
 
 /* Danger styling for Delete All */
@@ -4706,7 +4681,7 @@ body.dark .action-dropdown-menu {
     border: none;
     background: none;
     width: 100%;
-    text-align: left;
+    text-align: start;
 }
 
 .action-dropdown-item:hover {
@@ -4762,7 +4737,7 @@ body.dark .action-dropdown-item:hover {
     border-radius: 50%;
     animation: btnSpin 0.6s linear infinite;
     vertical-align: middle;
-    margin-right: 6px;
+    margin-inline-end: 6px;
 }
 
 .action-icon .btn-spinner {
@@ -4770,7 +4745,7 @@ body.dark .action-dropdown-item:hover {
     height: 12px;
     border-color: rgba(0, 0, 0, 0.15);
     border-top-color: var(--accent-color);
-    margin-right: 0;
+    margin-inline-end: 0;
 }
 
 .action-icon.danger .btn-spinner {
@@ -4857,7 +4832,7 @@ nav.close .nav-section-label {
     content: '';
     position: absolute;
     top: 10px;
-    left: -12px;
+    inset-inline-start: -12px;
     width: 3px;
     height: 22px;
     background: var(--accent-color);
@@ -5093,12 +5068,12 @@ body.dark .top-workspace .demo-badge {
 
 #myInput,
 #usersSearchInput {
-    padding-left: 38px;
+    padding-inline-start: 38px;
 }
 
 .rooms-search-box i,
 .users-search-box i {
-    left: 13px;
+    inset-inline-start: 13px;
 }
 
 .custom-button {
@@ -5261,13 +5236,13 @@ body.dark .top-workspace .demo-badge {
 
 @media (max-width: 700px) {
     .dashboard {
-        padding-right: 18px;
-        padding-left: 18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .dashboard .top {
-        padding-right: 18px;
-        padding-left: 18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .dashboard .dash-content {
@@ -5315,13 +5290,13 @@ body.dark .top-workspace .demo-badge {
 
 @media (max-width: 450px) {
     .dashboard {
-        padding-right: 14px;
-        padding-left: 14px;
+        padding-inline-end: 14px;
+        padding-inline-start: 14px;
     }
 
     .dashboard .top {
-        padding-right: 14px;
-        padding-left: 14px;
+        padding-inline-end: 14px;
+        padding-inline-start: 14px;
     }
 
     .top-workspace > div,
@@ -5358,13 +5333,13 @@ input.flatpickr-time {
     max-height: none;
     overflow: visible;
     line-height: normal;
-    text-align: left;
+    text-align: start;
 }
 
 /* Ensure table date/time inputs match other td inputs (override flatpickr defaults) */
 td input.flatpickr-date,
 td input.flatpickr-time {
-    text-align: left;
+    text-align: start;
     height: auto;
     padding: 6px 8px;
 }
@@ -5583,7 +5558,7 @@ td input.flatpickr-time {
 
 .users-search-box i {
     position: absolute;
-    left: 10px;
+    inset-inline-start: 10px;
     font-size: 16px;
     color: var(--text-color);
     opacity: 0.5;
@@ -5592,7 +5567,8 @@ td input.flatpickr-time {
 
 #usersSearchInput {
     height: 36px;
-    padding: 0 12px 0 32px;
+    padding-block: 0;
+    padding-inline: 32px 12px;
     border: 1px solid var(--field-border);
     border-radius: 6px;
     background-color: var(--panel-color);
@@ -5610,7 +5586,8 @@ td input.flatpickr-time {
 
 .users-plan-filter {
     height: 36px;
-    padding: 0 32px 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 32px;
     border: 1px solid var(--field-border);
     border-radius: 6px;
     background-color: var(--panel-color);
@@ -5641,29 +5618,29 @@ td input.flatpickr-time {
 }
 
 #usersTable thead tr:first-child th:first-child {
-    border-top-left-radius: 12px;
+    border-start-start-radius: 12px;
 }
 
 #usersTable thead tr:first-child th:last-child {
-    border-top-right-radius: 12px;
+    border-start-end-radius: 12px;
 }
 
 #usersTable tbody tr:last-child td:first-child {
-    border-bottom-left-radius: 12px;
+    border-end-start-radius: 12px;
 }
 
 #usersTable tbody tr:last-child td:last-child {
-    border-bottom-right-radius: 12px;
+    border-end-end-radius: 12px;
 }
 
 #usersTable th,
 #usersTable td {
     padding: 12px 16px;
     border-bottom: 1px solid var(--border-color);
-    border-right: none;
-    border-left: none;
+    border-inline-end: none;
+    border-inline-start: none;
     border-top: none;
-    text-align: left;
+    text-align: start;
     font-size: 14px;
     word-wrap: break-word;
 }
@@ -5708,7 +5685,7 @@ body.dark #usersTable tr:hover {
     color: var(--text-color);
     color-scheme: var(--input-color-schema);
     font-size: 14px;
-    text-align: left;
+    text-align: start;
     cursor: auto;
     outline: none;
     transition:
@@ -5888,14 +5865,14 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 
 .addRowDiv .service-card[role='checkbox'] {
-    padding-right: 28px;
+    padding-inline-end: 28px;
 }
 
 .addRowDiv .service-card[role='checkbox']::after {
     content: '';
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     width: 14px;
     height: 14px;
     border-radius: 4px;
@@ -5962,7 +5939,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
         display: block;
         width: 100%;
         box-sizing: border-box;
-        text-align: left;
+        text-align: start;
     }
 
     #usersTable th {
@@ -5987,7 +5964,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 
 /* Server-side invitation modal (used by openServerInvitationModal in client.js) */
 #srvInvForm {
-    text-align: left;
+    text-align: start;
     padding: 4px 6px;
     color: var(--text-color);
 }
@@ -6032,7 +6009,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     box-shadow: 0 0 0 3px var(--hover-ring);
 }
 #srvInvForm input[type='file']::file-selector-button {
-    margin-right: 8px;
+    margin-inline-end: 8px;
     padding: 6px 10px;
     border: 0;
     border-radius: 4px;
@@ -6092,7 +6069,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     cursor: pointer;
     width: 100%;
     margin: 0;
-    text-align: left;
+    text-align: start;
 }
 .srv-inv-recurring-row .srv-inv-recurring-label > span:first-child {
     flex: 1 1 auto;
@@ -6100,7 +6077,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 .srv-inv-recurring-row .srv-inv-recurring-label .mode-toggle {
     flex: 0 0 auto;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 .srv-inv-recurring-row small {
     display: block;
@@ -6113,7 +6090,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     padding: 10px 12px;
     border: 1px dashed var(--border-color, #555);
     border-radius: 8px;
-    text-align: left;
+    text-align: start;
 }
 .srv-inv-reminder-row label {
     margin-top: 0;
@@ -6157,7 +6134,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     overflow-y: auto;
     padding: 2px 4px 8px;
     color: var(--text-color);
-    text-align: left;
+    text-align: start;
 }
 .inv-history-summary {
     display: grid;
@@ -6203,7 +6180,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 .inv-history-table td {
     padding: 9px 10px;
     border-bottom: 1px solid var(--border-color);
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
 }
 .inv-history-table th {
@@ -6328,7 +6305,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     align-items: center;
     gap: 4px;
     padding: 2px 8px;
-    margin-right: 4px;
+    margin-inline-end: 4px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
@@ -6365,7 +6342,8 @@ body.dark #usersTable td .user-plan-badge.yearly {
 .room-link-badge {
     display: flex;
     width: max-content;
-    margin: 0 0 0 8px;
+    margin-block: 0;
+    margin-inline: 8px 0;
     color: var(--accent-color);
     background: var(--accent-bg-light);
     border-color: var(--accent-color);
@@ -6447,8 +6425,8 @@ body.dark #usersTable td .user-plan-badge.yearly {
     text-transform: uppercase;
     letter-spacing: 0.4px;
     border-bottom: 1px solid rgba(47, 158, 107, 0.35);
-    border-top-left-radius: 9px;
-    border-top-right-radius: 9px;
+    border-start-start-radius: 9px;
+    border-start-end-radius: 9px;
 }
 .tippy-recurring-header i {
     font-size: 1.2em;
@@ -6494,8 +6472,8 @@ body.dark #usersTable td .user-plan-badge.yearly {
     font-size: 0.8em;
     font-style: italic;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
-    border-bottom-left-radius: 9px;
-    border-bottom-right-radius: 9px;
+    border-end-start-radius: 9px;
+    border-end-end-radius: 9px;
 }
 .tippy-recurring-hint i {
     font-size: 1em;
@@ -6545,7 +6523,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 
 .users-backup-dialog {
-    text-align: left;
+    text-align: start;
     font-size: 14px;
     line-height: 1.5;
 }
@@ -6667,13 +6645,13 @@ body.dark #usersTable td .user-plan-badge.yearly {
         width: 0;
         padding: 0;
         overflow: hidden;
-        border-right: 0;
+        border-inline-end: 0;
     }
 
     nav.open {
         width: 250px;
         padding: 18px 12px 14px;
-        border-right: 1px solid var(--border-color);
+        border-inline-end: 1px solid var(--border-color);
     }
 }
 
@@ -6890,22 +6868,22 @@ body.dark #usersTable td .user-plan-badge.yearly {
 
 @media (max-width: 480px) {
     .addRowDiv {
-        padding-right: 18px;
-        padding-left: 18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .addRowDiv .addrow-header {
-        margin-right: -18px;
-        margin-left: -18px;
-        padding-right: 18px;
-        padding-left: 18px;
+        margin-inline-end: -18px;
+        margin-inline-start: -18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .addrow-actions {
-        margin-right: -18px;
-        margin-left: -18px;
-        padding-right: 18px;
-        padding-left: 18px;
+        margin-inline-end: -18px;
+        margin-inline-start: -18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .addRowDiv .service-card {
@@ -7089,7 +7067,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 
 .settings-version {
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--black-light-color);
     font-size: 13px;
     font-weight: 500;
@@ -7104,23 +7082,23 @@ body.dark #usersTable td .user-plan-badge.yearly {
 @media (max-width: 480px) {
     .accountDiv,
     .settingsDiv {
-        padding-right: 18px;
-        padding-left: 18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .account-header,
     .settings-header {
-        margin-right: -18px;
-        margin-left: -18px;
-        padding-right: 18px;
-        padding-left: 18px;
+        margin-inline-end: -18px;
+        margin-inline-start: -18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .account-actions {
-        margin-right: -18px;
-        margin-left: -18px;
-        padding-right: 18px;
-        padding-left: 18px;
+        margin-inline-end: -18px;
+        margin-inline-start: -18px;
+        padding-inline-end: 18px;
+        padding-inline-start: 18px;
     }
 
     .account-billing-primary {
@@ -7279,8 +7257,8 @@ body.dark .dash-content .boxes .box:hover {
 @media (min-width: 561px) {
     #myTable th,
     #myTable td {
-        padding-right: 8px;
-        padding-left: 8px;
+        padding-inline-end: 8px;
+        padding-inline-start: 8px;
     }
 
     #myTable td input {

@@ -36,7 +36,7 @@ function downloadCalendarEvent() {
         `DTSTART:${calendarTimestamp(publicEvent.startAt)}`,
         `DTEND:${calendarTimestamp(endAt)}`,
         `SUMMARY:${escapeCalendarText(publicEvent.title)}`,
-        `DESCRIPTION:${escapeCalendarText(`${publicEvent.description || ''}\nJoin: ${publicEvent.roomUrl}`)}`,
+        `DESCRIPTION:${escapeCalendarText(`${publicEvent.description || ''}\n${t('common.joinLink', { url: publicEvent.roomUrl })}`)}`,
         `LOCATION:${escapeCalendarText(publicEvent.roomUrl)}`,
         `URL:${escapeCalendarText(window.location.href)}`,
         'END:VEVENT',
@@ -54,7 +54,7 @@ async function loadPublicEvent() {
     const slug = decodeURIComponent(window.location.pathname.split('/').filter(Boolean).at(-1) || '');
     try {
         publicEvent = (await axios.get(`/api/v1/events/public/${encodeURIComponent(slug)}`)).data;
-        const organizer = publicEvent.organizer || 'MiroTalk host';
+        const organizer = publicEvent.organizer || t('event.mirotalkHost');
         const initials = organizer
             .split(/\s+/)
             .slice(0, 2)
@@ -63,39 +63,42 @@ async function loadPublicEvent() {
             .toUpperCase();
         const start = new Date(publicEvent.startAt);
         document.getElementById('event-avatar').textContent = initials;
-        document.getElementById('event-organizer').textContent = `Hosted by ${organizer}`;
+        document.getElementById('event-organizer').textContent = t('event.hostedByOrganizer', { organizer });
         document.getElementById('event-title').textContent = publicEvent.title;
         document.getElementById('event-description').textContent = publicEvent.description;
         document.getElementById('event-description').hidden = !publicEvent.description;
         if (publicEvent.imageUrl) {
             const media = document.getElementById('event-media');
             const image = document.getElementById('event-image');
-            image.alt = `${publicEvent.title} event image`;
+            image.alt = t('event.titleEventImage', { title: publicEvent.title });
             image.addEventListener('load', () => (media.hidden = false), { once: true });
             image.addEventListener('error', () => (media.hidden = true), { once: true });
             image.src = publicEvent.imageUrl;
         }
-        document.getElementById('event-date').textContent = new Intl.DateTimeFormat(undefined, {
+        document.getElementById('event-date').textContent = new Intl.DateTimeFormat(getLocale(), {
             weekday: 'long',
             month: 'long',
             day: 'numeric',
             year: 'numeric',
         }).format(start);
-        document.getElementById('event-time').textContent = new Intl.DateTimeFormat(undefined, {
+        document.getElementById('event-time').textContent = new Intl.DateTimeFormat(getLocale(), {
             hour: 'numeric',
             minute: '2-digit',
             timeZoneName: 'short',
         }).format(start);
-        document.getElementById('event-duration').textContent = `${publicEvent.duration} minutes`;
-        document.getElementById('event-timezone').textContent =
-            `Organizer timezone: ${publicEvent.timezone.replaceAll('_', ' ')}`;
-        document.getElementById('event-service').textContent = `${publicEvent.roomType} video room`;
+        document.getElementById('event-duration').textContent = t('common.minutes', { count: publicEvent.duration });
+        document.getElementById('event-timezone').textContent = t('event.organizerTimezoneTimezone', {
+            timezone: publicEvent.timezone.replaceAll('_', ' '),
+        });
+        document.getElementById('event-service').textContent = t('event.roomTypeVideoRoom', {
+            roomType: publicEvent.roomType,
+        });
         document.getElementById('event-join').href = publicEvent.roomUrl;
         document.title = `${publicEvent.title} | MiroTalk`;
         document.getElementById('event-loading').hidden = true;
         document.getElementById('event-shell').hidden = false;
     } catch (error) {
-        showEventError(error.response?.data?.message || 'This event could not be loaded.');
+        showEventError(tServer(error.response?.data?.message) || t('event.thisEventCouldNotBeLoaded'));
     }
 }
 
@@ -103,9 +106,9 @@ document.getElementById('event-calendar').addEventListener('click', downloadCale
 document.getElementById('event-share').addEventListener('click', async () => {
     try {
         await navigator.clipboard.writeText(window.location.href);
-        document.getElementById('event-copy-status').textContent = 'Event link copied';
+        document.getElementById('event-copy-status').textContent = t('common.eventLinkCopied');
     } catch (_) {
-        document.getElementById('event-copy-status').textContent = 'Copy the URL from your browser to share this event';
+        document.getElementById('event-copy-status').textContent = t('event.copyTheUrlFromYourBrowser');
     }
 });
 

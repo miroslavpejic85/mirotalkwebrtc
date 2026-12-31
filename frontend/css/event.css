@@ -120,7 +120,7 @@
     margin: 12px 0 0;
     color: var(--accent);
     font-size: 12px;
-    text-align: right;
+    text-align: end;
 }
 
 @media (max-width: 820px) {

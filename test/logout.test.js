@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { i18nGlobals } = require('./helpers/i18n');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '../frontend/js', file), 'utf8');
 
@@ -21,6 +22,7 @@ function extractFunction(file, name) {
 function loadPage({ search = '' } = {}) {
     const values = { userToken: 'session-token', userId: '1' };
     const context = {
+        ...i18nGlobals(),
         URLSearchParams,
         document: { title: '' },
         window: {

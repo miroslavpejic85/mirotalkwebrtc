@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { i18nGlobals } = require('./helpers/i18n');
 
 const readFrontend = (file) => fs.readFileSync(path.resolve(__dirname, '../frontend', file), 'utf8');
 
@@ -21,7 +22,7 @@ test('shared dialog defaults preserve per-dialog options and toast behavior', ()
             return createSwal({ ...defaults, ...options });
         },
     });
-    const context = { Swal: createSwal() };
+    const context = { ...i18nGlobals(), Swal: createSwal() };
     vm.createContext(context);
     vm.runInContext(readFrontend('js/swal.js'), context);
 
@@ -55,6 +56,7 @@ async function openTwoFactorDialog(open) {
             focus() {},
         });
     const context = {
+        ...i18nGlobals(),
         Swal: {
             fire: async (options) => {
                 options.didOpen();
@@ -132,6 +134,7 @@ function loadClientDialog(name, confirmed = false) {
     const match = clientSource.match(new RegExp(`^function ${name}\\([\\s\\S]*?^\\}`, 'm'));
     assert.ok(match, `Missing dialog function: ${name}`);
     const context = {
+        ...i18nGlobals(),
         Swal: {
             fire: async (settings) => {
                 options.push(settings);
@@ -153,7 +156,6 @@ function loadClientDialog(name, confirmed = false) {
         getActiveRoomBooking: () => null,
         linkedDeleteWarning: () => '',
         getActiveFilter: () => 'all',
-        getFilterLabel: () => 'all',
     };
     vm.createContext(context);
     vm.runInContext(match[0], context);
@@ -227,9 +229,14 @@ for (const [file, title] of [
 ]) {
     test(`${title} uses a destructive confirmation and a safely focused secondary action`, () => {
         const calls = [...readFrontend(file).matchAll(/Swal\.fire\((\{[\s\S]*?\n\s*\})\)(?:\.then|;)/g)];
-        const call = calls.find((match) => match[1].includes(`title: '${title}'`));
+        const { t } = i18nGlobals();
+        const call = calls.find((match) => t(match[1].match(/title: t\('([\w.]+)'\)/)?.[1]) === title);
         assert.ok(call, `Missing dialog: ${title}`);
-        const options = vm.runInNewContext(`(${call[1]})`, { pastRooms: [{}, {}], linkedDeleteWarning: () => '' });
+        const options = vm.runInNewContext(`(${call[1]})`, {
+            t,
+            pastRooms: [{}, {}],
+            linkedDeleteWarning: () => '',
+        });
         assert.equal(options.showCancelButton, true);
         assert.equal(options.focusCancel, true);
         assert.equal(options.customClass.confirmButton, 'swal-action-danger');
@@ -254,6 +261,7 @@ function loadBookingPublish({ enabled = false, confirmed = true, saveError = nul
     };
     const state = { theme: 'light', dialogs: [], saved: [], validation: [], messages: [], tab: null };
     const context = {
+        ...i18nGlobals(),
         bookingProfile: { enabled: false, slug: 'my-page' },
         document: {
             getElementById: (id) => (elements[id] ??= { value: '' }),

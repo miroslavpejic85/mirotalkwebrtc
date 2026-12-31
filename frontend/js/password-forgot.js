@@ -14,7 +14,7 @@ function setFormStatus(type, message) {
 function setSubmitting(isSubmitting) {
     form.setAttribute('aria-busy', String(isSubmitting));
     submitButton.disabled = isSubmitting;
-    submitButton.querySelector('span').textContent = isSubmitting ? 'Sending...' : 'Send Reset Link';
+    submitButton.querySelector('span').textContent = isSubmitting ? t('common.sending') : t('auth.sendResetLink');
 }
 
 form.addEventListener('submit', async (e) => {
@@ -24,13 +24,13 @@ form.addEventListener('submit', async (e) => {
     setFormStatus('', '');
 
     if (!email) {
-        setFormStatus('warning', 'Please enter your email address.');
+        setFormStatus('warning', t('auth.pleaseEnterYourEmailAddress'));
         emailInput.focus();
         return;
     }
 
     if (!emailInput.validity.valid) {
-        setFormStatus('warning', 'Enter a valid email address.');
+        setFormStatus('warning', t('common.enterAValidEmailAddress'));
         emailInput.focus();
         return;
     }
@@ -41,12 +41,13 @@ form.addEventListener('submit', async (e) => {
         const response = await passwordResetRequest(email);
 
         if (response.message) {
-            setFormStatus('success', 'If an account exists for this email, a reset link has been sent.');
+            setFormStatus('success', t('auth.ifAnAccountExistsForThis'));
             emailInput.value = '';
         }
     } catch (err) {
         console.error('Forgot password error:', err);
-        const errorMessage = err.response?.data?.message || err.message || 'An error occurred. Please try again.';
+        const errorMessage =
+            tServer(err.response?.data?.message || err.message) || t('auth.anErrorOccurredPleaseTryAgain');
         setFormStatus('error', errorMessage);
     } finally {
         setSubmitting(false);
