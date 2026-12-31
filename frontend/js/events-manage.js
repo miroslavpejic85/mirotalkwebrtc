@@ -183,6 +183,14 @@ window.loadEvents = async function () {
     await refreshEvents();
 };
 
+window.showManagedEvent = async function (eventId) {
+    await window.loadEvents();
+    const item = document.querySelector(`#events-list [data-event-id="${eventId}"]`);
+    if (!item) return;
+    item.scrollIntoView({ block: 'center' });
+    flashRow(item, 'var(--accent-bg-light)');
+};
+
 document.getElementById('event-form').addEventListener('submit', async () => {
     if (!requireEventPlan()) return;
     const id = document.getElementById('event-id').value;
@@ -202,6 +210,8 @@ document.getElementById('event-form').addEventListener('submit', async () => {
     try {
         id ? await eventUpdate(id, data) : await eventCreate(data);
         popupMessage('toast', id ? 'Event updated' : 'Event created');
+        const roomId = id && findLinkedRoomId('event', id);
+        if (roomId) refreshRoomRow(roomId);
         resetEventForm();
         await refreshEvents();
     } catch (error) {
@@ -237,6 +247,7 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
     });
     if (!result.isConfirmed) return;
     await eventDelete(event.id);
+    removeLinkedRoomRow('event', event.id);
     if (document.getElementById('event-id').value === event.id) resetEventForm();
     await refreshEvents();
 });

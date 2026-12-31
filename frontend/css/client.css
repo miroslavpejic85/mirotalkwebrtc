@@ -6263,7 +6263,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     color: var(--status-warn-hover);
     background: rgba(183, 121, 31, 0.2);
 }
-.booked-badge {
+.room-link-badge {
     display: flex;
     width: max-content;
     margin: 0 0 0 8px;
@@ -6271,7 +6271,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
     background: var(--accent-bg-light);
     border-color: var(--accent-color);
 }
-.booked-badge:hover {
+.room-link-badge:hover {
     color: var(--accent-color);
     background: var(--accent-bg-light);
     text-decoration: underline;

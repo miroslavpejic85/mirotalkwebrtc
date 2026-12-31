@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 const eventSchema = new mongoose.Schema(
     {
         userId: { type: String, required: true, index: true },
-        roomId: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', required: true },
+        roomId: { type: mongoose.Schema.Types.ObjectId, ref: 'Room', required: true, index: true },
         slug: { type: String, required: true, lowercase: true, trim: true, unique: true, index: true },
         title: { type: String, required: true, trim: true, maxlength: 120 },
         description: { type: String, trim: true, maxlength: 4000, default: '' },

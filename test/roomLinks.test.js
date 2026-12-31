@@ -6,10 +6,11 @@ const path = require('node:path');
 
 const backend = (file) => path.resolve(__dirname, '../backend', file);
 const CONTROLLER_PATH = backend('controllers/rooms.js');
-const ROOM_BOOKINGS_PATH = backend('lib/roomBookings.js');
+const EVENTS_CONTROLLER_PATH = backend('controllers/events.js');
+const RELOADED = [CONTROLLER_PATH, EVENTS_CONTROLLER_PATH, backend('lib/roomLinks.js'), backend('lib/roomChanges.js')];
 const HOUR = 3600000;
 
-function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true } = {}) {
+function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true, event = null } = {}) {
     const calls = { removedFromCalendars: [], lifecycle: [], roomUpdates: [] };
     const room = {
         _id: 'room_1',
@@ -32,6 +33,9 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true } = {}
         status: 'confirmed',
         endAt: bookingEndAt,
     };
+    const events = event
+        ? [{ _id: 'event_1', roomId: 'room_1', published: true, duration: 30, async save() {}, ...event }]
+        : [];
     const query = (value) => {
         const promise = Promise.resolve(value);
         promise.select = () => query(value);
@@ -52,12 +56,15 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true } = {}
                 return deleted;
             },
         },
-        [backend('models/users.js')]: { findOne: () => query({ _id: 'host_1', allow: ['*'], allowedRooms: ['*'] }) },
+        [backend('models/users.js')]: {
+            findOne: () => query({ _id: 'host_1', allow: ['P2P', 'SFU'], allowedRooms: ['*'] }),
+        },
         [backend('models/booking.js')]: {
             find: (filter) =>
                 query(
                     booked && booking.status === filter.status && filter.roomId.$in.includes('room_1') ? [booking] : []
                 ),
+            exists: async (filter) => booked && booking.status === filter.status,
             async findOneAndUpdate(filter, update) {
                 if (!booked || filter.roomId !== booking.roomId || booking.status !== filter.status) return null;
                 if (booking.endAt <= filter.endAt.$gt) return null;
@@ -65,11 +72,22 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true } = {}
                 return booking;
             },
         },
+        [backend('models/event.js')]: {
+            find: () => query(events),
+            findOne: async () => events[0] || null,
+            exists: async () => events.length > 0,
+            async deleteOne() {
+                events.length = 0;
+            },
+            findOneAndDelete: async () => events.pop() || null,
+        },
+        [backend('middleware/saas.js')]: {},
         [backend('lib/calendarSync.js')]: {
             removeBookingFromCalendars: async (item) => calls.removedFromCalendars.push(item._id),
         },
         [backend('lib/calendarLifecycle.js')]: {
-            hasCalendarChanges: () => false,
+            hasCalendarChanges: (current, changes) =>
+                ['date', 'time'].some((f) => changes[f] && changes[f] !== current[f]),
             ensureCalendarIdentity: async (item) => item,
             getCalendarAudience: async () => ({ recipients: [] }),
             queueCalendarLifecycle: async (_room, kind) => calls.lifecycle.push(kind),
@@ -83,11 +101,11 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true } = {}
         previous.set(modulePath, require.cache[modulePath]);
         require.cache[modulePath] = { id: modulePath, filename: modulePath, loaded: true, exports };
     }
-    delete require.cache[ROOM_BOOKINGS_PATH];
-    delete require.cache[CONTROLLER_PATH];
-    const controller = require(CONTROLLER_PATH);
+    for (const modulePath of RELOADED) delete require.cache[modulePath];
+    const controller = { ...require(CONTROLLER_PATH), ...require(EVENTS_CONTROLLER_PATH) };
     return {
         booking,
+        events,
         rooms,
         calls,
         async call(handler, { params = { id: 'room_1', userId: 'host_1' }, body = {} } = {}) {
@@ -110,8 +128,7 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true } = {}
             return res;
         },
         cleanup() {
-            delete require.cache[ROOM_BOOKINGS_PATH];
-            delete require.cache[CONTROLLER_PATH];
+            for (const modulePath of RELOADED) delete require.cache[modulePath];
             for (const [modulePath, cached] of previous) {
                 if (cached) require.cache[modulePath] = cached;
                 else delete require.cache[modulePath];
@@ -125,7 +142,9 @@ test('room responses include the guest booking without its private details', asy
     t.after(harness.cleanup);
     const booking = { id: 'booking_1', guestName: 'Ada Guest', endAt: harness.booking.endAt };
 
-    assert.deepEqual((await harness.call('roomFindBy')).body, [{ _id: 'room_1', tag: 'Intro call', booking }]);
+    assert.deepEqual((await harness.call('roomFindBy')).body, [
+        { _id: 'room_1', tag: 'Intro call', booking, event: null },
+    ]);
     assert.deepEqual((await harness.call('roomGet')).body.booking, booking);
 });
 
@@ -137,7 +156,7 @@ test('the schedule of a booked room is locked, other fields can still be saved',
     for (const change of [{ date: '2999-01-02' }, { time: '11:00' }, { timezone: 'UTC' }, { duration: 60 }]) {
         const res = await harness.call('roomUpdate', { body: { ...row, ...change } });
         assert.equal(res.statusCode, 409);
-        assert.equal(res.body.code, 'ROOM_BOOKED');
+        assert.equal(res.body.code, 'ROOM_LOCKED');
     }
     assert.equal(harness.calls.roomUpdates.length, 0);
 
@@ -180,4 +199,53 @@ test('deleting the room of a finished meeting keeps the booking as history', asy
     assert.equal(harness.booking.status, 'confirmed');
     assert.deepEqual(harness.calls.removedFromCalendars, []);
     assert.equal(harness.rooms.size, 0);
+});
+
+const FUTURE = new Date(Date.now() + HOUR);
+
+test('an event room is marked and only the event can change its title, type and schedule', async (t) => {
+    const harness = load({ booked: false, event: { startAt: FUTURE } });
+    t.after(harness.cleanup);
+
+    assert.deepEqual((await harness.call('roomGet')).body.event, { id: 'event_1', published: true });
+    for (const body of [{ tag: 'Other' }, { type: 'SFU' }, { time: '11:00' }]) {
+        assert.equal((await harness.call('roomUpdate', { body })).body.code, 'ROOM_LOCKED');
+    }
+    assert.equal((await harness.call('roomUpdate', { body: { time: '10:00', phone: '123' } })).statusCode, 200);
+    assert.deepEqual(harness.calls.roomUpdates[0].$set, { phone: '123' });
+});
+
+test('deleting an event room deletes the event', async (t) => {
+    const harness = load({ booked: false, event: { startAt: FUTURE } });
+    t.after(harness.cleanup);
+
+    await harness.call('roomDelete');
+
+    assert.equal(harness.events.length, 0);
+    assert.equal(harness.rooms.size, 0);
+});
+
+test('moving an event updates its room and notifies invited attendees', async (t) => {
+    const harness = load({ booked: false, event: { startAt: FUTURE, roomType: 'P2P' } });
+    t.after(harness.cleanup);
+    const body = { title: 'Launch', date: '2999-01-01', time: '12:00', timezone: 'UTC', duration: 45, roomType: 'P2P' };
+
+    assert.equal((await harness.call('updateEvent', { body })).statusCode, 200);
+    assert.equal(harness.calls.roomUpdates[0].$set.time, '12:00');
+    assert.deepEqual(harness.calls.lifecycle, ['update']);
+});
+
+test('deleting an event cancels attendee invitations only when it has not ended', async (t) => {
+    for (const [startAt, lifecycle] of [
+        [FUTURE, ['cancellation']],
+        [new Date(Date.now() - HOUR), []],
+    ]) {
+        const harness = load({ booked: false, event: { startAt } });
+        t.after(harness.cleanup);
+
+        await harness.call('deleteEvent');
+
+        assert.deepEqual(harness.calls.lifecycle, lifecycle);
+        assert.equal(harness.rooms.size, 0);
+    }
 });

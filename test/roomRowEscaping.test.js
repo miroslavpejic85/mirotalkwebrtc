@@ -60,7 +60,7 @@ test('room rows leave a missing phone empty', () => {
 test('booked rooms show an escaped guest badge and lock only the schedule', () => {
     const html = renderRow({ booking: { id: 'b1', guestName: PAYLOAD, endAt: '2999-01-01T10:30:00.000Z' } });
 
-    assert.match(html, /booked-badge/);
+    assert.match(html, /room-link-badge/);
     assert.ok(!html.includes('<img'));
     assert.match(html, /id="1_date"[^>]* readonly/);
     assert.match(html, /id="1_time"[^>]* readonly/);
@@ -68,8 +68,21 @@ test('booked rooms show an escaped guest badge and lock only the schedule', () =
     assert.doesNotMatch(html, /id="1_tag"[^>]* readonly/);
 
     const regular = renderRow({ booking: null });
-    assert.doesNotMatch(regular, /booked-badge/);
+    assert.doesNotMatch(regular, /room-link-badge/);
     assert.doesNotMatch(regular, /readonly/);
+});
+
+test('event rooms show a badge and lock what the event controls', () => {
+    const html = renderRow({ event: { id: 'e1', published: true } });
+
+    assert.match(html, /room-link-badge[^>]*Public event/);
+    for (const field of ['tag', 'date', 'time']) {
+        assert.match(html, new RegExp(`id="1_${field}"[^>]* readonly`));
+    }
+    for (const field of ['type', 'duration']) {
+        assert.match(html, new RegExp(`cd-disabled" data-dropdown-id="1_${field}"`));
+    }
+    assert.doesNotMatch(html, /id="1_room"[^>]* readonly/);
 });
 
 test('email validators reject markup in quoted local parts', () => {

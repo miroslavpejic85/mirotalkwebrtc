@@ -2,22 +2,14 @@
 
 const Room = require('../models/room');
 const User = require('../models/users');
-const { computeReminderAt } = require('../lib/roomReminders');
 const { normalizeTimezone, zonedDateTimeToUtc } = require('../common/schedule');
-const {
-    hasCalendarChanges,
-    ensureCalendarIdentity,
-    getCalendarAudience,
-    queueCalendarLifecycle,
-} = require('../lib/calendarLifecycle');
-const { exceedsDailyCap } = require('../lib/invitationLimits');
-const { findRoomBookings, addBookingsToRooms, cancelRoomBooking } = require('../lib/roomBookings');
+const { addLinksToRooms, getRoomLock, releaseRoomLinks } = require('../lib/roomLinks');
+const { updateRoomAndNotify, deleteRoomAndNotify } = require('../lib/roomChanges');
 const { roomAccessError } = require('../common/roomAccess');
 const utils = require('../common/utils');
 const logs = require('../common/logs');
 
 const log = new logs('Controllers-room');
-const SCHEDULE_FIELDS = ['date', 'time', 'timezone', 'duration'];
 
 // Resolve the authenticated user's MongoDB _id from req.user (which contains email/username)
 async function getAuthUserId(req) {
@@ -125,7 +117,7 @@ async function roomFindBy(req, res) {
     try {
         if (!(await ensureOwnerOrAdmin(req, res, req.params.userId))) return;
         const data = await Room.find({ userId: req.params.userId });
-        res.json(await addBookingsToRooms(data));
+        res.json(await addLinksToRooms(data));
     } catch (error) {
         log.error('Room findByUserId error', error);
         res.status(400).json({ message: error.message });
@@ -145,15 +137,8 @@ async function roomDeleteFindBy(req, res) {
         }
         let deletedCount = 0;
         for (const room of rooms) {
-            await cancelRoomBooking(room);
-            await ensureCalendarIdentity(room);
-            const cancellation = await Room.findByIdAndUpdate(
-                room._id,
-                { $inc: { calendarSequence: 1 } },
-                { returnDocument: 'after' }
-            );
-            await queueCalendarLifecycle(cancellation, 'cancellation');
-            const deleted = await Room.findByIdAndDelete(room._id);
+            await releaseRoomLinks(room);
+            const deleted = await deleteRoomAndNotify(room);
             if (deleted) deletedCount++;
         }
         log.debug('deleteAllRooms data', { deletedCount });
@@ -173,7 +158,7 @@ async function roomGet(req, res) {
             return res.status(404).json({ message: 'Room not found' });
         }
         if (!(await ensureOwnerOrAdmin(req, res, data.userId))) return;
-        const [room] = await addBookingsToRooms([data]);
+        const [room] = await addLinksToRooms([data]);
         res.json(room);
     } catch (error) {
         log.error('Room findById error', error);
@@ -201,16 +186,12 @@ async function roomUpdate(req, res) {
         const changed = (field) => (updatedData[field] !== current[field] ? updatedData[field] : undefined);
         const accessError = await getRoomAccessError(req, { type: changed('type'), room: changed('room') });
         if (accessError) return res.status(403).json({ message: accessError });
-        // The booking owns the schedule of a booked room, so changing it here would leave the two out of sync.
-        const isBooked = (await findRoomBookings([current])).size > 0;
-        if (isBooked) {
-            if (SCHEDULE_FIELDS.some((field) => changed(field) !== undefined)) {
-                return res.status(409).json({
-                    code: 'ROOM_BOOKED',
-                    message: 'A guest booked this room, so its date, time and duration cannot be changed here.',
-                });
+        const lock = await getRoomLock(current);
+        if (lock) {
+            if (lock.fields.some((field) => changed(field) !== undefined)) {
+                return res.status(409).json({ code: 'ROOM_LOCKED', message: lock.message });
             }
-            for (const field of SCHEDULE_FIELDS) delete updatedData[field];
+            for (const field of lock.fields) delete updatedData[field];
         }
         if (updatedData.date !== undefined || updatedData.time !== undefined || updatedData.timezone !== undefined) {
             const requestedTimezone = updatedData.timezone || current.timezone || 'UTC';
@@ -229,45 +210,10 @@ async function roomUpdate(req, res) {
             updatedData.timezone = scheduleTimezone;
             updatedData.startAt = startAt;
         }
-        if (
-            current.reminder &&
-            current.reminder.enabled &&
-            (updatedData.date !== undefined || updatedData.time !== undefined || updatedData.timezone !== undefined)
-        ) {
-            const reminderAt = computeReminderAt(
-                updatedData.date || current.date,
-                updatedData.time || current.time,
-                current.reminder.offsetMinutes,
-                updatedData.timezone || current.timezone || 'UTC'
-            );
-            updatedData['reminder.scheduledFor'] = reminderAt;
-            updatedData['reminder.enabled'] = !!(reminderAt && reminderAt.getTime() > Date.now());
-            updatedData['reminder.timezone'] = updatedData.timezone || current.timezone || 'UTC';
-            updatedData['reminder.status'] = updatedData['reminder.enabled'] ? 'scheduled' : 'canceled';
-        }
-        const calendarChanged = hasCalendarChanges(current, updatedData);
-        if (calendarChanged) {
-            await ensureCalendarIdentity(current);
-            const { recipients } = await getCalendarAudience(current, true);
-            if (recipients.length > 0) {
-                const { exceeded, cap } = await exceedsDailyCap(current.userId, recipients.length);
-                if (exceeded) {
-                    return res.status(429).json({
-                        message: `Daily invitation cap reached (${cap}): attendees cannot be notified of this change today`,
-                    });
-                }
-            }
-        }
-        const update = { $set: updatedData };
-        if (calendarChanged) update.$inc = { calendarSequence: 1 };
-        const options = { returnDocument: 'after' };
-        const result = await Room.findByIdAndUpdate(id, update, options);
-        if (calendarChanged) {
-            const queued = await queueCalendarLifecycle(result, 'update');
-            res.locals.attendeesNotified = queued > 0;
-            log.info('Calendar updates queued', { roomId: id, sequence: result.calendarSequence, queued });
-        }
-        res.send(result);
+        const result = await updateRoomAndNotify(current, updatedData);
+        if (result.error) return res.status(429).json({ message: result.error });
+        if (result.calendarChanged) res.locals.attendeesNotified = result.queued > 0;
+        res.send(result.room);
     } catch (error) {
         log.error('Room update error', error);
         res.status(400).json({ message: error.message });
@@ -288,16 +234,8 @@ async function roomDelete(req, res) {
                 message: 'Disable recurring invitations before deleting this room.',
             });
         }
-        await cancelRoomBooking(existing);
-        await ensureCalendarIdentity(existing);
-        const cancellation = await Room.findByIdAndUpdate(
-            id,
-            { $inc: { calendarSequence: 1 } },
-            { returnDocument: 'after' }
-        );
-        const queued = await queueCalendarLifecycle(cancellation, 'cancellation');
-        const data = await Room.findByIdAndDelete(id);
-        log.info('Calendar cancellations queued', { roomId: id, sequence: cancellation.calendarSequence, queued });
+        await releaseRoomLinks(existing);
+        const data = await deleteRoomAndNotify(existing);
         res.json({ message: `Document with ${data._id} has been deleted` });
     } catch (error) {
         log.error('Room delete error', error);

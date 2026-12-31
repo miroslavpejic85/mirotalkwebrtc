@@ -7,6 +7,7 @@ const User = require('../models/users');
 const { normalizeTimezone, zonedDateTimeToUtc, getZonedParts } = require('../common/schedule');
 const { roomAccessError } = require('../common/roomAccess');
 const { isOwnerEntitled } = require('../middleware/saas');
+const { updateRoomAndNotify, deleteRoomAndNotify } = require('../lib/roomChanges');
 const config = require('../config');
 const logs = require('../common/logs');
 
@@ -185,21 +186,20 @@ async function updateEvent(req, res) {
             roomType,
             published: req.body.published !== false,
         });
-        const room = await Room.findByIdAndUpdate(
-            event.roomId,
-            {
-                $set: {
-                    type: roomType,
-                    tag: text.title,
-                    date: req.body.date,
-                    time: req.body.time,
-                    timezone: schedule.timezone,
-                    startAt: schedule.startAt,
-                    duration: schedule.duration,
-                },
-            },
-            { returnDocument: 'after' }
-        );
+        let room = await Room.findById(event.roomId);
+        if (room) {
+            const result = await updateRoomAndNotify(room, {
+                type: roomType,
+                tag: text.title,
+                date: req.body.date,
+                time: req.body.time,
+                timezone: schedule.timezone,
+                startAt: schedule.startAt,
+                duration: schedule.duration,
+            });
+            if (result.error) return res.status(429).json({ message: result.error });
+            room = result.room;
+        }
         await event.save();
         res.json(eventPayload(event, room, owner));
     } catch (error) {
@@ -214,7 +214,10 @@ async function deleteEvent(req, res) {
         if (!owner) return res.status(403).json({ message: 'Access denied' });
         const event = await Event.findOneAndDelete({ _id: req.params.id, userId: String(owner._id) });
         if (!event) return res.status(404).json({ message: 'Event not found' });
-        await Room.findByIdAndDelete(event.roomId);
+        const room = await Room.findById(event.roomId);
+        const ended = event.startAt.getTime() + event.duration * 60000 <= Date.now();
+        if (room && ended) await Room.findByIdAndDelete(room._id);
+        else if (room) await deleteRoomAndNotify(room);
         res.json({ message: 'Event deleted' });
     } catch (error) {
         log.error('Event delete error', error);

@@ -151,6 +151,7 @@ function loadClientDialog(name, confirmed = false) {
         loadDashboardStats() {},
         dataTable: { rows: () => ({ count: () => 2, every() {} }) },
         getActiveRoomBooking: () => null,
+        linkedDeleteWarning: () => '',
         getActiveFilter: () => 'all',
         getFilterLabel: () => 'all',
     };
@@ -228,7 +229,7 @@ for (const [file, title] of [
         const calls = [...readFrontend(file).matchAll(/Swal\.fire\((\{[\s\S]*?\n\s*\})\)(?:\.then|;)/g)];
         const call = calls.find((match) => match[1].includes(`title: '${title}'`));
         assert.ok(call, `Missing dialog: ${title}`);
-        const options = vm.runInNewContext(`(${call[1]})`, { pastRooms: [{}, {}] });
+        const options = vm.runInNewContext(`(${call[1]})`, { pastRooms: [{}, {}], linkedDeleteWarning: () => '' });
         assert.equal(options.showCancelButton, true);
         assert.equal(options.focusCancel, true);
         assert.equal(options.customClass.confirmButton, 'swal-action-danger');

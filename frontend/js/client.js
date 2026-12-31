@@ -2422,7 +2422,7 @@ async function showDataTable() {
                         position: 'top',
                         icon: 'warning',
                         title: 'Expired rooms found',
-                        text: `You have ${pastRooms.length} expired room${pastRooms.length > 1 ? 's' : ''}. Would you like to delete them?`,
+                        text: `You have ${pastRooms.length} expired room${pastRooms.length > 1 ? 's' : ''}. Would you like to delete them?${linkedDeleteWarning(pastRooms.map((room) => room._id))}`,
                         showCancelButton: true,
                         focusCancel: true,
                         customClass: { confirmButton: 'swal-action-danger' },
@@ -2636,14 +2636,18 @@ function getRow(obj) {
         timezone: obj.timezone || 'UTC',
         startAt: obj.startAt,
     };
-    // A guest booking owns the date, time and duration of its room, so they are read-only here.
-    const booking = obj.booking || null;
-    window.__roomBooking = window.__roomBooking || {};
-    window.__roomBooking[obj._id] = booking;
-    const scheduleLocked = isPast || !!booking;
-    const bookedBadge = booking
-        ? `<button type="button" class="recurring-badge booked-badge" onclick="openRoomBooking('${obj._id}')" data-tippy-content="${escapeHtml(`Booked by ${booking.guestName}. Click to view the booking`)}"><i class="uil uil-calendar-alt"></i>Booked</button>`
-        : '';
+    // A guest booking or an event owns the schedule of its room, so it is read-only here.
+    const { booking = null, event = null } = obj;
+    window.__roomLinks = window.__roomLinks || {};
+    window.__roomLinks[obj._id] = { booking, event };
+    const scheduleLocked = isPast || !!booking || !!event;
+    const eventLocked = isPast || !!event;
+    let linkBadge = '';
+    if (booking) {
+        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${escapeHtml(`Booked by ${booking.guestName}. Click to view the booking`)}"><i class="uil uil-calendar-alt"></i>Booked</button>`;
+    } else if (event) {
+        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${event.published ? 'Public event' : 'Draft event'}. Click to view the event"><i class="uil uil-ticket"></i>Event</button>`;
+    }
     const automationBadges = [];
     if (recurring) {
         automationBadges.push(
@@ -2794,12 +2798,12 @@ function getRow(obj) {
     const roomTypeIntent = escapeHtml(ROOM_TYPE_LABELS[obj.type] || obj.type);
     const roomTypeControl = `<div class="room-type-control" data-tippy-content="${escapeHtml(obj.type)} - ${roomTypeIntent}">
         <span class="room-type-intent">${roomTypeIntent}</span>
-        ${buildCustomDropdownHTML(obj._id + '_type', typeOptions, obj.type, false, isPast)}
+        ${buildCustomDropdownHTML(obj._id + '_type', typeOptions, obj.type, false, eventLocked)}
     </div>`;
 
     return [
         roomTypeControl,
-        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${escapeHtml(obj.tag)}"${ro}/>${bookedBadge}`,
+        `<input id="${obj._id}_tag" type="text" name="tag" aria-label="Meeting title" placeholder="Meeting title" value="${escapeHtml(obj.tag)}"${eventLocked ? ' readonly' : ''}/>${linkBadge}`,
         `<input id="${obj._id}_email" type="email" name="email" aria-label="Email address" placeholder="Email address" value="${escapeHtml(obj.email)}"${ro}/>`,
         `<input id="${obj._id}_phone" type="text" name="text" aria-label="Phone number" placeholder="Phone number" value="${escapeHtml(obj.phone)}"${ro}/>`,
         `<input id="${obj._id}_date" type="text" name="date" aria-label="Meeting date" placeholder="Date" value="${escapeHtml(obj.date)}" class="flatpickr-date"${scheduleRo}/>`,
@@ -3515,7 +3519,7 @@ function openServerInvitationModal(id) {
         };
         const recurringRequested = !!result.value.recurring;
         const reminderOffset = result.value.reminderOffset;
-        roomUpdate(id, data)
+        saveRoomValues(id, data)
             .then(() => roomSendInvitation(payload))
             .then(async (res) => {
                 console.log('[API] - ROOM INVITATION RESPONSE', res);
@@ -3699,7 +3703,7 @@ function updateRow(id) {
 
     if (saveBtn) btnLoading(saveBtn);
 
-    roomUpdate(id, data)
+    saveRoomValues(id, data)
         .then((res) => {
             console.log('[API] - UPDATE ROW RESPONSE', res);
             if (res.message) {
@@ -3713,7 +3717,7 @@ function updateRow(id) {
         })
         .catch((err) => {
             console.log('[API] - UPDATE ROW ERROR', err);
-            if (err.response?.data?.code === 'ROOM_BOOKED') {
+            if (err.response?.data?.code === 'ROOM_LOCKED') {
                 popupMessage('warning', err.response.data.message);
                 refreshRoomRow(id);
                 return;
@@ -3769,27 +3773,60 @@ function delRow(id) {
     confirmDeleteRoom(id);
 }
 
+function getRoomLink(id, kind) {
+    return window.__roomLinks?.[id]?.[kind] || null;
+}
+
 // Booked meetings that have not ended yet: deleting their room cancels them.
 function getActiveRoomBooking(id) {
-    const booking = window.__roomBooking && window.__roomBooking[id];
+    const booking = getRoomLink(id, 'booking');
     return booking && new Date(booking.endAt) > new Date() ? booking : null;
 }
 
-function openRoomBooking(id) {
-    const booking = window.__roomBooking && window.__roomBooking[id];
-    if (!booking) return;
-    navShow([dsAvailability], navAvailability);
-    window.showManagedBooking?.(booking.id);
+function linkedDeleteWarning(roomIds) {
+    const bookings = roomIds.filter((id) => getActiveRoomBooking(id)).length;
+    const events = roomIds.filter((id) => getRoomLink(id, 'event')).length;
+    let warning = '';
+    if (bookings) {
+        warning += ` This cancels ${bookings} guest booking${bookings > 1 ? 's' : ''} and notifies the guests.`;
+    }
+    if (events) {
+        warning += ` This deletes ${events} event${events > 1 ? 's' : ''} and ${events > 1 ? 'their public pages' : 'its public page'}.`;
+    }
+    return warning;
 }
 
-// Canceling a booking deletes its room on the server, so drop the row too.
-function removeBookedRoomRow(bookingId) {
-    const entry = Object.entries(window.__roomBooking || {}).find(([, booking]) => booking?.id === bookingId);
-    if (!entry) return;
-    delete window.__roomBooking[entry[0]];
-    dataTable.row(`#${entry[0]}`).remove().draw();
+function openRoomLink(id) {
+    const booking = getRoomLink(id, 'booking');
+    const event = getRoomLink(id, 'event');
+    if (booking) {
+        navShow([dsAvailability], navAvailability);
+        window.showManagedBooking?.(booking.id);
+    } else if (event) {
+        navShow([dsEvents], navEvents);
+        window.showManagedEvent?.(event.id);
+    }
+}
+
+function findLinkedRoomId(kind, linkId) {
+    return Object.keys(window.__roomLinks || {}).find((id) => getRoomLink(id, kind)?.id === linkId);
+}
+
+// Canceling a booking or deleting an event deletes its room on the server, so drop the row too.
+function removeLinkedRoomRow(kind, linkId) {
+    const id = findLinkedRoomId(kind, linkId);
+    if (!id) return;
+    delete window.__roomLinks[id];
+    dataTable.row(`#${id}`).remove().draw();
     toggleRoomsList(dataTable.rows().count() > 0);
     debouncedLoadStats();
+}
+
+// Event titles allow more characters than room titles and are locked here, so they are not sent back.
+function saveRoomValues(id, data) {
+    if (!getRoomLink(id, 'event')) return roomUpdate(id, data);
+    const { tag, ...values } = data;
+    return roomUpdate(id, values);
 }
 
 async function cancelBookedRoom(booking) {
@@ -3797,7 +3834,7 @@ async function cancelBookedRoom(booking) {
     if (!result.isConfirmed) return;
     try {
         await bookingDelete(booking.id, result.value.trim());
-        removeBookedRoomRow(booking.id);
+        removeLinkedRoomRow('booking', booking.id);
         popupMessage('toast', 'Booking canceled');
     } catch (err) {
         console.log('[API] - CANCEL BOOKED ROOM ERROR', err);
@@ -3817,7 +3854,7 @@ function confirmDeleteRoom(id) {
         position: 'top',
         icon: 'warning',
         title: 'Delete room',
-        text: 'Are you sure you want to delete the room?',
+        text: `Are you sure you want to delete the room?${linkedDeleteWarning([id])}`,
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },
@@ -3974,13 +4011,10 @@ function delAllRows() {
     if (dataTable.rows().count() === 0) return;
     const filter = getActiveFilter();
     const label = getFilterLabel();
-    let bookedCount = 0;
+    const roomIds = [];
     dataTable.rows(filter === 'all' ? {} : { search: 'applied' }).every(function () {
-        if (getActiveRoomBooking(this.node().id)) bookedCount++;
+        roomIds.push(this.node().id);
     });
-    const bookedWarning = bookedCount
-        ? ` This also cancels ${bookedCount} guest booking${bookedCount > 1 ? 's' : ''} and notifies the guests.`
-        : '';
 
     Swal.fire({
         allowOutsideClick: false,
@@ -3988,7 +4022,7 @@ function delAllRows() {
         position: 'top',
         icon: 'warning',
         title: `Delete ${label} rooms`,
-        text: `Are you sure you want to delete ${label} rooms?${bookedWarning}`,
+        text: `Are you sure you want to delete ${label} rooms?${linkedDeleteWarning(roomIds)}`,
         showCancelButton: true,
         focusCancel: true,
         customClass: { confirmButton: 'swal-action-danger' },

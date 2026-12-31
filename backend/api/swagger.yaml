@@ -1094,7 +1094,7 @@ paths:
                 '403':
                     description: Forbidden
                 '409':
-                    description: The room was booked by a guest, so its date, time, timezone and duration are locked
+                    description: The room belongs to a guest booking (date, time, timezone and duration are locked) or an event (title and type are locked too)
 
         delete:
             security:
@@ -1102,7 +1102,7 @@ paths:
             tags:
                 - room
             summary: Delete room by id
-            description: This can only be done by the logged in user. If a guest booked the room, the upcoming booking is canceled too.
+            description: This can only be done by the logged in user. An upcoming guest booking of the room is canceled, and an event using it is deleted.
             operationId: deleteRoomById
             parameters:
                 - name: id
@@ -1361,6 +1361,13 @@ components:
                         id: { type: string }
                         guestName: { type: string }
                         endAt: { type: string, format: date-time }
+                event:
+                    type: object
+                    nullable: true
+                    description: Event using this room (returned by the room GET endpoints), or null.
+                    properties:
+                        id: { type: string }
+                        published: { type: boolean }
                 calendarUid:
                     type: string
                     description: Stable iCalendar event identifier used for updates and cancellations.

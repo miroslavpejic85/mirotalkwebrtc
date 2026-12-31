@@ -485,7 +485,7 @@ document.getElementById('booking-list').addEventListener('click', async (event) 
     deleteButton.disabled = true;
     try {
         await bookingDelete(deleteButton.dataset.bookingId, result.value.trim());
-        removeBookedRoomRow(deleteButton.dataset.bookingId);
+        removeLinkedRoomRow('booking', deleteButton.dataset.bookingId);
         await loadManagedBookings();
         popupMessage('toast', 'Booking deleted');
     } catch (error) {
