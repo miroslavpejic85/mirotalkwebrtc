@@ -1171,10 +1171,13 @@ function buildDurationSelectHTML(id, value, isPast) {
 
 navOverview.addEventListener('click', () => {
     navShow([dsOverview], navOverview);
+    loadDashboardStats();
 });
 
 navDash.addEventListener('click', () => {
     navShow([dsRooms], navDash);
+    // The first load happens at startup, once the user's services are known.
+    if (roomsRequested) loadRooms({ keepUnsaved: true }).catch(showRoomsLoadError);
 });
 
 navAvailability.addEventListener('click', () => {
@@ -2396,25 +2399,55 @@ function resetUserTwoFactor(id) {
     });
 }
 
+let roomsRequested = false;
+let latestRoomsRequest = 0;
+
+// Reloads the rooms list, keeping the current page, search and filter.
+// keepUnsaved leaves rows with unsaved edits untouched. Resolves to null when a newer reload took over.
+async function loadRooms({ keepUnsaved = false } = {}) {
+    roomsRequested = true;
+    const request = ++latestRoomsRequest;
+    const rooms = (await roomFindBy(userId)) || [];
+    if (request !== latestRoomsRequest) return null;
+    console.log('[API] - GET ALL ROOMS RESPONSE', rooms);
+
+    const roomIds = new Set(rooms.map((room) => room._id));
+    const isKept = (row) => keepUnsaved && roomIds.has(row.id) && !!row.querySelector('.has-unsaved-changes');
+    const keptIds = new Set(
+        dataTable
+            .rows()
+            .nodes()
+            .toArray()
+            .filter(isKept)
+            .map((row) => row.id)
+    );
+    dataTable.rows((index, data, row) => !keptIds.has(row.id)).remove();
+
+    const today = new Date().toISOString().split('T')[0];
+    rooms.forEach((obj) => {
+        if (keptIds.has(obj._id)) return;
+        const tableRow = getRow(obj);
+        if (!tableRow) return;
+        const rowNode = dataTable.row.add(tableRow).node();
+        rowNode.id = obj._id;
+        if (obj.date < today) rowNode.classList.add('room-past');
+        else if (obj.date === today) rowNode.classList.add('room-today');
+    });
+    toggleRoomsList(rooms.length > 0);
+    dataTable.columns.adjust().draw(false);
+    return rooms;
+}
+
+function showRoomsLoadError(err) {
+    console.error('[API] - GET ALL ROOMS ERROR', err);
+    popupMessage('error', `API GET ALL ROOMS error: ${err.message}`);
+}
+
 async function showDataTable() {
-    roomFindBy(userId)
+    loadRooms()
         .then((res) => {
-            console.log('[API] - GET ALL ROOMS RESPONSE', res);
             if (res && res.length > 0) {
                 const today = new Date().toISOString().split('T')[0];
-                res.forEach((obj) => {
-                    const tableRow = getRow(obj);
-                    if (tableRow) {
-                        const rowNode = dataTable.row.add(tableRow).node();
-                        rowNode.id = obj._id;
-                        if (obj.date < today) rowNode.classList.add('room-past');
-                        else if (obj.date === today) rowNode.classList.add('room-today');
-                    }
-                });
-                dataTable.draw();
-                initVisibleRowsFlatpickr();
-                toggleRoomsList(true);
-
                 const pastRooms = res.filter((obj) => obj.date < today);
                 if (pastRooms.length > 0) {
                     Swal.fire({
@@ -2454,14 +2487,9 @@ async function showDataTable() {
                         }
                     });
                 }
-            } else {
-                toggleRoomsList(false);
             }
         })
-        .catch((err) => {
-            console.error('[API] - GET ALL ROOMS ERROR', err);
-            popupMessage('error', `API GET ALL ROOMS error: ${err.message}`);
-        });
+        .catch(showRoomsLoadError);
 }
 
 function addRow() {
@@ -3724,7 +3752,7 @@ function updateRow(id) {
                 return;
             }
             popupMessage('error', `API UPDATE ROW error: ${err.response?.data?.message || err.message}`);
-            showDataTable();
+            loadRooms({ keepUnsaved: true }).catch(showRoomsLoadError);
         })
         .finally(() => {
             if (saveBtn) {
@@ -4366,8 +4394,6 @@ function togglePasswordVisibility(input, btn) {
 }
 
 function refreshPage() {
-    if (dataTable.rows().count() === 0) return;
-    dataTable.clear().draw();
     showDataTable();
     loadDashboardStats();
     popupMessage('toast', 'Data refreshed');
