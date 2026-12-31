@@ -473,7 +473,7 @@ button:focus-visible,
 }
 
 .availability-publish input:checked + .availability-switch {
-    background: var(--success-fill);
+    background: var(--accent-color);
 }
 
 .availability-publish input:checked + .availability-switch::after {
