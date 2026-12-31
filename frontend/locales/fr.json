@@ -557,7 +557,6 @@
         "planActive": "Votre forfait est actif. Merci pour votre abonnement !",
         "pleaseEnterAtLeastOneRecipient": "Veuillez saisir au moins un destinataire",
         "pleaseEnterPhoneNumber": "Veuillez saisir un numéro de téléphone",
-        "pleaseFillInAllRequiredFields": "Veuillez remplir tous les champs obligatoires",
         "pleaseJoinOurMirotalkTypeVideo": "Rejoignez notre réunion vidéo MiroTalk {{type}}",
         "premium": "Premium",
         "previewPage": "Prévisualiser la page",
@@ -755,7 +754,6 @@
         "userRolesGetErrorMessage": "Erreur USER ROLES GET : {{message}}",
         "userUpdatedSuccessfully": "Utilisateur mis à jour",
         "username": "Nom d’utilisateur",
-        "usernameEmailAndPasswordAreRequired": "Le nom d’utilisateur, l’e-mail et le mot de passe sont obligatoires",
         "users": "Utilisateurs",
         "usersExported_one": "{{count}} utilisateur exporté",
         "usersExported_other": "{{count}} utilisateurs exportés",
@@ -778,7 +776,10 @@
         "youAreExploringASharedDashboard": "Vous explorez un tableau de bord partagé",
         "youCannotDeleteYourOwnAccount": "Vous ne pouvez pas supprimer votre propre compte ici. Utilisez les paramètres du compte.",
         "yourEvents": "Vos événements",
-        "yourPublicIdentitySharedByAll": "Votre identité publique, commune à tous vos types de réunion."
+        "yourPublicIdentitySharedByAll": "Votre identité publique, commune à tous vos types de réunion.",
+        "unsavedChanges": "Modifications non enregistrées",
+        "unableToRefreshTheStatistics": "Impossible d’actualiser les statistiques",
+        "billingStatus": "Statut de facturation"
     },
     "manage": {
         "acceptBookingsForThisType": "Accepter les réservations pour ce type",
@@ -859,6 +860,7 @@
         "selectAtLeastOneAvailableDay": "Sélectionnez au moins un jour disponible",
         "shareBookingPage": "Partager la page de réservation",
         "theCalendarConnectionRequestExpiredPlease": "La demande de connexion au calendrier a expiré. Veuillez réessayer.",
+        "theEndTimeMustBeAfter": "L’heure de fin doit être postérieure à l’heure de début.",
         "to": "à",
         "turnOnAndPreview": "Activer et prévisualiser",
         "turnOnAndShare": "Activer et partager",
@@ -889,6 +891,7 @@
         "deleteEvent2": "Supprimer l’événement ?",
         "draft": "Brouillon",
         "editEvent": "Modifier l’événement",
+        "ended": "Terminé",
         "eventCreated": "Événement créé",
         "eventUpdated": "Événement mis à jour",
         "keepEvent": "Conserver l’événement",
@@ -897,6 +900,7 @@
         "public": "Public",
         "saveChanges": "Enregistrer les modifications",
         "thePublicPageAndLinkedMeeting": "La page publique et la salle de réunion associée seront supprimées.",
+        "unableToDeleteEvent": "Impossible de supprimer l’événement",
         "unableToLoadEvents": "Impossible de charger les événements",
         "unableToSaveEvent": "Impossible d’enregistrer l’événement"
     },

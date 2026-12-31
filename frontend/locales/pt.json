@@ -557,7 +557,6 @@
         "planActive": "Seu plano está ativo. Obrigado por assinar!",
         "pleaseEnterAtLeastOneRecipient": "Insira pelo menos um destinatário",
         "pleaseEnterPhoneNumber": "Insira o número de telefone",
-        "pleaseFillInAllRequiredFields": "Preencha todos os campos obrigatórios",
         "pleaseJoinOurMirotalkTypeVideo": "Participe da nossa reunião por videochamada do MiroTalk {{type}}",
         "premium": "Premium",
         "previewPage": "Visualizar página",
@@ -755,7 +754,6 @@
         "userRolesGetErrorMessage": "Erro de USER ROLES GET: {{message}}",
         "userUpdatedSuccessfully": "Usuário atualizado com sucesso",
         "username": "Nome de usuário",
-        "usernameEmailAndPasswordAreRequired": "Nome de usuário, e-mail e senha são obrigatórios",
         "users": "Usuários",
         "usersExported_one": "{{count}} usuário exportado",
         "usersExported_other": "{{count}} usuários exportados",
@@ -778,7 +776,10 @@
         "youAreExploringASharedDashboard": "Você está explorando um painel compartilhado",
         "youCannotDeleteYourOwnAccount": "Você não pode excluir sua própria conta aqui. Use as configurações da conta.",
         "yourEvents": "Seus eventos",
-        "yourPublicIdentitySharedByAll": "Sua identidade pública, compartilhada por todos os seus tipos de reunião."
+        "yourPublicIdentitySharedByAll": "Sua identidade pública, compartilhada por todos os seus tipos de reunião.",
+        "unsavedChanges": "Alterações não salvas",
+        "unableToRefreshTheStatistics": "Não foi possível atualizar as estatísticas",
+        "billingStatus": "Status de cobrança"
     },
     "manage": {
         "acceptBookingsForThisType": "Aceitar reservas para este tipo",
@@ -859,6 +860,7 @@
         "selectAtLeastOneAvailableDay": "Selecione pelo menos um dia disponível",
         "shareBookingPage": "Compartilhar página de reservas",
         "theCalendarConnectionRequestExpiredPlease": "A solicitação de conexão do calendário expirou. Tente novamente.",
+        "theEndTimeMustBeAfter": "O horário de término deve ser posterior ao de início.",
         "to": "até",
         "turnOnAndPreview": "Ativar e visualizar",
         "turnOnAndShare": "Ativar e compartilhar",
@@ -889,6 +891,7 @@
         "deleteEvent2": "Excluir evento?",
         "draft": "Rascunho",
         "editEvent": "Editar evento",
+        "ended": "Encerrado",
         "eventCreated": "Evento criado",
         "eventUpdated": "Evento atualizado",
         "keepEvent": "Manter evento",
@@ -897,6 +900,7 @@
         "public": "Público",
         "saveChanges": "Salvar alterações",
         "thePublicPageAndLinkedMeeting": "A página pública e a sala de reunião vinculada serão removidas.",
+        "unableToDeleteEvent": "Não foi possível excluir o evento",
         "unableToLoadEvents": "Não foi possível carregar os eventos",
         "unableToSaveEvent": "Não foi possível salvar o evento"
     },

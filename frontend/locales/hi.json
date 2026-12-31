@@ -546,7 +546,6 @@
         "planActive": "आपका प्लान सक्रिय है। सब्सक्राइब करने के लिए धन्यवाद!",
         "pleaseEnterAtLeastOneRecipient": "कृपया कम से कम एक प्राप्तकर्ता डालें",
         "pleaseEnterPhoneNumber": "कृपया फ़ोन नंबर डालें",
-        "pleaseFillInAllRequiredFields": "कृपया सभी ज़रूरी फ़ील्ड भरें",
         "pleaseJoinOurMirotalkTypeVideo": "कृपया हमारी MiroTalk {{type}} वीडियो चैट मीटिंग में शामिल हों",
         "premium": "प्रीमियम",
         "previewPage": "पेज की झलक देखें",
@@ -740,7 +739,6 @@
         "userRolesGetErrorMessage": "USER ROLES GET गड़बड़ी: {{message}}",
         "userUpdatedSuccessfully": "यूज़र अपडेट हो गया",
         "username": "यूज़रनेम",
-        "usernameEmailAndPasswordAreRequired": "यूज़रनेम, ईमेल और पासवर्ड ज़रूरी हैं",
         "users": "यूज़र",
         "usersExported_one": "{{count}} यूज़र एक्सपोर्ट किया गया",
         "usersExported_other": "{{count}} यूज़र एक्सपोर्ट किए गए",
@@ -761,7 +759,10 @@
         "youAreExploringASharedDashboard": "आप शेयर किया गया डैशबोर्ड एक्सप्लोर कर रहे हैं",
         "youCannotDeleteYourOwnAccount": "आप यहां से अपना खाता नहीं मिटा सकते। खाते की सेटिंग का इस्तेमाल करें।",
         "yourEvents": "आपके इवेंट",
-        "yourPublicIdentitySharedByAll": "आपकी सार्वजनिक पहचान, जो मीटिंग के आपके सभी प्रकारों में दिखती है।"
+        "yourPublicIdentitySharedByAll": "आपकी सार्वजनिक पहचान, जो मीटिंग के आपके सभी प्रकारों में दिखती है।",
+        "unsavedChanges": "सेव नहीं किए गए बदलाव",
+        "unableToRefreshTheStatistics": "आँकड़े रीफ़्रेश नहीं किए जा सके",
+        "billingStatus": "बिलिंग की स्थिति"
     },
     "manage": {
         "acceptBookingsForThisType": "इस प्रकार के लिए बुकिंग स्वीकार करें",
@@ -842,6 +843,7 @@
         "selectAtLeastOneAvailableDay": "उपलब्धता के लिए कम से कम एक दिन चुनें",
         "shareBookingPage": "बुकिंग पेज शेयर करें",
         "theCalendarConnectionRequestExpiredPlease": "कैलेंडर कनेक्ट करने के अनुरोध की समयसीमा खत्म हो गई। कृपया फिर से कोशिश करें।",
+        "theEndTimeMustBeAfter": "खत्म होने का समय शुरू होने के समय के बाद होना चाहिए।",
         "to": "से",
         "turnOnAndPreview": "चालू करें और झलक देखें",
         "turnOnAndShare": "चालू करें और शेयर करें",
@@ -872,6 +874,7 @@
         "deleteEvent2": "क्या आप इवेंट मिटाना चाहते हैं?",
         "draft": "ड्राफ़्ट",
         "editEvent": "इवेंट में बदलाव करें",
+        "ended": "समाप्त",
         "eventCreated": "इवेंट बनाया गया",
         "eventUpdated": "इवेंट अपडेट हो गया",
         "keepEvent": "इवेंट रखें",
@@ -880,6 +883,7 @@
         "public": "सार्वजनिक",
         "saveChanges": "बदलाव सेव करें",
         "thePublicPageAndLinkedMeeting": "सार्वजनिक पेज और लिंक किया गया मीटिंग रूम हटा दिया जाएगा।",
+        "unableToDeleteEvent": "इवेंट नहीं मिटाया जा सका",
         "unableToLoadEvents": "इवेंट लोड नहीं हो सके",
         "unableToSaveEvent": "इवेंट सेव नहीं हो सका"
     },

@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.1.30
+ * @version 2.1.40
  */
 
 const userAgent = navigator.userAgent;
@@ -231,6 +231,8 @@ const refreshUsersBtn = document.getElementById('refresh-users-btn');
 const exportUsersBtn = document.getElementById('export-users-btn');
 const importUsersBtn = document.getElementById('import-users-btn');
 const importUsersFile = document.getElementById('import-users-file');
+const addRowFields = [addTag, addEmail, addDate, addTime, addRoom];
+const addUserFields = [addUserUsername, addUserEmail, addUserPassword, addUserExpiry];
 const USERS_BACKUP_MAX_BYTES = 20 * 1024 * 1024;
 
 const myTable = document.getElementById('myTable');
@@ -270,6 +272,34 @@ function dropdownSearchRender(data, type) {
         if (match) return match[1];
     }
     return data;
+}
+
+// Search and sort user cells by the value they show, not by the HTML of their controls.
+function userCellRender(data, type) {
+    if (type !== 'filter' && type !== 'sort') return data;
+    const attribute = (name) => data.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+    if (type === 'sort' && attribute('data-date') !== undefined) return attribute('data-date');
+    return (
+        attribute('data-search') ??
+        attribute('value') ??
+        data
+            .replace(/<[^>]*>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+    );
+}
+
+// Cards show the column name above each value.
+function labelCardCells(row, cells) {
+    cells.forEach(([className, label], index) => {
+        const cell = row.cells[index];
+        if (!cell) return;
+        cell.classList.add(className);
+        cell.dataset.label = label;
+        const dropdown = cell.querySelector('.custom-dropdown');
+        dropdown?.setAttribute('role', 'group');
+        dropdown?.setAttribute('aria-label', label);
+    });
 }
 
 const dataTableLanguage = {
@@ -313,7 +343,7 @@ const dataTable = $('#myTable').DataTable({
     autoWidth: false,
     order: [[4, 'asc']],
     createdRow(row) {
-        const cellMeta = [
+        labelCardCells(row, [
             ['room-type-cell', t('client.meetingType')],
             ['room-title-cell', t('client.meetingTitle')],
             ['room-email-cell', t('common.email')],
@@ -324,17 +354,7 @@ const dataTable = $('#myTable').DataTable({
             ['room-name-cell', t('client.room')],
             ['recurring-cell', t('client.automation')],
             ['room-actions-cell', t('client.actions')],
-        ];
-
-        cellMeta.forEach(([className, label], index) => {
-            const cell = row.cells[index];
-            if (!cell) return;
-            cell.classList.add(className);
-            cell.dataset.label = label;
-            const dropdown = cell.querySelector('.custom-dropdown');
-            dropdown?.setAttribute('role', 'group');
-            dropdown?.setAttribute('aria-label', label);
-        });
+        ]);
 
         // Shows the email, phone and room of the card.
         const toggle = document.createElement('button');
@@ -384,45 +404,44 @@ const usersDataTable = $('#usersTable').DataTable({
     language: dataTableLanguage,
     searching: true,
     paging: true,
-    pageLength: 10,
+    // 12 fills the last line of cards in 2, 3 or 4 columns
+    pageLength: isMobile ? 10 : 12,
     lengthChange: false,
     pagingType: 'simple_numbers',
     info: false,
-    responsive: true,
-    scrollX: true,
+    autoWidth: false,
     order: [[8, 'desc']],
+    createdRow(row) {
+        labelCardCells(row, [
+            ['user-name-cell', t('client.username')],
+            ['user-email-cell', t('common.email')],
+            ['user-role-cell', t('client.role')],
+            ['user-services-cell', t('client.services')],
+            ['user-rooms-cell', t('client.rooms')],
+            ['user-active-cell', t('client.active')],
+            ['user-2fa-cell', t('client.n2fa')],
+            ['user-plan-cell', t('client.plan')],
+            ['user-created-cell', t('client.created')],
+            ['user-actions-cell', t('client.actions')],
+        ]);
+    },
     columnDefs: [
-        { width: '11%', targets: 0 },
-        { width: '14%', targets: 1 },
-        { width: '9%', targets: 2 },
-        { width: '9%', targets: 3 },
-        { width: '14%', targets: 4 },
-        { width: '8%', targets: 5 },
-        { width: '6%', targets: 6 },
-        { width: '9%', targets: 7 },
-        { width: '10%', targets: 8 },
-        { width: '10%', targets: 9 },
         {
-            targets: [2, 3],
-            render: dropdownSearchRender,
-        },
-        {
-            targets: [0, 1, 2, 3, 4, 6, 7, 8],
+            targets: [0, 1, 2, 3, 4, 5, 6, 7, 8],
             type: 'string',
-            searchable: true,
+            render: userCellRender,
         },
         {
-            targets: [5, 9],
-            orderable: false,
+            targets: 5,
             searchable: false,
         },
         {
-            targets: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-            className: 'dt-body-justify',
+            targets: 9,
+            orderable: false,
+            searchable: false,
         },
     ],
 });
-$('#usersTable').css('width', '100%');
 
 usersDataTable.on('draw', function () {
     initCustomDropdowns(document.getElementById('usersTable'));
@@ -1093,6 +1112,7 @@ function initCustomDropdowns(container) {
                 e.preventDefault();
                 if (!dd.classList.contains('open')) {
                     dd.classList.add('open');
+                    trigger.setAttribute('aria-expanded', 'true');
                     positionDropdownOptions(dd);
                     const cur = dd.querySelector('.custom-dropdown-option.selected') || opts[0];
                     cur.classList.add('focused');
@@ -1101,6 +1121,8 @@ function initCustomDropdowns(container) {
                     if (focused) selectOption(focused);
                 }
             } else if (e.key === 'Escape') {
+                // Closes the list only, not the panel around it
+                if (dd.classList.contains('open')) e.stopPropagation();
                 dd.classList.remove('open');
                 trigger.setAttribute('aria-expanded', 'false');
                 opts.forEach((o) => o.classList.remove('focused'));
@@ -1108,6 +1130,7 @@ function initCustomDropdowns(container) {
                 e.preventDefault();
                 if (!dd.classList.contains('open')) {
                     dd.classList.add('open');
+                    trigger.setAttribute('aria-expanded', 'true');
                     positionDropdownOptions(dd);
                 }
                 const focused = dd.querySelector('.custom-dropdown-option.focused');
@@ -1305,13 +1328,13 @@ document.getElementById('empty-add-room').addEventListener('click', () => openAd
 closeAddBtn.addEventListener('click', () => {
     toggleAddRows();
 });
-addRowBtn.addEventListener('click', () => {
+addRowDiv.addEventListener('submit', (e) => {
+    e.preventDefault();
     addRow();
 });
 genRoom.addEventListener('click', (e) => {
     e.preventDefault();
-    addRoom.style.borderColor = '';
-    addRoom.style.boxShadow = '';
+    setFieldError(addRoom);
     animateGeneratedText({
         input: addRoom,
         trigger: genRoom,
@@ -1326,10 +1349,13 @@ refreshBtn.addEventListener('click', () => {
     refreshPage();
 });
 
-btnRefreshStats.addEventListener('click', () => {
+btnRefreshStats.addEventListener('click', async () => {
     btnRefreshStats.classList.add('spinning');
-    loadDashboardStats();
-    setTimeout(() => btnRefreshStats.classList.remove('spinning'), 600);
+    btnRefreshStats.disabled = true;
+    const loaded = await loadDashboardStats();
+    btnRefreshStats.disabled = false;
+    btnRefreshStats.classList.remove('spinning');
+    if (!loaded) popupMessage('error', t('client.unableToRefreshTheStatistics'));
 });
 
 delAllBtn.addEventListener('click', () => {
@@ -1353,6 +1379,7 @@ accountManageSubscription.addEventListener('click', () => {
 });
 
 addUserGeneratePassword.addEventListener('click', () => {
+    setFieldError(addUserPassword);
     animateGeneratedText({
         input: addUserPassword,
         trigger: addUserGeneratePassword,
@@ -1373,7 +1400,8 @@ openAddUserBtn.addEventListener('click', () => {
 closeAddUserBtn.addEventListener('click', () => {
     toggleAddUserPanel();
 });
-addUserBtn.addEventListener('click', () => {
+addUserDiv.addEventListener('submit', (e) => {
+    e.preventDefault();
     createUser();
 });
 addUserPlan.addEventListener('change', () => {
@@ -1381,6 +1409,7 @@ addUserPlan.addEventListener('change', () => {
     addUserExpiryField.classList.toggle('hidden', !requiresExpiry);
     addUserExpiry.required = requiresExpiry;
     if (!requiresExpiry) addUserExpiry.value = '';
+    setFieldError(addUserExpiry);
 });
 refreshUsersBtn.addEventListener('click', () => {
     loadUsers();
@@ -1401,7 +1430,7 @@ importUsersFile.addEventListener('change', () => {
     if (file) importUsersBackup(file);
 });
 
-document.getElementById('usersSearchInput').addEventListener('keyup', function () {
+document.getElementById('usersSearchInput').addEventListener('input', function () {
     usersDataTable.search(this.value).draw();
 });
 
@@ -1519,94 +1548,62 @@ document.getElementById('myInput').addEventListener('keyup', function () {
     dataTable.search(this.value).draw();
 });
 
+// Touch devices keep the focus off the fields, so the keyboard does not cover the form before it is read.
+function getPanelFocus(field, closeButton) {
+    return window.matchMedia('(pointer: coarse)').matches ? closeButton : field;
+}
+
 function toggleAddRows() {
-    if (addRowDiv.classList.contains('show')) {
-        animateCSS(addRowDiv, `slideOut${panelSide}`).then((ok) => {
-            addRowDiv.classList.toggle('show');
-            finishPanelClose(addRowDiv);
-            hideBackdrop();
-        });
-    } else {
-        addRowDiv.classList.toggle('show');
-        preparePanelOpen(addRowDiv, closeAddBtn);
-        showBackdrop();
-        animateCSS(addRowDiv, `slideIn${panelSide}`);
-    }
+    togglePanel(addRowDiv, getPanelFocus(addTag, closeAddBtn));
 }
 
 function toggleAccount() {
-    if (accountDiv.classList.contains('show')) {
-        animateCSS(accountDiv, `slideOut${panelSide}`).then((ok) => {
-            accountDiv.classList.toggle('show');
-            finishPanelClose(accountDiv);
-            hideBackdrop();
-        });
-    } else {
-        accountDiv.classList.toggle('show');
-        preparePanelOpen(accountDiv, accountClose);
-        showBackdrop();
-        animateCSS(accountDiv, `slideIn${panelSide}`);
-    }
+    togglePanel(accountDiv, accountClose);
 }
 
 function toggleSettings() {
-    if (settingsDiv.classList.contains('show')) {
-        animateCSS(settingsDiv, `slideOut${panelSide}`).then((ok) => {
-            settingsDiv.classList.toggle('show');
-            finishPanelClose(settingsDiv);
-            hideBackdrop();
-        });
-    } else {
-        settingsDiv.classList.toggle('show');
-        preparePanelOpen(settingsDiv, settingsClose);
-        showBackdrop();
-        animateCSS(settingsDiv, `slideIn${panelSide}`);
-    }
+    togglePanel(settingsDiv, settingsClose);
 }
 
 function toggleAddUserPanel() {
-    if (addUserDiv.classList.contains('show')) {
-        animateCSS(addUserDiv, `slideOut${panelSide}`).then((ok) => {
-            addUserDiv.classList.toggle('show');
-            finishPanelClose(addUserDiv);
-            hideBackdrop();
-        });
-    } else {
-        addUserDiv.classList.toggle('show');
-        preparePanelOpen(addUserDiv, closeAddUserBtn);
-        showBackdrop();
-        animateCSS(addUserDiv, `slideIn${panelSide}`);
-    }
+    togglePanel(addUserDiv, getPanelFocus(addUserUsername, closeAddUserBtn));
 }
 
 const managedPanels = [addRowDiv, addUserDiv, accountDiv, settingsDiv];
+const closingPanels = new Set();
 let panelReturnFocus = null;
 
-function preparePanelOpen(panel, initialFocus) {
+function togglePanel(panel, initialFocus) {
+    if (panel.classList.contains('show')) return closePanel(panel);
+    panel.classList.add('show');
     panelReturnFocus = document.activeElement;
     panel.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => initialFocus.focus());
+    showBackdrop();
+    animateCSS(panel, `slideIn${panelSide}`);
 }
 
-function finishPanelClose(panel) {
+async function closePanel(panel) {
+    // A second Escape or click while the panel slides out must not open it again.
+    if (closingPanels.has(panel)) return;
+    closingPanels.add(panel);
+    hideBackdrop();
+    await animateCSS(panel, `slideOut${panelSide}`);
+    closingPanels.delete(panel);
+    panel.classList.remove('show');
     panel.setAttribute('aria-hidden', 'true');
     panelReturnFocus?.focus();
     panelReturnFocus = null;
-}
-
-function closeManagedPanel(panel) {
-    if (panel === addRowDiv) toggleAddRows();
-    else if (panel === addUserDiv) toggleAddUserPanel();
-    else if (panel === accountDiv) toggleAccount();
-    else if (panel === settingsDiv) toggleSettings();
 }
 
 document.addEventListener('keydown', (event) => {
     const activePanel = managedPanels.find((panel) => panel.classList.contains('show'));
     if (!activePanel) return;
     if (event.key === 'Escape') {
+        // A dialog opened from the panel closes first
+        if (Swal.isVisible() && !Swal.getPopup().classList.contains('swal2-toast')) return;
         event.preventDefault();
-        closeManagedPanel(activePanel);
+        closePanel(activePanel);
         return;
     }
     if (event.key !== 'Tab') return;
@@ -1633,15 +1630,55 @@ function showBackdrop() {
 
 function hideBackdrop() {
     panelBackdrop.classList.remove('show');
-    panelBackdrop.addEventListener('transitionend', () => panelBackdrop.classList.add('hidden'), { once: true });
+    panelBackdrop.addEventListener(
+        'transitionend',
+        () => panelBackdrop.classList.toggle('hidden', !panelBackdrop.classList.contains('show')),
+        { once: true }
+    );
 }
 
 panelBackdrop.addEventListener('click', () => {
-    if (addRowDiv.classList.contains('show')) toggleAddRows();
-    if (accountDiv.classList.contains('show')) toggleAccount();
-    if (settingsDiv.classList.contains('show')) toggleSettings();
-    if (addUserDiv.classList.contains('show')) toggleAddUserPanel();
+    managedPanels.filter((panel) => panel.classList.contains('show')).forEach(closePanel);
 });
+
+// Shows a message under a drawer field, or removes it when the message is empty.
+function setFieldError(input, message = '') {
+    const field = input.closest('.addrow-field');
+    const errorId = `${input.id}-error`;
+    field.classList.toggle('has-error', !!message);
+    document.getElementById(errorId)?.remove();
+    if (!message) {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+        return;
+    }
+    const error = document.createElement('span');
+    error.id = errorId;
+    error.className = 'addrow-field-error';
+    error.textContent = message;
+    field.querySelector('.addrow-field-content').append(error);
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', errorId);
+}
+
+function getFieldError(input) {
+    if (!input.value.trim()) {
+        const field = input.closest('.addrow-field').querySelector('.addrow-field-label').textContent.trim();
+        return t('home.fieldRequired', { field });
+    }
+    return input.validity.typeMismatch ? t('common.enterAValidEmailAddress') : '';
+}
+
+// Checks every field and moves the focus to the first one to correct.
+function validateFields(inputs, getError = getFieldError) {
+    inputs.forEach((input) => setFieldError(input, getError(input)));
+    const invalid = inputs.filter((input) => input.hasAttribute('aria-invalid'));
+    if (!invalid.length) return true;
+    // A message inside a closed section would stay hidden
+    invalid.forEach((input) => input.closest('details')?.setAttribute('open', ''));
+    invalid[0].focus();
+    return false;
+}
 
 function resetAddUserForm() {
     const tomorrow = new Date();
@@ -1656,30 +1693,25 @@ function resetAddUserForm() {
     addUserExpiry.required = false;
     addUserExpiryField.classList.add('hidden');
     resetAddUserSvcCards();
-    [addUserUsername, addUserEmail, addUserPassword].forEach((el) => {
-        const field = el.closest('.addrow-field');
-        if (field) {
-            field.style.borderColor = '';
-            field.style.boxShadow = '';
-        }
-    });
+    addUserFields.forEach((input) => setFieldError(input));
 }
 
-function loadUsers() {
+// Reloads the users list, keeping the current page, search and filters.
+// keepUnsaved leaves rows with unsaved edits untouched.
+function loadUsers({ keepUnsaved = false } = {}) {
     userGetAll()
         .then((users) => {
             console.log('[API] - USER GET ALL RESPONSE', users);
-            usersDataTable.clear();
-
-            // Reset users filter to All
-            $.fn.dataTable.ext.search = $.fn.dataTable.ext.search.filter(
-                (fn) => !fn._isUserFilter && !fn._isUserPlanFilter
+            const userRowIds = new Set((users || []).map((u) => 'user_' + u._id));
+            const keptIds = new Set(
+                usersDataTable
+                    .rows()
+                    .nodes()
+                    .toArray()
+                    .filter((row) => keepUnsaved && userRowIds.has(row.id) && row.querySelector('.has-unsaved-changes'))
+                    .map((row) => row.id)
             );
-            document.querySelectorAll('.users-filter-chip').forEach((c) => c.classList.remove('active'));
-            const allChip = document.querySelector('.users-filter-chip[data-filter="all"]');
-            if (allChip) allChip.classList.add('active');
-            const planFilterEl = document.getElementById('usersPlanFilter');
-            if (planFilterEl) planFilterEl.value = 'all';
+            usersDataTable.rows((index, data, row) => !keptIds.has(row.id)).remove();
 
             if (users && users.length > 0) {
                 const now = new Date();
@@ -1692,9 +1724,10 @@ function loadUsers() {
                     days7Count = 0,
                     days30Count = 0;
                 users.forEach((u) => {
-                    const row = getUserRow(u);
-                    const rowNode = usersDataTable.row.add(row).node();
-                    rowNode.id = 'user_' + u._id;
+                    if (!keptIds.has('user_' + u._id)) {
+                        const rowNode = usersDataTable.row.add(getUserRow(u)).node();
+                        rowNode.id = 'user_' + u._id;
+                    }
                     if (u.createdAt) {
                         const created = new Date(u.createdAt);
                         if (created.toISOString().split('T')[0] === today) todayCount++;
@@ -1706,19 +1739,14 @@ function loadUsers() {
                 document.getElementById('usersCountToday').textContent = `(${todayCount})`;
                 document.getElementById('usersCount7Days').textContent = `(${days7Count})`;
                 document.getElementById('usersCount30Days').textContent = `(${days30Count})`;
-                usersDataTable.columns.adjust().draw();
+                usersDataTable.draw(false);
                 toggleUsersList(true);
-                initUsersToolTips(users);
-                initCustomDropdowns(document.getElementById('usersTable'));
-                document.querySelectorAll('#usersTable input[id^="uplan_"]').forEach((input) => {
-                    input.addEventListener('change', () => updateUserPlanExpiry(input.id.replace('uplan_', '')));
-                });
             } else {
                 document.getElementById('usersCountAll').textContent = '(0)';
                 document.getElementById('usersCountToday').textContent = '(0)';
                 document.getElementById('usersCount7Days').textContent = '(0)';
                 document.getElementById('usersCount30Days').textContent = '(0)';
-                usersDataTable.columns.adjust().draw();
+                usersDataTable.draw();
                 toggleUsersList(false);
             }
         })
@@ -1774,15 +1802,14 @@ function getUserRow(u) {
             <input id="uexpires_${u._id}" class="user-plan-expiry" type="date" value="${subscriptionExpires}" aria-label="${t('client.subscriptionExpiry')}" ${['monthly', 'yearly'].includes(selectedPlan) ? '' : 'hidden'} />
         </div>`;
 
-    const userInlineIcons = [];
+    const userInlineIcons = [
+        `<button id="usave_${u._id}" type="button" onclick="saveUser('${u._id}')" class="action-icon action-save"><i class="uil uil-save" aria-hidden="true"></i><span class="action-label">${t('common.save')}</span></button>`,
+    ];
     if (u.stripeSubscriptionDashboardUrl) {
         userInlineIcons.push(
             `<a href="${escapeHtml(u.stripeSubscriptionDashboardUrl)}" target="_blank" rel="noopener noreferrer" class="action-icon" data-tippy-content="${t('client.openSubscriptionInStripe')}" aria-label="${t('client.openUsernameSSubscriptionInStripe', { username: escapeHtml(u.username) })}"><i class="uil uil-external-link-alt" aria-hidden="true"></i></a>`
         );
     }
-    userInlineIcons.push(
-        `<i id="usave_${u._id}" onclick="saveUser('${u._id}')" class="uil uil-save action-icon" data-tippy-content="${t('common.save')}"></i>`
-    );
     if (u.invitationPending && !isSelf) {
         userInlineIcons.push(
             `<button id="uinvite_${u._id}" type="button" onclick="resendUserInvitation('${u._id}')" class="action-icon invite" data-tippy-content="${t('client.resendInvite')}" aria-label="${t('client.resendInviteToEmail', { email: escapeHtml(u.email) })}"><i class="uil uil-envelope-redo" aria-hidden="true"></i></button>`
@@ -1795,27 +1822,28 @@ function getUserRow(u) {
     }
     if (!isSelf) {
         userInlineIcons.push(
-            `<i id="udel_${u._id}" onclick="deleteUser('${u._id}')" class="uil uil-trash-alt action-icon danger" data-tippy-content="${t('common.delete')}"></i>`
+            `<button id="udel_${u._id}" type="button" onclick="deleteUser('${u._id}')" class="action-icon danger" data-tippy-content="${t('client.deleteUser')}" aria-label="${t('client.deleteUser')}: ${escapeHtml(u.username)}"><i class="uil uil-trash-alt" aria-hidden="true"></i></button>`
         );
     }
 
     const actionsHtml = `<span class="action-group">${userInlineIcons.join('')}</span>`;
 
     return [
-        `<input id="uname_${u._id}" type="text" value="${escapeHtml(u.username)}" readonly />`,
-        `<input id="uemail_${u._id}" type="email" value="${escapeHtml(u.email)}" readonly />`,
+        `<input id="uname_${u._id}" type="text" value="${escapeHtml(u.username)}" aria-label="${t('client.username')}" readonly />`,
+        `<input id="uemail_${u._id}" type="email" value="${escapeHtml(u.email)}" aria-label="${t('common.email')}" readonly />`,
         buildCustomDropdownHTML('urole_' + u._id, roleOptions, u.role, true, isSelf),
         buildCustomDropdownHTML('uallow_' + u._id, allowDropdownOptions, selectedAllow),
-        `<input id="urooms_${u._id}" type="text" value="${escapeHtml(roomsStr)}" />`,
-        `<label class="user-active-badge ${u.active ? 'active' : 'inactive'}">
-            <input id="uactive_${u._id}" type="checkbox" ${activeChecked} ${selfDisabled} onchange="this.parentElement.className='user-active-badge '+(this.checked?'active':'inactive');this.parentElement.querySelector('span').textContent=t(this.checked?'client.active':'client.inactive')" />
-            <span>${u.active ? t('client.active') : t('client.inactive')}</span>
+        `<input id="urooms_${u._id}" type="text" value="${escapeHtml(roomsStr)}" aria-label="${t('client.allowedRooms')}" />`,
+        `<label class="availability-publish user-active-toggle ${isSelf ? 'is-locked' : ''}">
+            <input id="uactive_${u._id}" type="checkbox" role="switch" ${activeChecked} ${selfDisabled} />
+            <span class="availability-switch" aria-hidden="true"></span>
+            <span class="user-active-label">${u.active ? t('client.active') : t('client.inactive')}</span>
         </label>`,
         u.twoFactorEnabled
             ? `<span class="user-2fa-badge on" data-tippy-content="${t('client.twoFactorSignInEnabled')}"><i class="uil uil-shield-check" aria-hidden="true"></i> ${t('common.on')}</span>`
             : `<span class="user-2fa-badge off" data-tippy-content="${t('client.twoFactorSignInNotEnabled')}"><i class="uil uil-shield" aria-hidden="true"></i> ${t('common.off')}</span>`,
         planEditor,
-        `<span data-date="${createdISO}">${createdDate}</span>`,
+        `<span data-date="${createdISO}" data-tippy-content="${t('client.created')}">${createdDate}</span>`,
         actionsHtml,
     ];
 }
@@ -1847,7 +1875,13 @@ function markUserRowDirty(event) {
     if (!field || field.readOnly || field.disabled) return;
     const row = field.closest('tr');
     if (!row || !row.id) return;
-    document.getElementById(`usave_${row.id.replace('user_', '')}`)?.classList.add('has-unsaved-changes');
+    const id = row.id.replace('user_', '');
+    if (field.id === `uplan_${id}`) updateUserPlanExpiry(id);
+    if (field.id === `uactive_${id}`) {
+        const label = field.closest('.user-active-toggle').querySelector('.user-active-label');
+        label.textContent = field.checked ? t('client.active') : t('client.inactive');
+    }
+    document.getElementById(`usave_${id}`)?.classList.add('has-unsaved-changes');
 }
 
 document.getElementById('usersTableBody').addEventListener('input', markUserRowDirty);
@@ -1856,10 +1890,6 @@ document.getElementById('usersTableBody').addEventListener('change', markUserRow
 function escapeHtml(str) {
     if (!str) return '';
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function initUsersToolTips(users) {
-    // Tooltips not needed — dropdown action items are labeled
 }
 
 function saveUser(id) {
@@ -1903,7 +1933,10 @@ function saveUser(id) {
                 } else {
                     popupMessage('toast', t('client.userUpdatedSuccessfully'));
                     saved = true;
-                    loadUsers();
+                    // Drops the mark now: the reload keeps only the other rows with unsaved edits
+                    if (saveBtn) btnReset(saveBtn);
+                    saveBtn?.classList.remove('has-unsaved-changes');
+                    loadUsers({ keepUnsaved: true });
                     loadDashboardStats();
                     setTimeout(() => {
                         flashRow(document.getElementById('user_' + id));
@@ -1920,10 +1953,7 @@ function saveUser(id) {
                 );
             })
             .finally(() => {
-                if (saveBtn) {
-                    btnReset(saveBtn);
-                    if (saved) saveBtn.classList.remove('has-unsaved-changes');
-                }
+                if (saveBtn && !saved) btnReset(saveBtn);
             });
     }
 
@@ -1976,7 +2006,7 @@ function deleteUser(id) {
                 .then((res) => {
                     console.log('[API] - USER DELETE RESPONSE', res);
                     popupMessage('toast', t('client.userDeletedSuccessfully'));
-                    loadUsers();
+                    loadUsers({ keepUnsaved: true });
                     loadDashboardStats();
                 })
                 .catch((err) => {
@@ -2304,27 +2334,17 @@ function createUser() {
     const subscriptionType = addUserPlan.value;
     const subscriptionExpiry = addUserExpiry.value;
 
-    if (!username || !email || !password) {
-        [addUserUsername, addUserEmail, addUserPassword].forEach((el) => {
-            const isEmpty = !el.value.trim();
-            const field = el.closest('.addrow-field');
-            if (field) {
-                field.style.borderColor = isEmpty ? 'var(--danger-color)' : '';
-                field.style.boxShadow = isEmpty ? '0 0 0 2px var(--danger-bg-light)' : '';
-            }
-        });
-        popupMessage('warning', t('client.usernameEmailAndPasswordAreRequired'));
-        return;
-    }
+    const isRecurringPlan = ['monthly', 'yearly'].includes(subscriptionType);
+    const isExpiryInvalid =
+        isRecurringPlan && (!subscriptionExpiry || new Date(`${subscriptionExpiry}T23:59:59.999Z`) <= new Date());
+    const getError = (input) => {
+        if (input !== addUserExpiry) return getFieldError(input);
+        return isExpiryInvalid ? t('client.selectAFutureExpiryDateFor') : '';
+    };
+    if (!validateFields(addUserFields, getError)) return;
 
     const allow = getSelectedSvcValues();
     if (allow.length === 0) allow.push('ALL');
-
-    const isRecurringPlan = ['monthly', 'yearly'].includes(subscriptionType);
-    if (isRecurringPlan && (!subscriptionExpiry || new Date(`${subscriptionExpiry}T23:59:59.999Z`) <= new Date())) {
-        popupMessage('warning', t('client.selectAFutureExpiryDateFor'));
-        return;
-    }
 
     const allowedRooms = roomsRaw
         ? roomsRaw
@@ -2352,7 +2372,7 @@ function createUser() {
                 popupMessage('info', tServer(res.message));
             } else if (res && res._id) {
                 toggleAddUserPanel();
-                loadUsers();
+                loadUsers({ keepUnsaved: true });
                 loadDashboardStats();
                 promptSendInvitation(username, email);
             }
@@ -2420,7 +2440,8 @@ function resendUserInvitation(id) {
         userSendInvitation({ username, email })
             .then(() => {
                 popupMessage('toast', t('client.aNewAccountSetupLinkWas'));
-                loadUsers();
+                if (inviteButton) btnReset(inviteButton);
+                loadUsers({ keepUnsaved: true });
             })
             .catch((err) => {
                 console.error('[API] - RESEND INVITATION ERROR', err);
@@ -2458,7 +2479,7 @@ function resetUserTwoFactor(id) {
         twoFactorAdminReset(id)
             .then(() => {
                 popupMessage('toast', t('client.twoFactorSignInDisabled'));
-                loadUsers();
+                loadUsers({ keepUnsaved: true });
             })
             .catch((err) => {
                 console.error('[API] - TWO-FACTOR RESET ERROR', err);
@@ -2564,33 +2585,9 @@ async function showDataTable() {
 function addRow() {
     const data = getFormValues();
 
-    const requiredFields = [
-        { el: addTag, valid: !!data.tag },
-        { el: addEmail, valid: !!data.email },
-        { el: addDate, valid: !!data.date },
-        { el: addTime, valid: !!data.time },
-        { el: addRoom, valid: !!data.room },
-    ];
-    let allValid = true;
-    requiredFields.forEach(({ el, valid }) => {
-        const field = el.closest('.addrow-field');
-        if (!valid) {
-            if (field) {
-                field.style.borderColor = 'var(--danger-color)';
-                field.style.boxShadow = '0 0 0 2px var(--danger-bg-light)';
-            }
-            allValid = false;
-        } else {
-            if (field) {
-                field.style.borderColor = '';
-                field.style.boxShadow = '';
-            }
-        }
-    });
-    if (!allValid) {
-        popupMessage('warning', t('client.pleaseFillInAllRequiredFields'));
-        return false;
-    }
+    // Users limited to some rooms choose one from a list instead of typing its name
+    const inputs = user.allowedRoomsALL ? addRowFields : addRowFields.filter((input) => input !== addRoom);
+    if (!validateFields(inputs)) return;
 
     btnLoading(addRowBtn, t('client.creating'));
 
@@ -2599,7 +2596,6 @@ function addRow() {
             console.log('[API] - ROOM CREATE RESPONSE', res);
             if (res.message) {
                 popupMessage('warning', tServer(res.message));
-                removeLastRow();
             } else {
                 const tableRow = getRow(res);
                 if (tableRow) {
@@ -4205,13 +4201,6 @@ function removeRow(id) {
     dataTable.row(`#${id}`).remove().draw();
 }
 
-function removeLastRow() {
-    const lastRowIndex = dataTable.rows().count() - 1;
-    if (lastRowIndex >= 0) {
-        dataTable.row(lastRowIndex).remove().draw();
-    }
-}
-
 function setAccountDate(input, value) {
     const date = value ? new Date(value) : null;
     const isValid = date && !Number.isNaN(date.getTime());
@@ -4504,32 +4493,35 @@ function refreshPage() {
     popupMessage('toast', t('client.dataRefreshed'));
 }
 
+// Resolves to false when the statistics could not be loaded.
 function loadDashboardStats() {
     // Show skeleton loading on stat values
     document.querySelectorAll('.stat-value').forEach((el) => {
         el.classList.add('skeleton');
     });
 
-    getDashboardStats()
+    return getDashboardStats()
         .then((data) => {
             console.log('[API] - DASHBOARD STATS RESPONSE', data);
             document.querySelectorAll('.stat-value').forEach((el) => {
                 el.classList.remove('skeleton');
             });
             renderDashboardStats(data);
+            return true;
         })
         .catch((err) => {
             console.error('[API] - DASHBOARD STATS ERROR', err);
             document.querySelectorAll('.stat-value').forEach((el) => {
                 el.classList.remove('skeleton');
             });
+            return false;
         });
 }
 
 function renderDashboardStats(data) {
     if (data.isAdmin) {
         elemDisplay(statsUsersSection, true);
-        elemDisplay(statMemberSince, false);
+        statMemberSince.hidden = true;
         statTotalUsersVal.textContent = data.totalUsers;
         statActiveUsersVal.textContent = data.activeUsers;
         statInactiveUsersVal.textContent = data.inactiveUsers;
@@ -4566,7 +4558,7 @@ function renderDashboardStats(data) {
     } else {
         elemDisplay(statsUsersSection, false);
         elemDisplay(statsSubscriptionsSection, false);
-        elemDisplay(statMemberSince, true);
+        statMemberSince.hidden = false;
         statMemberSinceVal.textContent = data.memberSince
             ? new Date(data.memberSince).toLocaleDateString(getLocale())
             : '-';
@@ -4609,7 +4601,10 @@ function renderUpcomingReminders(reminders) {
 
         const delivery = document.createElement('div');
         delivery.className = 'upcoming-reminder-time';
-        delivery.textContent = new Date(reminder.scheduledFor).toLocaleString(getLocale());
+        delivery.textContent = new Date(reminder.scheduledFor).toLocaleString(getLocale(), {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+        });
 
         const offset = document.createElement('div');
         offset.className = 'upcoming-reminder-meta';
@@ -4783,25 +4778,13 @@ function resetFormValues() {
     addRoom.value = getUUID4();
     if (addDate._flatpickr) addDate._flatpickr.setDate(addDate.value, false);
     if (addTime._flatpickr) addTime._flatpickr.setDate(addTime.value, false);
-    [addTag, addEmail, addDate, addTime, addRoom].forEach((el) => {
-        const field = el.closest('.addrow-field');
-        if (field) {
-            field.style.borderColor = '';
-            field.style.boxShadow = '';
-        }
-    });
+    addRowFields.forEach((input) => setFieldError(input));
     updateRoomLinkPreview();
 }
 
-// Clear validation styling on input
-[addTag, addEmail, addDate, addTime, addRoom].forEach((el) => {
-    el.addEventListener('input', () => {
-        const field = el.closest('.addrow-field');
-        if (field) {
-            field.style.borderColor = '';
-            field.style.boxShadow = '';
-        }
-    });
+// A message goes away as soon as its field is edited
+[...addRowFields, ...addUserFields].forEach((input) => {
+    input.addEventListener('input', () => setFieldError(input));
 });
 
 // Live update room link preview when the room name changes
@@ -4881,16 +4864,6 @@ function updateRoomLinkPreview() {
         addrowLinkPreviewUrl.textContent = t('client.roomLinkWillAppearHere');
     }
 }
-[addUserUsername, addUserEmail, addUserPassword].forEach((el) => {
-    el.addEventListener('input', () => {
-        const field = el.closest('.addrow-field');
-        if (field) {
-            field.style.borderColor = '';
-            field.style.boxShadow = '';
-        }
-    });
-});
-
 // flatpickr ships English month and weekday names; use the ones of the interface language.
 function localizeFlatpickr() {
     const names = (count, options, date) =>
@@ -5008,11 +4981,14 @@ function animateCSS(element, animation, prefix = 'animate__') {
         const animationName = `${prefix}${animation}`;
         element.classList.add(`${prefix}animated`, animationName);
         function handleAnimationEnd(event) {
+            // Animations of the children bubble up here too
+            if (event.target !== element) return;
             event.stopPropagation();
+            element.removeEventListener('animationend', handleAnimationEnd);
             element.classList.remove(`${prefix}animated`, animationName);
             resolve(true);
         }
-        element.addEventListener('animationend', handleAnimationEnd, { once: true });
+        element.addEventListener('animationend', handleAnimationEnd);
     });
 }
 
@@ -5102,8 +5078,10 @@ document.querySelectorAll('.filter-chip').forEach((chip) => {
 // Filter chips for users table
 document.querySelectorAll('.users-filter-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
-        document.querySelectorAll('.users-filter-chip').forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
+        document.querySelectorAll('.users-filter-chip').forEach((c) => {
+            c.classList.toggle('active', c === chip);
+            c.setAttribute('aria-pressed', String(c === chip));
+        });
         const filter = chip.dataset.filter;
         const today = new Date().toISOString().split('T')[0];
 

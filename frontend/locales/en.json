@@ -546,7 +546,6 @@
         "planActive": "Your plan is active. Thank you for subscribing!",
         "pleaseEnterAtLeastOneRecipient": "Please enter at least one recipient",
         "pleaseEnterPhoneNumber": "Please enter phone number",
-        "pleaseFillInAllRequiredFields": "Please fill in all required fields",
         "pleaseJoinOurMirotalkTypeVideo": "Please join our MiroTalk {{type}} Video Chat Meeting",
         "premium": "Premium",
         "previewPage": "Preview page",
@@ -740,7 +739,6 @@
         "userRolesGetErrorMessage": "USER ROLES GET error: {{message}}",
         "userUpdatedSuccessfully": "User updated successfully",
         "username": "Username",
-        "usernameEmailAndPasswordAreRequired": "Username, email, and password are required",
         "users": "Users",
         "usersExported_one": "Exported {{count}} user",
         "usersExported_other": "Exported {{count}} users",
@@ -761,7 +759,10 @@
         "youAreExploringASharedDashboard": "You are exploring a shared dashboard",
         "youCannotDeleteYourOwnAccount": "You cannot delete your own account from here. Use Account settings.",
         "yourEvents": "Your events",
-        "yourPublicIdentitySharedByAll": "Your public identity, shared by all your meeting types."
+        "yourPublicIdentitySharedByAll": "Your public identity, shared by all your meeting types.",
+        "unsavedChanges": "Unsaved changes",
+        "unableToRefreshTheStatistics": "Unable to refresh the statistics",
+        "billingStatus": "Billing status"
     },
     "manage": {
         "acceptBookingsForThisType": "Accept bookings for this type",
@@ -842,6 +843,7 @@
         "selectAtLeastOneAvailableDay": "Select at least one available day",
         "shareBookingPage": "Share booking page",
         "theCalendarConnectionRequestExpiredPlease": "The calendar connection request expired. Please try again.",
+        "theEndTimeMustBeAfter": "The end time must be after the start time.",
         "to": "to",
         "turnOnAndPreview": "Turn on and preview",
         "turnOnAndShare": "Turn on and share",
@@ -872,6 +874,7 @@
         "deleteEvent2": "Delete event?",
         "draft": "Draft",
         "editEvent": "Edit event",
+        "ended": "Ended",
         "eventCreated": "Event created",
         "eventUpdated": "Event updated",
         "keepEvent": "Keep event",
@@ -880,6 +883,7 @@
         "public": "Public",
         "saveChanges": "Save changes",
         "thePublicPageAndLinkedMeeting": "The public page and linked meeting room will be removed.",
+        "unableToDeleteEvent": "Unable to delete event",
         "unableToLoadEvents": "Unable to load events",
         "unableToSaveEvent": "Unable to save event"
     },

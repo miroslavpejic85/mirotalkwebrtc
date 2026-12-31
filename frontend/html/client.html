@@ -350,6 +350,7 @@
                         </div>
                         <button
                             id="btnRefreshStats"
+                            type="button"
                             class="overview-refresh-btn"
                             aria-label="Refresh stats"
                             data-i18n="[aria-label]client.refreshStats;client.refresh"
@@ -952,21 +953,20 @@
                             </section>
 
                             <div class="availability-actions">
-                                <button
-                                    id="booking-preview"
-                                    type="button"
-                                    class="availability-secondary"
-                                    data-i18n="client.previewPage"
-                                >
-                                    <i class="uil uil-external-link-alt"></i> Preview page
+                                <span class="availability-unsaved" role="status">
+                                    <span id="booking-unsaved" hidden data-i18n="client.unsavedChanges"
+                                        >Unsaved changes</span
+                                    >
+                                </span>
+                                <button id="booking-preview" type="button" class="availability-secondary">
+                                    <i class="uil uil-external-link-alt" aria-hidden="true"></i>
+                                    <span class="availability-action-label" data-i18n="client.previewPage"
+                                        >Preview page</span
+                                    >
                                 </button>
-                                <button
-                                    id="booking-share"
-                                    type="button"
-                                    class="availability-secondary"
-                                    data-i18n="client.share"
-                                >
-                                    <i class="uil uil-share-alt"></i> Share
+                                <button id="booking-share" type="button" class="availability-secondary">
+                                    <i class="uil uil-share-alt" aria-hidden="true"></i>
+                                    <span class="availability-action-label" data-i18n="client.share">Share</span>
                                 </button>
                                 <button
                                     id="booking-save"
@@ -1162,7 +1162,7 @@
                     aria-modal="true"
                     aria-labelledby="addrow-title"
                     aria-hidden="true"
-                    onsubmit="return false;"
+                    novalidate
                 >
                     <div class="addrow-header">
                         <div class="addrow-heading">
@@ -1355,7 +1355,7 @@
                                 <label for="add-phone" class="addrow-field-label" data-i18n="client.phoneOptional"
                                     >Phone (optional)</label
                                 >
-                                <input id="add-phone" type="text" placeholder="+1 234 567 890" name="phone" />
+                                <input id="add-phone" type="tel" placeholder="+1 234 567 890" name="phone" />
                             </div>
                         </div>
                     </div>
@@ -1484,7 +1484,7 @@
                     </details>
 
                     <div class="addrow-actions">
-                        <button id="add-row-btn" type="button" class="addrow-submit-btn" data-i18n="client.createRoom">
+                        <button id="add-row-btn" type="submit" class="addrow-submit-btn" data-i18n="client.createRoom">
                             <i class="uil uil-plus"></i> Create Room
                         </button>
                     </div>
@@ -1508,7 +1508,8 @@
                                     id="usersSearchInput"
                                     type="text"
                                     placeholder="Search users..."
-                                    data-i18n="[placeholder]client.searchUsers"
+                                    aria-label="Search users..."
+                                    data-i18n="[placeholder]client.searchUsers;[aria-label]client.searchUsers"
                                 />
                             </div>
                             <div class="users-btn-group">
@@ -1521,7 +1522,7 @@
                                     <option value="all" data-i18n="client.allBillingStatuses">
                                         All billing statuses
                                     </option>
-                                    <optgroup label="Billing status">
+                                    <optgroup label="Billing status" data-i18n="[label]client.billingStatus">
                                         <option value="active" data-i18n="client.activeSubscription">
                                             Active subscription
                                         </option>
@@ -1535,7 +1536,7 @@
                                             Not linked to Stripe
                                         </option>
                                     </optgroup>
-                                    <optgroup label="Plan">
+                                    <optgroup label="Plan" data-i18n="[label]client.plan">
                                         <option value="monthly" data-i18n="common.monthly">Monthly</option>
                                         <option value="yearly" data-i18n="common.annual">Annual</option>
                                         <option value="lifetime" data-i18n="common.lifetime">Lifetime</option>
@@ -1581,7 +1582,7 @@
                                 />
                                 <button
                                     id="delete-users-btn"
-                                    class="custom-button custom-button-icon custom-button-danger"
+                                    class="custom-button custom-button-icon"
                                     aria-label="Delete all regular users"
                                     data-tippy-content="Delete all regular users"
                                     data-i18n="[aria-label]client.deleteAllRegularUsers2;[data-tippy-content]client.deleteAllRegularUsers2"
@@ -1593,16 +1594,36 @@
                     </div>
 
                     <div id="usersFilterBar" class="filter-bar">
-                        <button class="users-filter-chip active" data-filter="all" data-i18n="client.all2">
+                        <button
+                            class="users-filter-chip active"
+                            aria-pressed="true"
+                            data-filter="all"
+                            data-i18n="client.all2"
+                        >
                             All <span id="usersCountAll" class="filter-count"></span>
                         </button>
-                        <button class="users-filter-chip" data-filter="today" data-i18n="client.today2">
+                        <button
+                            class="users-filter-chip"
+                            aria-pressed="false"
+                            data-filter="today"
+                            data-i18n="client.today2"
+                        >
                             Today <span id="usersCountToday" class="filter-count"></span>
                         </button>
-                        <button class="users-filter-chip" data-filter="7days" data-i18n="client.last7Days">
+                        <button
+                            class="users-filter-chip"
+                            aria-pressed="false"
+                            data-filter="7days"
+                            data-i18n="client.last7Days"
+                        >
                             Last 7 Days <span id="usersCount7Days" class="filter-count"></span>
                         </button>
-                        <button class="users-filter-chip" data-filter="30days" data-i18n="client.last30Days">
+                        <button
+                            class="users-filter-chip"
+                            aria-pressed="false"
+                            data-filter="30days"
+                            data-i18n="client.last30Days"
+                        >
                             Last 30 Days <span id="usersCount30Days" class="filter-count"></span>
                         </button>
                     </div>
@@ -1615,7 +1636,7 @@
 
                     <table id="usersTable">
                         <thead>
-                            <tr>
+                            <tr data-sort-label="Sort by" data-i18n="[data-sort-label]client.sortBy">
                                 <th data-i18n="client.username">Username</th>
                                 <th data-i18n="common.email">Email</th>
                                 <th data-i18n="client.role">Role</th>
@@ -1639,7 +1660,7 @@
                     aria-modal="true"
                     aria-labelledby="add-user-title"
                     aria-hidden="true"
-                    onsubmit="return false;"
+                    novalidate
                 >
                     <div class="addrow-header">
                         <div class="addrow-heading">
@@ -1672,6 +1693,7 @@
                                     type="text"
                                     placeholder="e.g. john_doe"
                                     name="username"
+                                    autocomplete="off"
                                     required
                                     data-i18n="[placeholder]client.eGJohnDoe"
                                 />
@@ -1688,6 +1710,7 @@
                                     type="email"
                                     placeholder="e.g. john@email.com"
                                     name="email"
+                                    autocomplete="off"
                                     required
                                     data-i18n="[placeholder]client.eGJohnEmailCom"
                                 />
@@ -1704,6 +1727,9 @@
                                     type="text"
                                     placeholder="Enter password"
                                     name="password"
+                                    autocomplete="new-password"
+                                    autocapitalize="none"
+                                    spellcheck="false"
                                     required
                                     data-i18n="[placeholder]client.enterPassword"
                                 />
@@ -1712,8 +1738,9 @@
                                 type="button"
                                 id="add-user-generate-password"
                                 class="addrow-gen-btn"
+                                aria-label="Generate password"
                                 data-tippy-content="Generate password"
-                                data-i18n="[data-tippy-content]client.generatePassword"
+                                data-i18n="[aria-label]client.generatePassword;[data-tippy-content]client.generatePassword"
                             >
                                 <i class="uil uil-sync"></i>
                             </button>
@@ -1912,7 +1939,7 @@
                     </div>
 
                     <div class="addrow-actions">
-                        <button id="add-user-btn" class="addrow-submit-btn" data-i18n="client.createUser">
+                        <button id="add-user-btn" type="submit" class="addrow-submit-btn" data-i18n="client.createUser">
                             <i class="uil uil-user-plus"></i> Create User
                         </button>
                     </div>
@@ -2186,12 +2213,12 @@
                     <ul class="settings-ul">
                         <li class="settings-section-label" data-i18n="client.appearance">Appearance</li>
                         <li class="settings-item">
-                            <a href="javascript:void(0)">
-                                <div class="settings-item-icon"><i class="uil uil-moon"></i></div>
+                            <label for="settings-dark-mode" class="settings-item-label">
+                                <span class="settings-item-icon"><i class="uil uil-moon"></i></span>
                                 <span class="settings-item-name" data-i18n="client.darkMode">Dark Mode</span>
-                            </a>
+                            </label>
                             <label class="mode-toggle">
-                                <input type="checkbox" class="toggle-checkbox" />
+                                <input id="settings-dark-mode" type="checkbox" role="switch" class="toggle-checkbox" />
                                 <span class="toggle-slider"></span>
                             </label>
                         </li>

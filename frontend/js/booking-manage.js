@@ -8,6 +8,7 @@ let bookingProfile = null;
 let bookingProfileLoaded = false;
 let bookingCanPublish = true;
 let bookingEventTypes = [];
+let savedBookingForm = '';
 
 async function resolveBookingPlanAccess() {
     const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
@@ -115,6 +116,7 @@ function renderWeeklyHours(hours) {
                     <input type="time" value="${interval?.end || '17:00'}" aria-label="${t('manage.nameEnd', { name })}" />
                 </div>
                 <span class="weekly-unavailable" ${interval ? 'hidden' : ''}>${t('common.unavailable')}</span>
+                <p id="weekly-error-${dayOfWeek}" class="weekly-error" hidden>${t('manage.theEndTimeMustBeAfter')}</p>
             </div>`;
         })
         .join('');
@@ -125,8 +127,42 @@ function renderWeeklyHours(hours) {
             row.classList.toggle('is-unavailable', !checkbox.checked);
             row.querySelector('.weekly-times').hidden = !checkbox.checked;
             row.querySelector('.weekly-unavailable').hidden = checkbox.checked;
+            checkWeeklyRow(row);
         });
     });
+    document.querySelectorAll('.weekly-times input').forEach((input) => {
+        input.addEventListener('change', () => checkWeeklyRow(input.closest('.weekly-row')));
+    });
+}
+
+// Marks an available day whose end time is not after its start time.
+function checkWeeklyRow(row) {
+    const [start, end] = row.querySelectorAll('.weekly-times input');
+    const available = row.querySelector('.weekly-day input').checked;
+    const valid = !available || (!!start.value && start.value < end.value);
+    const error = row.querySelector('.weekly-error');
+    error.hidden = valid;
+    end.setAttribute('aria-invalid', String(!valid));
+    if (valid) end.removeAttribute('aria-describedby');
+    else end.setAttribute('aria-describedby', error.id);
+    return valid;
+}
+
+function validateWeeklyHours() {
+    const rows = [...document.querySelectorAll('.weekly-row')];
+    if (!rows.some((row) => row.querySelector('.weekly-day input').checked)) {
+        popupMessage('warning', t('manage.selectAtLeastOneAvailableDay'));
+        return false;
+    }
+    const invalid = rows.filter((row) => !checkWeeklyRow(row))[0];
+    invalid?.querySelector('.weekly-times input:last-of-type').focus();
+    return !invalid;
+}
+
+function updateUnsavedBookingHint() {
+    if (!bookingProfile) return;
+    const unsaved = JSON.stringify(collectBookingProfile()) !== savedBookingForm;
+    document.getElementById('booking-unsaved').hidden = !unsaved;
 }
 
 function publicBookingUrl() {
@@ -169,10 +205,7 @@ function collectBookingProfile() {
 async function confirmPublishBookingPage({ openPage = false } = {}) {
     if (!document.getElementById('availability-form').reportValidity()) return false;
     const data = { ...collectBookingProfile(), enabled: true };
-    if (!data.weeklyHours.length) {
-        popupMessage('warning', t('manage.selectAtLeastOneAvailableDay'));
-        return false;
-    }
+    if (!validateWeeklyHours()) return false;
     const turnOn = !document.getElementById('booking-enabled').checked;
     const confirmLabel = turnOn
         ? openPage
@@ -266,6 +299,8 @@ function populateBookingProfile(profile) {
     renderBookingTimezones(profile.timezone);
     renderWeeklyHours(profile.weeklyHours);
     renderEventTypes();
+    savedBookingForm = JSON.stringify(collectBookingProfile());
+    updateUnsavedBookingHint();
 }
 
 function collectWeeklyHours() {
@@ -430,7 +465,7 @@ document.getElementById('availability-form').addEventListener('submit', async ()
     }
     const saveButton = document.getElementById('booking-save');
     const data = collectBookingProfile();
-    if (!data.weeklyHours.length) return popupMessage('warning', t('manage.selectAtLeastOneAvailableDay'));
+    if (!validateWeeklyHours()) return;
     saveButton.disabled = true;
     saveButton.innerHTML = `<i class="uil uil-spinner-alt booking-spin"></i> ${t('manage.saving')}`;
     try {
@@ -443,6 +478,10 @@ document.getElementById('availability-form').addEventListener('submit', async ()
         saveButton.innerHTML = `<i class="uil uil-check"></i> ${t('common.saveAvailability')}`;
     }
 });
+
+// Accept bookings sits in the page header, outside the form, but is saved with it.
+document.getElementById('dsAvailability').addEventListener('input', updateUnsavedBookingHint);
+document.getElementById('dsAvailability').addEventListener('change', updateUnsavedBookingHint);
 
 document.getElementById('booking-preview').addEventListener('click', () => {
     if (!canPublishBookingPage()) return;

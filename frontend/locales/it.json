@@ -557,7 +557,6 @@
         "planActive": "Il tuo piano è attivo. Grazie per l'abbonamento!",
         "pleaseEnterAtLeastOneRecipient": "Inserisci almeno un destinatario",
         "pleaseEnterPhoneNumber": "Inserisci il numero di telefono",
-        "pleaseFillInAllRequiredFields": "Compila tutti i campi obbligatori",
         "pleaseJoinOurMirotalkTypeVideo": "Partecipa alla nostra riunione in videochat MiroTalk {{type}}",
         "premium": "Premium",
         "previewPage": "Anteprima pagina",
@@ -755,7 +754,6 @@
         "userRolesGetErrorMessage": "Errore USER ROLES GET: {{message}}",
         "userUpdatedSuccessfully": "Utente aggiornato correttamente",
         "username": "Nome utente",
-        "usernameEmailAndPasswordAreRequired": "Nome utente, email e password sono obbligatori",
         "users": "Utenti",
         "usersExported_one": "{{count}} utente esportato",
         "usersExported_other": "{{count}} utenti esportati",
@@ -778,7 +776,10 @@
         "youAreExploringASharedDashboard": "Stai esplorando una dashboard condivisa",
         "youCannotDeleteYourOwnAccount": "Non puoi eliminare il tuo account da qui. Usa le impostazioni Account.",
         "yourEvents": "I tuoi eventi",
-        "yourPublicIdentitySharedByAll": "La tua identità pubblica, condivisa da tutti i tuoi tipi di riunione."
+        "yourPublicIdentitySharedByAll": "La tua identità pubblica, condivisa da tutti i tuoi tipi di riunione.",
+        "unsavedChanges": "Modifiche non salvate",
+        "unableToRefreshTheStatistics": "Impossibile aggiornare le statistiche",
+        "billingStatus": "Stato fatturazione"
     },
     "manage": {
         "acceptBookingsForThisType": "Accetta prenotazioni per questo tipo",
@@ -859,6 +860,7 @@
         "selectAtLeastOneAvailableDay": "Seleziona almeno un giorno disponibile",
         "shareBookingPage": "Condividi pagina di prenotazione",
         "theCalendarConnectionRequestExpiredPlease": "La richiesta di collegamento del calendario è scaduta. Riprova.",
+        "theEndTimeMustBeAfter": "L’orario di fine deve essere successivo a quello di inizio.",
         "to": "alle",
         "turnOnAndPreview": "Attiva e vedi anteprima",
         "turnOnAndShare": "Attiva e condividi",
@@ -889,6 +891,7 @@
         "deleteEvent2": "Eliminare l'evento?",
         "draft": "Bozza",
         "editEvent": "Modifica evento",
+        "ended": "Concluso",
         "eventCreated": "Evento creato",
         "eventUpdated": "Evento aggiornato",
         "keepEvent": "Mantieni evento",
@@ -897,6 +900,7 @@
         "public": "Pubblico",
         "saveChanges": "Salva modifiche",
         "thePublicPageAndLinkedMeeting": "La pagina pubblica e la stanza riunione collegata verranno rimosse.",
+        "unableToDeleteEvent": "Impossibile eliminare l’evento",
         "unableToLoadEvents": "Impossibile caricare gli eventi",
         "unableToSaveEvent": "Impossibile salvare l'evento"
     },

@@ -126,6 +126,20 @@ function editEvent(event) {
     document.getElementById('event-name').focus();
 }
 
+function hasEventEnded(event, now = Date.now()) {
+    return new Date(event.startAt).getTime() + event.duration * 60000 < now;
+}
+
+// Upcoming events first, the next one on top; then the ended ones, the latest on top.
+function sortEvents(events, now = Date.now()) {
+    return [...events].sort((a, b) => {
+        const ended = hasEventEnded(a, now);
+        if (ended !== hasEventEnded(b, now)) return ended ? 1 : -1;
+        const byDate = new Date(a.startAt) - new Date(b.startAt);
+        return ended ? -byDate : byDate;
+    });
+}
+
 function renderEvents() {
     const list = document.getElementById('events-list');
     if (!managedEvents.length) {
@@ -141,17 +155,18 @@ function renderEvents() {
                 hour: 'numeric',
                 minute: '2-digit',
             }).format(new Date(event.startAt));
+            const ended = hasEventEnded(event);
             const publicActions = event.published
                 ? `<button type="button" data-action="share" data-tippy-content="${t('events.copyPublicLink')}" aria-label="${t('events.copyPublicLink')}"><i class="uil uil-link"></i></button>
                     <button type="button" data-action="open" data-tippy-content="${t('events.openPublicPage')}" aria-label="${t('events.openPublicPage')}"><i class="uil uil-external-link-alt"></i></button>`
                 : '';
-            return `<article class="event-item" data-event-id="${escapeHtml(event.id)}">
-                <div class="event-item-top"><span class="event-service">${escapeHtml(event.roomType)}</span><span class="event-status ${event.published ? '' : 'is-draft'}">${event.published ? t('events.public') : t('events.draft')}</span></div>
+            return `<article class="event-item ${ended ? 'is-ended' : ''}" data-event-id="${escapeHtml(event.id)}">
+                <div class="event-item-top"><span class="event-service">${escapeHtml(event.roomType)}</span><span class="event-item-badges">${ended ? `<span class="event-status is-draft">${t('events.ended')}</span>` : ''}<span class="event-status ${event.published ? '' : 'is-draft'}">${event.published ? t('events.public') : t('events.draft')}</span></span></div>
                 <h3>${escapeHtml(event.title)}</h3>
                 <p><i class="uil uil-calendar-alt"></i> ${escapeHtml(when)} · ${t('common.minutesAbbr', { value: event.duration })}</p>
                 <div class="event-item-actions">
-                    ${publicActions}
                     <button type="button" class="action-icon action-primary" data-action="join" data-tippy-content="${t('common.joinMeeting')}" aria-label="${t('common.joinMeeting')}"><i class="uil uil-video"></i><span class="action-label">${t('common.join')}</span></button>
+                    ${publicActions}
                     <button type="button" data-action="edit" data-tippy-content="${t('events.editEvent')}" aria-label="${t('events.editEvent')}"><i class="uil uil-pen"></i></button>
                     <button type="button" class="action-icon danger" data-action="delete" data-tippy-content="${t('events.deleteEvent')}" aria-label="${t('events.deleteEvent')}"><i class="uil uil-trash-alt"></i></button>
                 </div>
@@ -163,7 +178,7 @@ function renderEvents() {
 async function refreshEvents() {
     document.getElementById('events-loading').hidden = false;
     try {
-        managedEvents = await eventList();
+        managedEvents = sortEvents(await eventList());
         renderEvents();
     } catch (error) {
         popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToLoadEvents'));
@@ -205,7 +220,9 @@ document.getElementById('event-form').addEventListener('submit', async () => {
         roomType: document.getElementById('event-room-type').value,
         published: document.getElementById('event-published').checked,
     };
+    const buttonHtml = button.innerHTML;
     button.disabled = true;
+    button.innerHTML = `<i class="uil uil-spinner-alt booking-spin"></i> ${t('manage.saving')}`;
     try {
         id ? await eventUpdate(id, data) : await eventCreate(data);
         popupMessage('toast', id ? t('events.eventUpdated') : t('events.eventCreated'));
@@ -214,6 +231,7 @@ document.getElementById('event-form').addEventListener('submit', async () => {
         resetEventForm();
         await refreshEvents();
     } catch (error) {
+        button.innerHTML = buttonHtml;
         popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToSaveEvent'));
     } finally {
         button.disabled = false;
@@ -245,7 +263,13 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
         cancelButtonText: t('events.keepEvent'),
     });
     if (!result.isConfirmed) return;
-    await eventDelete(event.id);
+    button.disabled = true;
+    try {
+        await eventDelete(event.id);
+    } catch (error) {
+        button.disabled = false;
+        return popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToDeleteEvent'));
+    }
     removeLinkedRoomRow('event', event.id);
     if (document.getElementById('event-id').value === event.id) resetEventForm();
     await refreshEvents();

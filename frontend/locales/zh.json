@@ -535,7 +535,6 @@
         "planActive": "您的套餐已生效。感谢订阅！",
         "pleaseEnterAtLeastOneRecipient": "请输入至少一个收件人",
         "pleaseEnterPhoneNumber": "请输入电话号码",
-        "pleaseFillInAllRequiredFields": "请填写所有必填字段",
         "pleaseJoinOurMirotalkTypeVideo": "请加入我们的 MiroTalk {{type}} 视频聊天会议",
         "premium": "高级版",
         "previewPage": "预览页面",
@@ -725,7 +724,6 @@
         "userRolesGetErrorMessage": "USER ROLES GET 错误：{{message}}",
         "userUpdatedSuccessfully": "用户更新成功",
         "username": "用户名",
-        "usernameEmailAndPasswordAreRequired": "用户名、邮箱和密码为必填项",
         "users": "用户",
         "usersExported_other": "已导出 {{count}} 个用户",
         "usersInFile": "文件中的用户",
@@ -744,7 +742,10 @@
         "youAreExploringASharedDashboard": "您正在浏览共享控制台",
         "youCannotDeleteYourOwnAccount": "您无法在此处删除自己的账户。请使用“账户”设置。",
         "yourEvents": "您的活动",
-        "yourPublicIdentitySharedByAll": "您的公开身份信息，由您的所有会议类型共用。"
+        "yourPublicIdentitySharedByAll": "您的公开身份信息，由您的所有会议类型共用。",
+        "unsavedChanges": "有未保存的更改",
+        "unableToRefreshTheStatistics": "无法刷新统计数据",
+        "billingStatus": "账单状态"
     },
     "manage": {
         "acceptBookingsForThisType": "接受此类型的预约",
@@ -825,6 +826,7 @@
         "selectAtLeastOneAvailableDay": "请至少选择一个可预约日期",
         "shareBookingPage": "分享预约页面",
         "theCalendarConnectionRequestExpiredPlease": "日历连接请求已过期，请重试。",
+        "theEndTimeMustBeAfter": "结束时间必须晚于开始时间。",
         "to": "至",
         "turnOnAndPreview": "开启并预览",
         "turnOnAndShare": "开启并分享",
@@ -855,6 +857,7 @@
         "deleteEvent2": "删除活动？",
         "draft": "草稿",
         "editEvent": "编辑活动",
+        "ended": "已结束",
         "eventCreated": "活动已创建",
         "eventUpdated": "活动已更新",
         "keepEvent": "保留活动",
@@ -863,6 +866,7 @@
         "public": "公开",
         "saveChanges": "保存更改",
         "thePublicPageAndLinkedMeeting": "公开页面和关联的会议房间将被移除。",
+        "unableToDeleteEvent": "无法删除活动",
         "unableToLoadEvents": "无法加载活动",
         "unableToSaveEvent": "无法保存活动"
     },

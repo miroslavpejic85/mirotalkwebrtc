@@ -144,3 +144,42 @@ test('rooms sort by date in both directions with past ones last', () => {
     assert.deepEqual(sort(1), ['2999-01-01 09:30', '2999-01-01 14:00', '2999-01-02 09:00', '2000-01-01 10:00']);
     assert.deepEqual(sort(-1), ['2999-01-02 09:00', '2999-01-01 14:00', '2999-01-01 09:30', '2000-01-01 10:00']);
 });
+
+function renderUser(user, userId = 'self') {
+    const context = { ...i18nGlobals(), userId };
+    const functions = ['escapeHtml', 'buildCustomDropdownHTML', 'getUserPlan', 'getUserRow', 'userCellRender'];
+    vm.runInNewContext(functions.map(extractFunction).join('\n'), context);
+    const cells = context.getUserRow({ _id: '1', username: 'Anna', email: 'anna@example.com', active: true, ...user });
+    return { cells, read: (index, type) => context.userCellRender(cells[index], type) };
+}
+
+test('user rows escape every stored field', () => {
+    for (const user of [{ username: PAYLOAD }, { email: PAYLOAD }, { allowedRooms: [PAYLOAD] }]) {
+        const html = renderUser({ ...user, invitationPending: true, twoFactorEnabled: true }).cells.join('');
+        assert.ok(!html.includes('<img'), `${Object.keys(user)} is not escaped`);
+        assert.ok(html.includes('&quot;&gt;&lt;img'), `${Object.keys(user)} is not rendered`);
+    }
+});
+
+test('users are searched and sorted by the values they show', () => {
+    const { read } = renderUser({
+        role: 'guest',
+        allow: ['SFU'],
+        allowedRooms: ['one', 'two'],
+        createdAt: '2026-03-02T10:00:00.000Z',
+        subscriptionType: 'yearly',
+        subscriptionStatus: 'active',
+        subscriptionExpiresAt: '2999-01-01T00:00:00.000Z',
+    });
+    const values = ['Anna', 'anna@example.com', 'guest', 'SFU', 'one, two', 'Active', 'Off', 'Annual'];
+    assert.deepEqual(
+        values.map((_, index) => read(index, 'sort')),
+        values
+    );
+    assert.deepEqual(
+        values.map((_, index) => read(index, 'filter')),
+        values
+    );
+    assert.equal(read(8, 'sort'), '2026-03-02');
+    assert.equal(renderUser({ subscriptionManagedByStripe: true }).read(7, 'filter'), 'None Stripe managed');
+});

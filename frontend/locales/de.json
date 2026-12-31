@@ -546,7 +546,6 @@
         "planActive": "Ihr Tarif ist aktiv. Vielen Dank für Ihr Abo!",
         "pleaseEnterAtLeastOneRecipient": "Bitte geben Sie mindestens einen Empfänger ein",
         "pleaseEnterPhoneNumber": "Bitte geben Sie eine Telefonnummer ein",
-        "pleaseFillInAllRequiredFields": "Bitte füllen Sie alle Pflichtfelder aus",
         "pleaseJoinOurMirotalkTypeVideo": "Bitte nehmen Sie an unserem MiroTalk-{{type}}-Videochat-Meeting teil",
         "premium": "Premium",
         "previewPage": "Seitenvorschau",
@@ -740,7 +739,6 @@
         "userRolesGetErrorMessage": "Fehler bei USER ROLES GET: {{message}}",
         "userUpdatedSuccessfully": "Benutzer erfolgreich aktualisiert",
         "username": "Benutzername",
-        "usernameEmailAndPasswordAreRequired": "Benutzername, E-Mail-Adresse und Passwort sind erforderlich",
         "users": "Benutzer",
         "usersExported_one": "{{count}} Benutzer exportiert",
         "usersExported_other": "{{count}} Benutzer exportiert",
@@ -761,7 +759,10 @@
         "youAreExploringASharedDashboard": "Sie erkunden ein gemeinsames Dashboard",
         "youCannotDeleteYourOwnAccount": "Sie können Ihr eigenes Konto hier nicht löschen. Verwenden Sie die Kontoeinstellungen.",
         "yourEvents": "Ihre Events",
-        "yourPublicIdentitySharedByAll": "Ihre öffentliche Identität, gemeinsam für alle Ihre Meeting-Typen."
+        "yourPublicIdentitySharedByAll": "Ihre öffentliche Identität, gemeinsam für alle Ihre Meeting-Typen.",
+        "unsavedChanges": "Nicht gespeicherte Änderungen",
+        "unableToRefreshTheStatistics": "Die Statistiken konnten nicht aktualisiert werden",
+        "billingStatus": "Abrechnungsstatus"
     },
     "manage": {
         "acceptBookingsForThisType": "Buchungen für diesen Typ annehmen",
@@ -842,6 +843,7 @@
         "selectAtLeastOneAvailableDay": "Wählen Sie mindestens einen verfügbaren Tag",
         "shareBookingPage": "Buchungsseite teilen",
         "theCalendarConnectionRequestExpiredPlease": "Die Anfrage zur Kalenderverbindung ist abgelaufen. Bitte versuchen Sie es erneut.",
+        "theEndTimeMustBeAfter": "Die Endzeit muss nach der Startzeit liegen.",
         "to": "bis",
         "turnOnAndPreview": "Einschalten und ansehen",
         "turnOnAndShare": "Einschalten und teilen",
@@ -872,6 +874,7 @@
         "deleteEvent2": "Event löschen?",
         "draft": "Entwurf",
         "editEvent": "Event bearbeiten",
+        "ended": "Beendet",
         "eventCreated": "Event erstellt",
         "eventUpdated": "Event aktualisiert",
         "keepEvent": "Event behalten",
@@ -880,6 +883,7 @@
         "public": "Öffentlich",
         "saveChanges": "Änderungen speichern",
         "thePublicPageAndLinkedMeeting": "Die öffentliche Seite und der verknüpfte Meeting-Raum werden entfernt.",
+        "unableToDeleteEvent": "Das Event konnte nicht gelöscht werden",
         "unableToLoadEvents": "Die Events konnten nicht geladen werden",
         "unableToSaveEvent": "Das Event konnte nicht gespeichert werden"
     },

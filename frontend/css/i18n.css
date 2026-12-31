@@ -185,6 +185,10 @@ html[lang='en'] .legal-translation-notice {
     background-position: left 10px center;
 }
 
+[dir='rtl'] .addrow-field-content select {
+    background-position: left center;
+}
+
 [dir='rtl'] .availability-publish input:checked + .availability-switch::after {
     transform: translateX(-20px);
 }

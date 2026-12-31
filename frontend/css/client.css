@@ -67,6 +67,7 @@
     --status-warn-hover: #6f3b04;
     --status-neutral-text: #566074;
     --premium-text: #8a4b08;
+    --switch-off-color: #8a94a6;
 }
 
 body {
@@ -129,6 +130,7 @@ body.dark {
     --status-warn-hover: #975a16;
     --status-neutral-text: #8a93a0;
     --premium-text: #b66b19;
+    --switch-off-color: #6b7078;
     --field-bg: #18191a;
     --field-bg-raised: #3a3b3c;
     --field-border: #4d4c4c;
@@ -255,7 +257,9 @@ button:focus-visible,
 
 .event-publish-field input {
     width: 18px !important;
-    height: 18px;
+    height: 18px !important;
+    flex: 0 0 18px;
+    accent-color: var(--accent-color);
 }
 
 .event-publish-field span {
@@ -356,6 +360,15 @@ button:focus-visible,
     justify-content: space-between;
 }
 
+.event-item-badges {
+    display: flex;
+    gap: 6px;
+}
+
+.event-item.is-ended h3 {
+    color: var(--black-light-color);
+}
+
 .event-service,
 .event-status {
     border-radius: 10px;
@@ -390,8 +403,19 @@ button:focus-visible,
 }
 
 .event-item-actions {
-    justify-content: flex-end;
+    flex-wrap: wrap;
     margin-top: 2px;
+}
+
+.event-item-actions .action-icon {
+    height: 36px;
+}
+
+/* Kept apart from the other actions */
+.event-item-actions .action-icon.danger {
+    width: 36px;
+    margin-inline-start: auto;
+    border: 1px solid var(--border-color);
 }
 
 /* Both columns plus the open sidebar need about 1130px */
@@ -413,10 +437,6 @@ button:focus-visible,
     .events-layout {
         grid-template-columns: minmax(0, 1fr);
     }
-
-    .event-item-actions {
-        justify-content: flex-start;
-    }
 }
 
 .availability-header {
@@ -437,6 +457,7 @@ button:focus-visible,
 }
 
 .availability-publish {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -452,10 +473,11 @@ button:focus-visible,
 
 .availability-switch {
     position: relative;
+    flex: 0 0 44px;
     width: 44px;
     height: 24px;
     border-radius: 12px;
-    background: var(--border-color);
+    background: var(--switch-off-color);
     transition: background 0.2s ease;
 }
 
@@ -478,6 +500,12 @@ button:focus-visible,
 
 .availability-publish input:checked + .availability-switch::after {
     transform: translateX(20px);
+}
+
+.availability-publish input:focus-visible + .availability-switch,
+.mode-toggle .toggle-checkbox:focus-visible + .toggle-slider {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
 }
 
 .availability-publish.is-locked {
@@ -562,9 +590,10 @@ button:focus-visible,
     background: var(--panel-color);
 }
 
+/* clip, unlike hidden, keeps the sticky actions attached to the page scroll */
 .availability-main {
     border-radius: 8px;
-    overflow: hidden;
+    overflow: clip;
 }
 
 .availability-section {
@@ -654,6 +683,7 @@ button:focus-visible,
 }
 
 .availability-grid select {
+    text-overflow: ellipsis;
     padding-block: 0;
     padding-inline: 11px 32px;
     appearance: none;
@@ -743,6 +773,7 @@ button:focus-visible,
     max-width: 100%;
     -webkit-appearance: none;
     appearance: none;
+    font-size: 14px;
     text-align: center;
 }
 
@@ -775,17 +806,67 @@ input[type='date'] {
     font-weight: 600;
 }
 
+.availability-section .weekly-error {
+    grid-column: 2 / -1;
+    margin: 6px 0 10px;
+    color: var(--danger-text);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.weekly-row:has(.weekly-error:not([hidden])) {
+    padding-top: 7px;
+}
+
+/* Keeps a focused control clear of the page header and of the sticky actions */
+.availability-main :is(input, select, button) {
+    scroll-margin-block: 90px;
+}
+
+.weekly-times input[aria-invalid='true'] {
+    border-color: var(--danger-color);
+}
+
 .weekly-row.is-unavailable .weekly-day span {
     color: var(--black-light-color);
     font-weight: 500;
 }
 
+/* The form is long: its actions stay in view */
 .availability-actions {
+    position: sticky;
+    z-index: 3;
+    bottom: 0;
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: 18px 24px;
-    background: var(--hover-bg-subtle);
+    padding: 14px 24px;
+    background: color-mix(in srgb, var(--panel-color) 96%, transparent);
+    border-top: 1px solid var(--border-color);
+    backdrop-filter: blur(14px);
+}
+
+.availability-section:has(+ .availability-actions) {
+    border-bottom: 0;
+}
+
+.availability-unsaved {
+    flex: 1;
+    min-width: 0;
+    color: var(--status-warn-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.availability-unsaved > span::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
 .availability-primary,
@@ -808,6 +889,23 @@ input[type='date'] {
 .availability-secondary {
     color: var(--text-color);
     background: var(--panel-color);
+}
+
+@media (hover: hover) {
+    .availability-primary:hover:not(:disabled) {
+        border-color: var(--color-hover);
+        background: var(--color-hover);
+    }
+
+    .availability-secondary:hover:not(:disabled) {
+        border-color: var(--color-hover);
+        color: var(--accent-text);
+    }
+}
+
+.availability-primary:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
 }
 
 .availability-secondary:disabled {
@@ -970,7 +1068,10 @@ input[type='date'] {
 
 .event-type-card.is-off {
     border-inline-start-color: var(--border-color);
-    opacity: 0.65;
+}
+
+.event-type-card.is-off .event-type-main {
+    opacity: 0.7;
 }
 
 .event-type-main {
@@ -1164,8 +1265,8 @@ input[type='date'] {
 }
 
 .availability-aside-heading button {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
     color: var(--text-color);
@@ -1258,7 +1359,7 @@ input[type='date'] {
 }
 
 .booking-action {
-    height: 30px;
+    height: 34px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
     padding: 0 10px;
@@ -1282,15 +1383,14 @@ input[type='date'] {
 }
 
 .booking-delete {
-    border-color: var(--danger-color);
-    color: #fff;
-    background: var(--danger-color);
+    border-color: color-mix(in srgb, var(--danger-color) 55%, transparent);
+    color: var(--danger-text);
 }
 
 .booking-delete:hover {
-    border-color: var(--danger-badge-color);
+    border-color: var(--danger-color);
     color: #fff;
-    background: var(--danger-badge-color);
+    background: var(--danger-color);
 }
 
 .booking-action:disabled {
@@ -1338,8 +1438,19 @@ input[type='date'] {
     .availability-grid.three-columns {
         grid-template-columns: 1fr;
     }
-    .availability-url-field > span {
-        display: none;
+    /* The address the link starts with goes on a line of its own */
+    .availability-url-field:has(> #booking-url-prefix) {
+        flex-wrap: wrap;
+    }
+    #booking-url-prefix {
+        flex-basis: 100%;
+        padding: 8px 11px 0;
+        overflow: hidden;
+        font-size: 12px;
+        text-overflow: ellipsis;
+    }
+    #booking-url-prefix + input {
+        padding-inline-start: 11px;
     }
     .calendar-connection-head {
         flex-wrap: wrap;
@@ -1382,10 +1493,39 @@ input[type='date'] {
         grid-column: 2;
         grid-row: 1;
     }
+    .availability-section .weekly-error {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+    .weekly-row:has(.weekly-error:not([hidden])) {
+        padding-top: 12px;
+    }
+    /* One line: the icons of Preview and Share are enough next to the Save button */
     .availability-actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        padding: 16px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+    }
+    .availability-unsaved:has(> :not([hidden])) {
+        flex-basis: 100%;
+    }
+    .availability-unsaved:has(> [hidden]) {
+        display: contents;
+    }
+    .availability-actions .availability-primary {
+        flex: 1;
+    }
+    .availability-actions .availability-secondary {
+        flex: 0 0 48px;
+        padding: 0;
+        font-size: 18px;
+    }
+    .availability-action-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 
@@ -1560,8 +1700,13 @@ body.dark .menu-items .logout-mode li button:hover {
     cursor: pointer;
 }
 
+/* Invisible but still reachable with the keyboard */
 .mode-toggle .toggle-checkbox {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
 }
 
 .mode-toggle .toggle-slider {
@@ -2156,43 +2301,6 @@ body.dark .dash-content .boxes .box:hover {
     transition: var(--tran-03);
 }
 
-/* Keep row controls reachable while wide editable tables scroll horizontally. */
-@media (min-width: 561px) {
-    #usersTable_wrapper #usersTable {
-        overflow: visible;
-    }
-
-    #usersTable_wrapper .dataTables_scrollBody {
-        overscroll-behavior-inline: contain;
-        scrollbar-gutter: stable;
-    }
-
-    #usersTable th:last-child,
-    #usersTable td:last-child {
-        position: sticky;
-        inset-inline-end: 0;
-        z-index: 2;
-        box-shadow: -10px 0 14px -14px rgba(15, 23, 42, 0.55);
-    }
-
-    #usersTable th:last-child {
-        z-index: 3;
-        background-color: var(--box1-color);
-    }
-
-    #usersTable td:last-child {
-        background-color: var(--panel-color);
-    }
-
-    #usersTable tbody tr:nth-child(even) td:last-child {
-        background-color: var(--tr-child-color);
-    }
-
-    #usersTable tbody tr:hover td:last-child {
-        background-color: color-mix(in srgb, var(--panel-color) 94%, var(--color-hover));
-    }
-}
-
 /* Panel backdrop overlay */
 .panel-backdrop {
     position: fixed;
@@ -2341,14 +2449,13 @@ body.dark .addRowDiv {
     border-color: var(--accent-color);
 }
 
-.settings-item a {
-    text-decoration: none;
-    color: var(--text-color);
+.settingsDiv .settings-item-label {
     display: flex;
+    flex: 1;
     align-items: center;
     gap: 10px;
-    cursor: default;
-    flex: 1;
+    margin: 0;
+    cursor: pointer;
 }
 
 .settings-item-icon {
@@ -2647,7 +2754,7 @@ body.dark .addRowDiv {
     width: 28px;
     height: 28px;
     cursor: pointer;
-    color: var(--text-muted);
+    color: var(--black-light-color);
     font-size: 16px;
     border-radius: 4px;
     transition:
@@ -2896,26 +3003,7 @@ body.dark .custom-dropdown-options {
 
 .addRowDiv .service-card:hover {
     border-color: var(--accent-color);
-    background: var(--accent-color);
-    color: #fff;
-}
-
-.addRowDiv .service-card:hover .service-card-icon,
-.addRowDiv .service-card:hover .service-card-desc {
-    color: #fff;
-}
-
-body.dark .addRowDiv .service-card:hover {
     background: var(--accent-bg);
-    color: inherit;
-}
-
-body.dark .addRowDiv .service-card:hover .service-card-icon {
-    color: var(--accent-color);
-}
-
-body.dark .addRowDiv .service-card:hover .service-card-desc {
-    color: var(--black-light-color);
 }
 
 .addRowDiv .service-card:focus-visible {
@@ -2927,29 +3015,6 @@ body.dark .addRowDiv .service-card:hover .service-card-desc {
     border-color: var(--accent-color);
     background: var(--accent-bg);
     box-shadow: 0 0 0 1px var(--accent-color) inset;
-}
-
-.addRowDiv .service-card.selected:hover {
-    background: var(--accent-color);
-    color: #fff;
-}
-
-.addRowDiv .service-card.selected:hover .service-card-icon,
-.addRowDiv .service-card.selected:hover .service-card-desc {
-    color: #fff;
-}
-
-body.dark .addRowDiv .service-card.selected:hover {
-    background: var(--accent-bg);
-    color: inherit;
-}
-
-body.dark .addRowDiv .service-card.selected:hover .service-card-icon {
-    color: var(--accent-color);
-}
-
-body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
-    color: var(--black-light-color);
 }
 
 .addRowDiv .service-card-icon {
@@ -3303,12 +3368,10 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
 }
 
 .account-billing-plan strong {
-    overflow: hidden;
     color: var(--text-color);
     font-size: 15px;
     font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .account-billing-status {
@@ -3436,7 +3499,7 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
     width: 28px;
     height: 28px;
     cursor: pointer;
-    color: var(--text-muted);
+    color: var(--black-light-color);
     font-size: 16px;
     border-radius: 4px;
     transition:
@@ -3529,18 +3592,6 @@ body.dark .addRowDiv .service-card.selected:hover .service-card-desc {
     border-color: var(--accent-color);
 }
 
-.custom-button-danger {
-    color: #fff;
-    background: var(--danger-color);
-    border-color: var(--danger-color);
-}
-
-.custom-button.custom-button-danger:hover {
-    background: #d93636;
-    border-color: #d93636;
-    color: #fff;
-}
-
 .custom-button:hover {
     background: var(--color-hover);
     transition: var(--tran-05);
@@ -3616,7 +3667,7 @@ td .custom-dropdown-option {
 }
 
 .room-type-intent {
-    color: var(--text-color-light);
+    color: var(--black-light-color);
     font-size: 11px;
     font-weight: 600;
     line-height: 1.2;
@@ -4113,12 +4164,14 @@ tr.room-past td:last-child {
 }
 
 /* Danger styling for Delete All */
-#del-all-btn {
+#del-all-btn,
+#delete-users-btn {
     background: var(--box1-color);
     color: var(--danger-color);
     border-color: var(--border-color);
 }
-#del-all-btn:hover {
+#del-all-btn:hover,
+#delete-users-btn:hover {
     background: var(--danger-color);
     color: #fff;
     border-color: var(--danger-color);
@@ -4877,23 +4930,6 @@ body.dark .top-workspace .demo-badge {
     text-transform: none;
 }
 
-#usersTable {
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-#usersTable th {
-    height: 42px;
-    padding: 10px 14px;
-    color: var(--black-light-color);
-    font-size: 10px;
-}
-
-#usersTable td {
-    padding: 13px 14px;
-    font-size: 13px;
-}
-
 .empty-state {
     min-height: 360px;
     padding: 64px 20px;
@@ -5244,10 +5280,6 @@ td input.flatpickr-time {
 
 /* ==================== Users Management ==================== */
 
-.dsUsers {
-    overflow-x: auto;
-}
-
 #usersBtnDiv {
     display: flex;
     align-items: center;
@@ -5314,134 +5346,6 @@ td input.flatpickr-time {
     border-color: var(--primary-color);
 }
 
-#usersTable {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    background-color: var(--panel-color);
-    color: var(--text-color);
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-}
-
-#usersTable thead tr:first-child th:first-child {
-    border-start-start-radius: 12px;
-}
-
-#usersTable thead tr:first-child th:last-child {
-    border-start-end-radius: 12px;
-}
-
-#usersTable tbody tr:last-child td:first-child {
-    border-end-start-radius: 12px;
-}
-
-#usersTable tbody tr:last-child td:last-child {
-    border-end-end-radius: 12px;
-}
-
-#usersTable th,
-#usersTable td {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-color);
-    border-inline-end: none;
-    border-inline-start: none;
-    border-top: none;
-    text-align: start;
-    font-size: 14px;
-    word-wrap: break-word;
-}
-
-#usersTable th {
-    background-color: var(--box1-color);
-    color: var(--text-color);
-    font-weight: 600;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 10px 16px;
-}
-
-#usersTable tbody tr {
-    transition: background-color 0.15s ease;
-}
-
-#usersTable tbody tr:last-child td {
-    border-bottom: none;
-}
-
-#usersTable tr:nth-child(even) {
-    background-color: var(--tr-child-color);
-}
-
-#usersTable tr:hover {
-    background-color: var(--hover-bg-subtle);
-    cursor: default;
-}
-
-body.dark #usersTable tr:hover {
-    background-color: var(--hover-bg-subtle);
-}
-
-#usersTable td input {
-    width: 100%;
-    padding: 6px 8px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background-color: transparent;
-    color: var(--text-color);
-    color-scheme: var(--input-color-schema);
-    font-size: 14px;
-    text-align: start;
-    cursor: auto;
-    outline: none;
-    transition:
-        border-color 0.2s ease,
-        background-color 0.2s ease;
-}
-
-#usersTable td input:hover {
-    background-color: var(--hover-bg-subtle);
-    border-color: var(--border-color);
-}
-
-#usersTable td input:focus {
-    outline: none;
-    border-color: var(--accent-color);
-    background-color: var(--hover-bg-subtle);
-    box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
-#usersTable td .custom-dropdown {
-    margin-top: 0;
-}
-
-#usersTable td .custom-dropdown-trigger {
-    padding: 6px 10px;
-    font-size: 14px;
-    background-color: transparent;
-}
-
-#usersTable td .custom-dropdown-option {
-    padding: 6px 10px;
-    font-size: 14px;
-}
-
-#usersTable td .user-plan-editor {
-    display: grid;
-    gap: 4px;
-    min-width: 120px;
-}
-
-#usersTable td .user-plan-expiry {
-    min-width: 120px;
-    font-size: 12px;
-}
-
-#usersTable td .user-plan-expiry[hidden] {
-    display: none;
-}
-
 #usersTable td .user-plan-managed {
     display: inline-flex;
     align-items: center;
@@ -5450,61 +5354,6 @@ body.dark #usersTable tr:hover {
     font-size: 11px;
     opacity: 0.65;
     white-space: nowrap;
-}
-
-.svc-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-}
-
-.svc-chip {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    user-select: none;
-    border: 1px solid var(--border-color);
-    color: var(--text-color);
-    background: transparent;
-    transition: all 0.15s ease;
-    line-height: 1.4;
-}
-
-.svc-chip:hover {
-    border-color: var(--primary-color);
-}
-
-.svc-chip.selected {
-    background: var(--primary-color);
-    color: #fff;
-    border-color: var(--primary-color);
-}
-
-#usersTable td .user-active-badge {
-    display: inline-block;
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: capitalize;
-    cursor: pointer;
-}
-
-#usersTable td .user-active-badge input[type='checkbox'] {
-    display: none;
-}
-
-#usersTable td .user-active-badge.active {
-    background-color: var(--success-badge-bg);
-    color: var(--success-color);
-}
-
-#usersTable td .user-active-badge.inactive {
-    background-color: var(--danger-badge-bg);
-    color: var(--danger-badge-color);
 }
 
 #usersTable td .user-2fa-badge {
@@ -5597,76 +5446,6 @@ body.dark #usersTable td .user-plan-badge.yearly {
     color: #fff;
     background: var(--accent-color);
     border-color: var(--accent-color);
-}
-
-@media (max-width: 560px) {
-    #usersTable_wrapper .dataTables_scrollHead {
-        display: none;
-    }
-
-    #usersTable_wrapper .dataTables_scroll,
-    #usersTable_wrapper .dataTables_scrollBody {
-        width: 100%;
-        overflow: visible !important;
-    }
-
-    #usersTable_wrapper .dataTables_scrollBody {
-        max-height: none !important;
-        border: 0;
-    }
-
-    #usersTable {
-        display: block;
-        width: 100%;
-        min-width: 0 !important;
-        border: none;
-        border-radius: 0;
-    }
-
-    #usersTable thead {
-        display: none;
-    }
-
-    #usersTable tbody {
-        display: block;
-        width: 100%;
-    }
-
-    #usersTable tr {
-        display: block;
-        width: 100%;
-        margin-bottom: 12px;
-        border-radius: 10px;
-        border: 1px solid var(--border-color);
-        overflow: hidden;
-    }
-
-    #usersTable th,
-    #usersTable td {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-        text-align: start;
-    }
-
-    #usersTable th {
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding: 8px 12px;
-        background-color: var(--box1-color);
-        color: var(--text-color);
-    }
-
-    #usersTable td {
-        width: 93vw;
-        font-size: 14px;
-        padding: 8px 12px;
-        color: var(--text-color);
-        position: relative;
-        border-top: 1px solid var(--border-color);
-    }
 }
 
 /* Server-side invitation modal (used by openServerInvitationModal in client.js) */
@@ -6212,23 +5991,6 @@ body.dark #usersTable td .user-plan-badge.yearly {
     white-space: nowrap;
 }
 
-#usersTable {
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-#usersTable th {
-    height: 42px;
-    padding: 10px 14px;
-    color: var(--black-light-color);
-    font-size: 10px;
-}
-
-#usersTable td {
-    padding: 13px 14px;
-    font-size: 13px;
-}
-
 .users-backup-dialog {
     text-align: start;
     font-size: 14px;
@@ -6270,6 +6032,27 @@ body.dark #usersTable td .user-plan-badge.yearly {
 .users-backup-dialog .users-import-section {
     margin: 16px 0 4px;
     font-weight: 600;
+}
+
+/* Search and billing filter share the first line, the actions follow */
+@media (min-width: 701px) and (max-width: 1240px) {
+    #usersBtnDiv {
+        justify-content: flex-start;
+    }
+
+    .users-search-box {
+        max-width: none;
+        flex: 1 1 calc(100% - 252px);
+    }
+
+    .users-btn-group {
+        display: contents;
+    }
+
+    .users-plan-filter {
+        flex: 0 0 240px;
+        width: 240px;
+    }
 }
 
 @media (max-width: 700px) {
@@ -6336,12 +6119,6 @@ body.dark #usersTable td .user-plan-badge.yearly {
     }
 
     .users-btn-group .custom-button-icon {
-        width: 100%;
-    }
-}
-
-@media (max-width: 560px) {
-    #usersTable td {
         width: 100%;
     }
 }
@@ -6478,7 +6255,7 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 
 .addrow-disclosure-copy small {
-    color: var(--text-color-light);
+    color: var(--black-light-color);
     font-size: 11px;
     font-weight: 500;
 }
@@ -6497,8 +6274,8 @@ body.dark #usersTable td .user-plan-badge.yearly {
     width: 8px;
     height: 8px;
     flex: 0 0 8px;
-    border-right: 2px solid var(--text-color-light);
-    border-bottom: 2px solid var(--text-color-light);
+    border-right: 2px solid var(--black-light-color);
+    border-bottom: 2px solid var(--black-light-color);
     transform: rotate(45deg);
     transition: transform 0.2s ease;
 }
@@ -6929,8 +6706,15 @@ body.dark .nav-links li button.active .link-name {
 .stats-container,
 .dash-content .boxes {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 14px;
+}
+
+/* Six cards fill two equal lines where they do not fit on one */
+@media (min-width: 561px) and (max-width: 1240px) {
+    .stats-container:has(> :nth-child(6)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .stat-card,
@@ -6948,20 +6732,36 @@ body.dark .dash-content .boxes .box:hover {
     box-shadow: var(--shadow-md);
 }
 
+/* Figures are not links, so they do not lift like something to click */
+.stat-card:hover {
+    transform: none;
+}
+
+.stat-card .stat-value {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
 .stat-card .stat-value-sm {
     font-size: 18px;
 }
 
 .stat-card .stat-label {
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.3;
     text-align: center;
+    white-space: normal;
 }
 
-/* Rooms: each row is a card led by its title and schedule; contact and room stay under Details.
-   One column on phones, a grid that fills the available width on larger screens. */
-#myTable {
+.upcoming-reminder-item {
+    background: var(--panel-color);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Rooms and users: each row is a card. One column on phones, a grid that fills the width on larger screens.
+   A room is led by its title and schedule; contact and room stay under Details. */
+:is(#myTable, #usersTable) {
     --room-control-size: 36px;
     --room-text-size: 14px;
     --room-title-size: 16px;
@@ -6970,15 +6770,15 @@ body.dark .dash-content .boxes .box:hover {
     width: 100%;
 }
 
-#myTable thead {
+:is(#myTable, #usersTable) thead {
     display: none;
 }
 
-#myTable tbody {
+:is(#myTable, #usersTable) tbody {
     display: block;
 }
 
-#myTable tbody tr {
+:is(#myTable, #usersTable) tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -6991,11 +6791,11 @@ body.dark .dash-content .boxes .box:hover {
 }
 
 /* Cards are already separated, so they need no zebra stripes */
-#myTable tbody tr:nth-child(even) {
+:is(#myTable, #usersTable) tbody tr:nth-child(even) {
     background-color: var(--panel-color) !important;
 }
 
-#myTable tbody td {
+:is(#myTable, #usersTable) tbody td {
     display: block;
     width: auto;
     min-width: 0;
@@ -7004,13 +6804,13 @@ body.dark .dash-content .boxes .box:hover {
     white-space: normal;
 }
 
-#myTable tbody td.dataTables_empty {
+:is(#myTable, #usersTable) tbody td.dataTables_empty {
     grid-column: 1 / -1;
     padding: 16px 0;
     text-align: center;
 }
 
-#myTable td[data-label]::before {
+:is(#myTable, #usersTable) td[data-label]::before {
     content: attr(data-label);
     display: block;
     margin-bottom: 4px;
@@ -7114,15 +6914,15 @@ body.dark .dash-content .boxes .box:hover {
     border-top: 1px solid var(--border-color);
 }
 
-#myTable td input,
-#myTable .custom-dropdown-trigger {
+:is(#myTable, #usersTable) td input,
+:is(#myTable, #usersTable) .custom-dropdown-trigger {
     height: var(--room-control-size);
     padding: 0 12px;
     font-size: var(--room-text-size);
     text-overflow: ellipsis;
 }
 
-#myTable td input {
+:is(#myTable, #usersTable) td input {
     border-color: var(--border-color);
     background-color: var(--field-bg);
 }
@@ -7140,12 +6940,12 @@ body.dark .dash-content .boxes .box:hover {
     font-weight: 600;
 }
 
-#myTable td input:focus {
+:is(#myTable, #usersTable) td input:focus {
     border-color: var(--accent-color);
 }
 
 #myTable .room-type-control,
-#myTable td .custom-dropdown {
+:is(#myTable, #usersTable) td .custom-dropdown {
     min-width: 0;
 }
 
@@ -7155,16 +6955,16 @@ body.dark .dash-content .boxes .box:hover {
 
 /* Read-only values stay readable and simply lose the look of a field */
 #myTable td:not(.room-title-cell) input[readonly],
-#myTable .cd-disabled .custom-dropdown-trigger {
+:is(#myTable, #usersTable) .cd-disabled .custom-dropdown-trigger {
     border-color: transparent;
     background-color: var(--box1-color);
 }
 
-#myTable .cd-disabled {
+:is(#myTable, #usersTable) .cd-disabled {
     opacity: 1;
 }
 
-#myTable .cd-disabled .custom-dropdown-arrow {
+:is(#myTable, #usersTable) .cd-disabled .custom-dropdown-arrow {
     display: none;
 }
 
@@ -7185,19 +6985,19 @@ body.dark .dash-content .boxes .box:hover {
     font-size: 11px;
 }
 
-#myTable .action-cell,
-#myTable .action-group {
+:is(#myTable, #usersTable) .action-cell,
+:is(#myTable, #usersTable) .action-group {
     display: flex;
     gap: 8px;
 }
 
-#myTable .action-group {
+:is(#myTable, #usersTable) .action-group {
     flex: 1;
     justify-content: flex-end;
 }
 
-#myTable .action-icon,
-#myTable .action-dropdown-trigger {
+:is(#myTable, #usersTable) .action-icon,
+:is(#myTable, #usersTable) .action-dropdown-trigger {
     width: var(--room-control-size);
     height: var(--room-control-size);
     border: 1px solid var(--border-color);
@@ -7205,7 +7005,7 @@ body.dark .dash-content .boxes .box:hover {
     font-size: 18px;
 }
 
-#myTable .action-icon.has-unsaved-changes {
+:is(#myTable, #usersTable) .action-icon.has-unsaved-changes {
     border-color: var(--warning-color);
 }
 
@@ -7222,7 +7022,7 @@ body.dark .dash-content .boxes .box:hover {
 }
 
 @media (hover: hover) {
-    #myTable tbody tr[id]:hover {
+    :is(#myTable, #usersTable) tbody tr[id]:hover {
         border-color: color-mix(in srgb, var(--accent-color) 40%, var(--border-color));
         box-shadow: var(--shadow-md);
     }
@@ -7234,14 +7034,14 @@ body.dark .dash-content .boxes .box:hover {
 
 /* Touch: larger targets, and 16px text keeps iOS from zooming into a focused field */
 @media (max-width: 560px), (pointer: coarse) {
-    #myTable {
+    :is(#myTable, #usersTable) {
         --room-control-size: 44px;
         --room-text-size: 16px;
         --room-title-size: 17px;
         --room-card-padding: 14px;
     }
 
-    #myTable .custom-dropdown-option {
+    :is(#myTable, #usersTable) .custom-dropdown-option {
         display: flex;
         align-items: center;
         min-height: 44px;
@@ -7309,14 +7109,14 @@ body.dark .dash-content .boxes .box:hover {
 
 /* Tablets and larger: cards fill the width in equal columns and the table header becomes a sort bar */
 @media (min-width: 561px) {
-    #myTable tbody {
+    :is(#myTable, #usersTable) tbody {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
         align-items: start;
         gap: 16px;
     }
 
-    #myTable tbody tr {
+    :is(#myTable, #usersTable) tbody tr {
         margin-bottom: 0;
     }
 
@@ -7325,7 +7125,7 @@ body.dark .dash-content .boxes .box:hover {
         padding-inline-start: calc(var(--room-card-padding) - 2px);
     }
 
-    #myTable tbody tr:has(.dataTables_empty) {
+    :is(#myTable, #usersTable) tbody tr:has(.dataTables_empty) {
         grid-column: 1 / -1;
     }
 
@@ -7344,26 +7144,26 @@ body.dark .dash-content .boxes .box:hover {
         background: transparent;
     }
 
-    #myTable thead {
+    :is(#myTable, #usersTable) thead {
         display: block;
         margin-bottom: 12px;
     }
 
-    #myTable thead tr {
+    :is(#myTable, #usersTable) thead tr {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 4px;
     }
 
-    #myTable thead tr::before {
+    :is(#myTable, #usersTable) thead tr::before {
         content: attr(data-sort-label);
         margin-inline-end: 6px;
         color: var(--black-light-color);
         font-size: 12px;
     }
 
-    #myTable th {
+    :is(#myTable, #usersTable) th {
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -7377,40 +7177,40 @@ body.dark .dash-content .boxes .box:hover {
         cursor: pointer;
     }
 
-    #myTable th:hover {
+    :is(#myTable, #usersTable) th:hover {
         color: var(--text-color);
         background-color: var(--hover-bg-light);
     }
 
-    #myTable th.sorting_asc,
-    #myTable th.sorting_desc {
+    :is(#myTable, #usersTable) th.sorting_asc,
+    :is(#myTable, #usersTable) th.sorting_desc {
         color: var(--accent-text);
         background-color: var(--accent-bg);
     }
 
-    #myTable th.sorting_disabled,
-    #myTable th::before {
+    :is(#myTable, #usersTable) th.sorting_disabled,
+    :is(#myTable, #usersTable) th::before {
         display: none;
     }
 
-    #myTable th::after {
+    :is(#myTable, #usersTable) th::after {
         position: static;
     }
 }
 
 @media (min-width: 561px) and (pointer: coarse) {
-    #myTable th {
+    :is(#myTable, #usersTable) th {
         min-height: 44px;
     }
 }
 
 /* A phone held sideways keeps the single column, with the schedule on one line */
 @media (min-width: 561px) and (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
-    #myTable thead {
+    :is(#myTable, #usersTable) thead {
         display: none;
     }
 
-    #myTable tbody {
+    :is(#myTable, #usersTable) tbody {
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
     }
@@ -7433,6 +7233,145 @@ body.dark .dash-content .boxes .box:hover {
     }
 }
 
+/* Users: name and email identify the card, then status, access and plan */
+#usersTable .user-name-cell {
+    order: 1;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-inline-end: 84px;
+}
+
+#usersTable .user-created-cell {
+    order: 1;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: end;
+    color: var(--black-light-color);
+    font-size: 12px;
+}
+
+#usersTable .user-email-cell {
+    order: 2;
+    grid-column: 1 / -1;
+    margin-top: -10px;
+}
+
+#usersTable .user-active-cell {
+    order: 3;
+    align-self: center;
+}
+
+#usersTable .user-2fa-cell {
+    order: 4;
+    display: flex;
+    align-items: center;
+    align-self: center;
+    justify-self: end;
+    gap: 8px;
+}
+
+#usersTable .user-role-cell {
+    order: 5;
+}
+
+#usersTable .user-services-cell {
+    order: 6;
+}
+
+#usersTable .user-plan-cell {
+    order: 7;
+    grid-column: 1 / -1;
+}
+
+#usersTable .user-rooms-cell {
+    order: 8;
+    grid-column: 1 / -1;
+}
+
+#usersTable .user-actions-cell {
+    order: 9;
+    grid-column: 1 / -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+#usersTable
+    td:is(.user-name-cell, .user-created-cell, .user-email-cell, .user-active-cell, .user-actions-cell)::before {
+    display: none;
+}
+
+#usersTable td.user-2fa-cell::before {
+    margin: 0;
+}
+
+/* Name and email cannot be edited here, so they read as text */
+#usersTable td input[readonly] {
+    height: auto;
+    padding: 2px 0;
+    border-color: transparent;
+    background-color: transparent;
+    text-overflow: ellipsis;
+}
+
+#usersTable .user-name-cell input {
+    font-size: var(--room-title-size);
+    font-weight: 600;
+}
+
+#usersTable .user-email-cell input {
+    color: var(--black-light-color);
+    font-size: 13px;
+}
+
+#usersTable .user-active-toggle {
+    font-size: 13px;
+}
+
+#usersTable .user-active-toggle:has(input:not(:checked)) .user-active-label {
+    color: var(--danger-text);
+}
+
+/* The expiry date sits next to the plan it belongs to */
+#usersTable .user-plan-editor {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    align-items: center;
+    gap: 12px;
+    min-height: var(--room-control-size);
+}
+
+#usersTable .user-plan-editor .custom-dropdown {
+    margin: 0;
+}
+
+#usersTable .user-plan-editor .user-plan-expiry {
+    padding: 0 8px;
+}
+
+#usersTable .user-plan-editor .user-plan-badge {
+    justify-self: start;
+}
+
+#usersTable .action-save {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    gap: 6px;
+    padding: 0 8px;
+}
+
+#usersTable .action-save .action-label {
+    display: inline;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Also while its spinner replaces the label */
+#usersTable .action-icon.loading:first-child {
+    flex: 1;
+}
+
 /* Long translations of Join need the room of its icon */
 @media (max-width: 360px) {
     #myTable .action-primary i {
@@ -7452,6 +7391,89 @@ body.dark .dash-content .boxes .box:hover {
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.06em;
+}
+
+/* Creation drawers: one quiet divider between sections, none next to a disclosure, which has its own frame */
+.addrow-section:has(+ .addrow-disclosure),
+.addrow-section:has(+ .addrow-actions) {
+    padding-bottom: 12px;
+    border-bottom: 0;
+}
+
+.addrow-disclosure + .addrow-section {
+    padding-top: 0;
+}
+
+.addrow-disclosure-content.addrow-section {
+    padding: 0 14px 14px;
+}
+
+.addrow-field.has-error {
+    border-color: var(--danger-color);
+}
+
+.addrow-field.has-error:focus-within {
+    box-shadow: 0 0 0 2px var(--danger-bg);
+}
+
+.addrow-field-error {
+    display: block;
+    margin-top: 2px;
+    color: var(--danger-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+/* The field is the frame of the list inside it */
+.addrow-field .custom-dropdown {
+    margin-top: 0;
+}
+
+.addrow-field .custom-dropdown-trigger {
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.addrow-field-content select {
+    padding-inline-end: 24px;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent
+        url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e")
+        no-repeat right center / 14px;
+    font-size: 14px;
+}
+
+.addRowDiv .addrow-field :is(.addrow-gen-btn, .addrow-field-help) {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    color: var(--accent-text);
+    background: transparent;
+}
+
+.addRowDiv .addrow-field .addrow-field-help > i {
+    color: inherit;
+    opacity: 1;
+}
+
+.addRowDiv .addrow-field :is(.addrow-gen-btn, .addrow-field-help):hover {
+    border-color: var(--accent-color);
+    background: var(--accent-bg);
+}
+
+.addRowDiv .addrow-field .addrow-gen-btn:hover i {
+    color: var(--accent-text) !important;
 }
 
 /* Creation drawers: the submit is the primary action */
@@ -7553,6 +7575,7 @@ body.dark .dash-content .boxes .box:hover {
     }
 
     .stats-container > :last-child:nth-child(odd),
+    .stats-container > :nth-child(odd):has(+ [hidden]:last-child),
     .dash-content .boxes > :last-child:nth-child(odd) {
         grid-column: 1 / -1;
     }
@@ -7579,6 +7602,63 @@ body.dark .dash-content .boxes .box:hover {
 
     .stat-card .stat-value-sm {
         font-size: 15px;
+    }
+}
+
+/* Touch: larger targets, and 16px text keeps iOS from zooming into a focused field */
+@media (max-width: 560px), (pointer: coarse) {
+    .availability-grid input:not([type='checkbox'], [type='radio']),
+    .availability-grid textarea,
+    .availability-grid select,
+    .weekly-times input,
+    #usersSearchInput,
+    .users-plan-filter,
+    .addrow-field-content input,
+    .addrow-field-content select,
+    .addrow-field .custom-dropdown-trigger {
+        font-size: 16px;
+    }
+
+    .availability-grid input:not([type='checkbox'], [type='radio']),
+    .availability-grid select,
+    .weekly-times input,
+    .availability-primary,
+    .availability-secondary,
+    .overview-refresh-btn {
+        height: 44px;
+    }
+
+    .booking-action {
+        height: 40px;
+    }
+
+    .event-item-actions button:not(.action-icon),
+    .event-item-actions .action-icon,
+    .events-list-heading button,
+    .availability-aside-heading button,
+    .addRowDiv .addrow-close,
+    .accountDiv .account-close,
+    .settingsDiv .settings-close {
+        height: 44px;
+    }
+
+    .event-item-actions button:not(.action-icon),
+    .event-item-actions .action-icon.danger,
+    .events-list-heading button,
+    .availability-aside-heading button,
+    .addRowDiv .addrow-close,
+    .accountDiv .account-close,
+    .settingsDiv .settings-close {
+        width: 44px;
+        flex-basis: 44px;
+    }
+
+    .weekly-day {
+        min-height: 32px;
+    }
+
+    .users-filter-chip {
+        min-height: 40px;
     }
 }
 
@@ -7622,14 +7702,9 @@ body.dark .dash-content .boxes .box:hover {
 /* Bold marks what identifies a row, where you are and its status; hints and placeholders stay regular. */
 .nav-links li button.active .link-name,
 .dataTables_paginate .active .page-link,
-#usersTable td .user-active-badge,
 #usersTable td .user-2fa-badge,
 #usersTable td .user-plan-badge {
     font-weight: 700;
-}
-
-#usersTable td:first-child input {
-    font-weight: 600;
 }
 
 .addrow-section-label,

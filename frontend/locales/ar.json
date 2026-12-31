@@ -590,7 +590,6 @@
         "planActive": "باقتك نشطة. شكرًا لاشتراكك!",
         "pleaseEnterAtLeastOneRecipient": "يُرجى إدخال مستلم واحد على الأقل",
         "pleaseEnterPhoneNumber": "يُرجى إدخال رقم الهاتف",
-        "pleaseFillInAllRequiredFields": "يُرجى ملء جميع الحقول المطلوبة",
         "pleaseJoinOurMirotalkTypeVideo": "يُرجى الانضمام إلى اجتماع الفيديو عبر MiroTalk {{type}}",
         "premium": "مميز",
         "previewPage": "معاينة الصفحة",
@@ -800,7 +799,6 @@
         "userRolesGetErrorMessage": "خطأ USER ROLES GET: {{message}}",
         "userUpdatedSuccessfully": "تم تحديث المستخدم بنجاح",
         "username": "اسم المستخدم",
-        "usernameEmailAndPasswordAreRequired": "اسم المستخدم والبريد الإلكتروني وكلمة المرور مطلوبة",
         "users": "المستخدمون",
         "usersExported_zero": "لم يُصدَّر أي مستخدم",
         "usersExported_one": "تم تصدير مستخدم واحد",
@@ -829,7 +827,10 @@
         "youAreExploringASharedDashboard": "أنت تستكشف لوحة تحكم مشتركة",
         "youCannotDeleteYourOwnAccount": "لا يمكنك حذف حسابك من هنا. استخدم إعدادات الحساب.",
         "yourEvents": "فعالياتك",
-        "yourPublicIdentitySharedByAll": "هويتك العامة، المشتركة بين جميع أنواع اجتماعاتك."
+        "yourPublicIdentitySharedByAll": "هويتك العامة، المشتركة بين جميع أنواع اجتماعاتك.",
+        "unsavedChanges": "تغييرات غير محفوظة",
+        "unableToRefreshTheStatistics": "تعذّر تحديث الإحصاءات",
+        "billingStatus": "حالة الفوترة"
     },
     "manage": {
         "acceptBookingsForThisType": "قبول الحجوزات لهذا النوع",
@@ -910,6 +911,7 @@
         "selectAtLeastOneAvailableDay": "حدّد يومًا متاحًا واحدًا على الأقل",
         "shareBookingPage": "مشاركة صفحة الحجز",
         "theCalendarConnectionRequestExpiredPlease": "انتهت صلاحية طلب ربط التقويم. يُرجى المحاولة مرة أخرى.",
+        "theEndTimeMustBeAfter": "يجب أن يكون وقت الانتهاء بعد وقت البدء.",
         "to": "إلى",
         "turnOnAndPreview": "تفعيل ومعاينة",
         "turnOnAndShare": "تفعيل ومشاركة",
@@ -940,6 +942,7 @@
         "deleteEvent2": "هل تريد حذف الفعالية؟",
         "draft": "مسودة",
         "editEvent": "تعديل الفعالية",
+        "ended": "انتهت",
         "eventCreated": "تم إنشاء الفعالية",
         "eventUpdated": "تم تحديث الفعالية",
         "keepEvent": "الاحتفاظ بالفعالية",
@@ -948,6 +951,7 @@
         "public": "عامة",
         "saveChanges": "حفظ التغييرات",
         "thePublicPageAndLinkedMeeting": "ستتم إزالة الصفحة العامة وغرفة الاجتماع المرتبطة بها.",
+        "unableToDeleteEvent": "تعذّر حذف الفعالية",
         "unableToLoadEvents": "تعذّر تحميل الفعاليات",
         "unableToSaveEvent": "تعذّر حفظ الفعالية"
     },

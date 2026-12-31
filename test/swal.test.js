@@ -288,6 +288,7 @@ function loadBookingPublish({ enabled = false, confirmed = true, saveError = nul
             showValidationMessage: (message) => state.validation.push(message),
         },
         collectWeeklyHours: () => [{ dayOfWeek: 1 }],
+        validateWeeklyHours: () => true,
         bookingUpdateProfile: async (data) => {
             state.saved.push(data);
             if (saveError) throw { response: { data: { message: saveError } } };
