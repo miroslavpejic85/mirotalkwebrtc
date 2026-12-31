@@ -17,6 +17,7 @@ const emailUtils = require('../common/emailUtils');
 const { isOwnerEntitled } = require('../middleware/saas');
 const { BOOKING_SOURCE, exceedsDailyCap } = require('../lib/invitationLimits');
 const { roomAccessError } = require('../common/roomAccess');
+const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 const config = require('../config');
 const logs = require('../common/logs');
 
@@ -349,6 +350,12 @@ async function updateProfile(req, res) {
                     .json({ message: 'Photo must be an https:// image link (up to 2048 characters)' });
             }
         }
+        if (body.theme !== undefined) {
+            if (!BOOKING_THEMES.includes(body.theme)) {
+                return res.status(400).json({ message: 'Select a valid booking page theme' });
+            }
+            update.theme = body.theme;
+        }
         if (body.timezone !== undefined) {
             update.timezone = normalizeTimezone(body.timezone);
             if (!update.timezone) return res.status(400).json({ message: 'Select a valid IANA timezone' });
@@ -419,6 +426,26 @@ async function listBookings(req, res) {
             roomUrl: booking.roomId ? roomUrl(booking.roomId) : '',
         }))
     );
+}
+
+// Theme for the booking page HTML, known before the page loads so guests never see the wrong colours flash.
+// Any failure falls back to the default: the page itself reports unknown links and errors.
+async function getPageTheme({ slug, token }) {
+    try {
+        let filter = { slug, enabled: true };
+        if (token) {
+            const booking = await Booking.findOne({ cancelTokenHash: tokenHash(token) })
+                .select('profileId')
+                .lean();
+            if (!booking) return DEFAULT_BOOKING_THEME;
+            filter = { _id: booking.profileId };
+        }
+        const profile = await BookingProfile.findOne(filter).select('theme').lean();
+        return BOOKING_THEMES.includes(profile?.theme) ? profile.theme : DEFAULT_BOOKING_THEME;
+    } catch (error) {
+        log.warn('Booking page theme lookup failed', error.message);
+        return DEFAULT_BOOKING_THEME;
+    }
 }
 
 async function getPublicProfile(req, res) {
@@ -1011,6 +1038,7 @@ module.exports = {
     updateEventType,
     deleteEventType,
     listBookings,
+    getPageTheme,
     getPublicProfile,
     getPublicSlots,
     createBooking,

@@ -3,6 +3,7 @@ const path = require('path');
 
 const packageJson = require('../../package.json');
 const logs = require('../common/logs');
+const { DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 
 const log = new logs('HtmlInjector');
 
@@ -55,6 +56,7 @@ class HtmlInjector {
             APP_FEATURE_EMAIL: this.config?.EMAIL_INVITATION?.reminders
                 ? 'Automatic email reminders'
                 : 'Invite with a single link',
+            APP_BOOKING_THEME: DEFAULT_BOOKING_THEME,
             OG_TYPE: this.config?.OG?.type || 'app-webrtc',
             OG_SITE_NAME: this.config?.OG?.siteName || 'MiroTalk WEB',
             OG_TITLE: this.config?.OG?.title || 'MiroTalk WEB - Open Source WebRTC Video SaaS Platform',
@@ -134,8 +136,9 @@ class HtmlInjector {
         });
     }
 
-    // Function to inject dynamic data (e.g., OG, TITLE, etc.) into a given file
-    injectHtml(filePath, res) {
+    // Function to inject dynamic data (e.g., OG, TITLE, etc.) into a given file.
+    // pageData overrides placeholders for this response only; values must already be HTML-safe.
+    injectHtml(filePath, res, pageData = {}) {
         // return res.send(this.cache[filePath]);
 
         if (!this.cache[filePath] && !this.loadFileToCache(filePath)) {
@@ -149,7 +152,7 @@ class HtmlInjector {
         try {
             // Replace configured metadata and legal placeholders.
             const modifiedHTML = this.cache[filePath].replace(/{{((?:APP|OG|LEGAL|ANALYTICS)_[A-Z_]+)}}/g, (_, key) => {
-                return this.injectData[key] || '';
+                return pageData[key] || this.injectData[key] || '';
             });
 
             if (!res.headersSent) {

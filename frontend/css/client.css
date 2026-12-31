@@ -840,6 +840,105 @@ input[type='date'] {
     object-fit: cover;
 }
 
+.booking-themes {
+    min-width: 0;
+    border: 0;
+}
+
+.booking-themes legend {
+    margin-bottom: 7px;
+    color: var(--black-light-color);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.booking-themes p {
+    margin-top: 8px;
+}
+
+.booking-theme-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+}
+
+.booking-themes .booking-theme {
+    position: relative;
+    border: 1px solid var(--field-border);
+    border-radius: 6px;
+    padding: 8px;
+    color: var(--text-color);
+    background: var(--field-bg);
+    text-align: center;
+    cursor: pointer;
+}
+
+.booking-theme:has(input:checked) {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 1px var(--accent-color);
+}
+
+.booking-theme:has(input:focus-visible) {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+}
+
+.booking-themes .booking-theme input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Miniature booking page: canvas, card and accent of each theme in booking.css */
+.booking-theme-swatch {
+    display: grid;
+    height: 46px;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--swatch-canvas);
+}
+
+.booking-theme-swatch i {
+    width: 60%;
+    height: 24px;
+    border-left: 10px solid var(--swatch-accent);
+    border-radius: 3px;
+    background: var(--swatch-paper);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.booking-theme-light,
+.booking-theme-auto {
+    --swatch-canvas: #f6f7f3;
+    --swatch-paper: #fff;
+    --swatch-accent: #176b52;
+}
+
+.booking-theme-dark {
+    --swatch-canvas: #151816;
+    --swatch-paper: #1e2320;
+    --swatch-accent: #5cc49c;
+}
+
+.booking-theme-ocean {
+    --swatch-canvas: #f3f7fb;
+    --swatch-paper: #fff;
+    --swatch-accent: #1f5fa8;
+}
+
+.booking-theme-auto {
+    background: linear-gradient(110deg, #f6f7f3 50%, #151816 50%);
+}
+
+.booking-theme-auto i {
+    background: linear-gradient(110deg, #fff 45%, #1e2320 45%);
+}
+
 .field-optional {
     font-weight: 400;
     opacity: 0.7;
@@ -7419,7 +7518,8 @@ body.dark .dash-content .boxes .box:hover {
 }
 
 /* Light only: labels read darker than the hints around them */
-:where(body:not(.dark)) .availability-grid label {
+:where(body:not(.dark)) .availability-grid label,
+:where(body:not(.dark)) .booking-themes legend {
     color: var(--text-color);
 }
 

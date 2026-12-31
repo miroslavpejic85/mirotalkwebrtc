@@ -26,6 +26,7 @@ const events = require('./routes/events');
 const oidc = require('./routes/oidc');
 const stripe = require('./routes/stripe');
 const controllersStripe = require('./controllers/stripe');
+const { getPageTheme } = require('./controllers/bookings');
 const { requireSubscription } = require('./middleware/saas');
 const config = require('./config');
 const ngrok = require('./common/ngrok');
@@ -235,17 +236,15 @@ mongoose
             htmlInjector.injectHtml(confirmation, res);
         });
 
-        app.get('/book/cancel/:token', (req, res) => {
-            htmlInjector.injectHtml(bookingPage, res);
-        });
+        const sendBookingPage = async (req, res) => {
+            htmlInjector.injectHtml(bookingPage, res, { APP_BOOKING_THEME: await getPageTheme(req.params) });
+        };
 
-        app.get('/book/:slug', (req, res) => {
-            htmlInjector.injectHtml(bookingPage, res);
-        });
+        app.get('/book/cancel/:token', sendBookingPage);
 
-        app.get('/book/:slug/:type', (req, res) => {
-            htmlInjector.injectHtml(bookingPage, res);
-        });
+        app.get('/book/:slug', sendBookingPage);
+
+        app.get('/book/:slug/:type', sendBookingPage);
 
         app.get('/event/:slug', (req, res) => {
             htmlInjector.injectHtml(eventPage, res);

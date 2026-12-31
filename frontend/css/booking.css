@@ -5,11 +5,78 @@
     --field-line: #87918a;
     --canvas: #f6f7f3;
     --paper: #ffffff;
+    --panel: #eef1eb;
     --accent: #176b52;
     --accent-hover: #0d5942;
     --accent-soft: #e4f1eb;
+    --on-accent: #ffffff;
     --warm: #e09845;
+    --warm-soft: rgba(224, 152, 69, 0.25);
     --danger: #b33b36;
+    --danger-soft: #f8e9e7;
+    --on-danger: #ffffff;
+    --grid-line: rgba(32, 36, 33, 0.045);
+    --shadow: rgba(31, 45, 36, 0.1);
+}
+
+/* Host-selected themes, set on <html> by the server. Keep the names in sync with backend/common/bookingThemes.js. */
+html[data-theme='ocean'] {
+    --ink: #1b2530;
+    --muted: #52606f;
+    --line: #d8e2ec;
+    --field-line: #8291a1;
+    --canvas: #f3f7fb;
+    --panel: #e8f0f8;
+    --accent: #1f5fa8;
+    --accent-hover: #174c88;
+    --accent-soft: #e3eef9;
+    --warm: #2f9db3;
+    --warm-soft: rgba(47, 157, 179, 0.22);
+    --grid-line: rgba(27, 37, 48, 0.045);
+    --shadow: rgba(27, 45, 70, 0.1);
+}
+
+html[data-theme='dark'] {
+    color-scheme: dark;
+    --ink: #e8ece8;
+    --muted: #a5afa8;
+    --line: #333b36;
+    --field-line: #75807a;
+    --canvas: #151816;
+    --paper: #1e2320;
+    --panel: #191e1b;
+    --accent: #5cc49c;
+    --accent-hover: #7ad3b1;
+    --accent-soft: #203a30;
+    --on-accent: #0f1f19;
+    --danger: #f28b85;
+    --danger-soft: #3b2120;
+    --on-danger: #2a0f0d;
+    --grid-line: rgba(232, 236, 232, 0.05);
+    --shadow: rgba(0, 0, 0, 0.45);
+}
+
+/* Auto follows the guest's device: the same values as dark */
+@media (prefers-color-scheme: dark) {
+    html[data-theme='auto'] {
+        color-scheme: dark;
+        --ink: #e8ece8;
+        --muted: #a5afa8;
+        --line: #333b36;
+        --field-line: #75807a;
+        --canvas: #151816;
+        --paper: #1e2320;
+        --panel: #191e1b;
+        --accent: #5cc49c;
+        --accent-hover: #7ad3b1;
+        --accent-soft: #203a30;
+        --on-accent: #0f1f19;
+        --danger: #f28b85;
+        --danger-soft: #3b2120;
+        --on-danger: #2a0f0d;
+        --grid-line: rgba(232, 236, 232, 0.05);
+        --shadow: rgba(0, 0, 0, 0.45);
+    }
 }
 
 * {
@@ -32,8 +99,8 @@ body::before {
     z-index: -1;
     opacity: 0.35;
     background-image:
-        linear-gradient(rgba(32, 36, 33, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(32, 36, 33, 0.045) 1px, transparent 1px);
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
     background-size: 32px 32px;
     mask-image: linear-gradient(to bottom, black, transparent 72%);
 }
@@ -91,7 +158,7 @@ main {
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--paper);
-    box-shadow: 0 22px 70px rgba(31, 45, 36, 0.1);
+    box-shadow: 0 22px 70px var(--shadow);
     overflow: hidden;
     animation: arrive 0.45s ease both;
 }
@@ -99,7 +166,7 @@ main {
     position: relative;
     padding: 52px 42px;
     border-right: 1px solid var(--line);
-    background: #eef1eb;
+    background: var(--panel);
     overflow: hidden;
     isolation: isolate;
 }
@@ -111,7 +178,7 @@ main {
     height: 180px;
     right: -70px;
     bottom: -60px;
-    border: 28px solid rgba(224, 152, 69, 0.25);
+    border: 28px solid var(--warm-soft);
     border-radius: 50%;
 }
 .host-avatar {
@@ -121,7 +188,7 @@ main {
     margin-bottom: 34px;
     place-items: center;
     border-radius: 50%;
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
     font-weight: 700;
 }
@@ -292,7 +359,7 @@ main {
     cursor: pointer;
 }
 .slot-grid button:hover {
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
 }
 .no-slots {
@@ -396,7 +463,7 @@ main {
     gap: 8px;
     border: 0;
     border-radius: 6px;
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
     font-weight: 700;
     text-decoration: none;
@@ -428,7 +495,7 @@ main {
     margin-bottom: 22px;
     place-items: center;
     border-radius: 50%;
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
     font-size: 30px;
 }
@@ -481,7 +548,7 @@ main {
     border-radius: 8px;
     background: var(--paper);
     text-align: center;
-    box-shadow: 0 22px 70px rgba(31, 45, 36, 0.1);
+    box-shadow: 0 22px 70px var(--shadow);
 }
 .type-chooser .host-avatar {
     margin: 0 auto 14px;
@@ -519,7 +586,7 @@ main {
 .type-card:hover,
 .type-card:focus-visible {
     border-color: var(--accent);
-    box-shadow: 0 8px 24px rgba(31, 45, 36, 0.1);
+    box-shadow: 0 8px 24px var(--shadow);
 }
 .type-card strong {
     font-size: 16px;
@@ -544,7 +611,7 @@ main {
     border-radius: 8px;
     background: var(--paper);
     text-align: center;
-    box-shadow: 0 22px 70px rgba(31, 45, 36, 0.1);
+    box-shadow: 0 22px 70px var(--shadow);
 }
 .booking-message > i {
     color: var(--muted);
@@ -570,7 +637,7 @@ main {
     place-items: center;
     border-radius: 50%;
     color: var(--danger);
-    background: #f8e9e7;
+    background: var(--danger-soft);
     font-size: 30px;
 }
 .cancellation-icon.canceled,
@@ -580,6 +647,7 @@ main {
 }
 .cancel-button {
     margin-top: 28px;
+    color: var(--on-danger);
     background: var(--danger);
 }
 .manage-button {

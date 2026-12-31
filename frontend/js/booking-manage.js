@@ -125,10 +125,17 @@ function canPublishBookingPage() {
     return false;
 }
 
+function selectedBookingTheme() {
+    return document.querySelector('input[name="booking-theme"]:checked')?.value || 'light';
+}
+
 function isBookingPageLive() {
     const slug = document.getElementById('booking-slug').value.trim();
     return (
-        document.getElementById('booking-enabled').checked && !!bookingProfile?.enabled && slug === bookingProfile.slug
+        document.getElementById('booking-enabled').checked &&
+        !!bookingProfile?.enabled &&
+        slug === bookingProfile.slug &&
+        selectedBookingTheme() === (bookingProfile.theme || 'light')
     );
 }
 
@@ -138,6 +145,7 @@ function collectBookingProfile() {
         displayName: document.getElementById('booking-display-name').value,
         photoUrl: document.getElementById('booking-photo-url').value.trim(),
         slug: document.getElementById('booking-slug').value,
+        theme: selectedBookingTheme(),
         timezone: document.getElementById('booking-timezone').value,
         weeklyHours: collectWeeklyHours(),
     };
@@ -160,7 +168,7 @@ async function confirmPublishBookingPage({ openPage = false } = {}) {
         title: turnOn ? 'Turn on bookings?' : 'Save changes?',
         text: turnOn
             ? 'Accept bookings is off, so your page is not public yet. Turn it on to continue. Any unsaved availability changes will be saved too.'
-            : 'Your page needs your latest availability changes. Save them to continue.',
+            : 'Your page needs your latest changes. Save them to continue.',
         showCancelButton: true,
         reverseButtons: true,
         confirmButtonText: `<i class="uil uil-check"></i> ${turnOn ? 'Turn on' : 'Save'} and ${action}`,
@@ -238,6 +246,8 @@ function populateBookingProfile(profile) {
     renderBookingPhotoPreview();
     document.getElementById('booking-url-prefix').textContent = `${window.location.origin}/book/`;
     document.getElementById('booking-slug').value = profile.slug || '';
+    const theme = document.querySelector(`input[name="booking-theme"][value="${profile.theme || 'light'}"]`);
+    if (theme) theme.checked = true;
     renderBookingTimezones(profile.timezone);
     renderWeeklyHours(profile.weeklyHours);
     renderEventTypes();

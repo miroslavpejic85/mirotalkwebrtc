@@ -1,6 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 
 const intervalSchema = new mongoose.Schema(
     {
@@ -17,6 +18,7 @@ const bookingProfileSchema = new mongoose.Schema(
         enabled: { type: Boolean, default: false },
         displayName: { type: String, required: true, trim: true, maxlength: 100 },
         photoUrl: { type: String, default: '', trim: true, maxlength: 2048 },
+        theme: { type: String, enum: BOOKING_THEMES, default: DEFAULT_BOOKING_THEME },
         title: { type: String, default: 'Meet with me', trim: true, maxlength: 120 },
         description: { type: String, default: '', trim: true, maxlength: 1000 },
         timezone: { type: String, required: true, default: 'UTC' },

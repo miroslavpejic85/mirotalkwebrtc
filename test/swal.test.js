@@ -240,16 +240,25 @@ for (const [file, title] of [
 
 function loadBookingPublish({ enabled = false, confirmed = true, saveError = null, blockTab = false } = {}) {
     const source = readFrontend('js/booking-manage.js');
-    const names = ['publicBookingUrl', 'isBookingPageLive', 'collectBookingProfile', 'confirmPublishBookingPage'];
+    const names = [
+        'publicBookingUrl',
+        'selectedBookingTheme',
+        'isBookingPageLive',
+        'collectBookingProfile',
+        'confirmPublishBookingPage',
+    ];
     const elements = {
         'booking-enabled': { checked: enabled },
         'booking-slug': { value: 'my-page' },
         'availability-form': { reportValidity: () => true },
     };
-    const state = { dialogs: [], saved: [], validation: [], messages: [], tab: null };
+    const state = { theme: 'light', dialogs: [], saved: [], validation: [], messages: [], tab: null };
     const context = {
         bookingProfile: { enabled: false, slug: 'my-page' },
-        document: { getElementById: (id) => (elements[id] ??= { value: '' }) },
+        document: {
+            getElementById: (id) => (elements[id] ??= { value: '' }),
+            querySelector: () => ({ value: state.theme }),
+        },
         window: {
             location: { origin: 'https://example.com' },
             open: () => {
@@ -330,6 +339,17 @@ test('a switch turned on but not saved asks to save, and sharing opens no tab', 
     assert.equal(await context.confirmPublishBookingPage(), true);
     assert.equal(state.dialogs[0].title, 'Save changes?');
     assert.equal(state.tab, null);
+});
+
+test('an unsaved theme is saved before the live page is previewed', async () => {
+    const { context, state } = loadBookingPublish({ enabled: true });
+    context.bookingProfile = { enabled: true, slug: 'my-page' };
+    assert.equal(context.isBookingPageLive(), true);
+    state.theme = 'dark';
+    assert.equal(context.isBookingPageLive(), false);
+    assert.equal(await context.confirmPublishBookingPage({ openPage: true }), true);
+    assert.equal(state.saved[0].theme, 'dark');
+    assert.equal(context.isBookingPageLive(), true);
 });
 
 function contrastWithWhite(hex) {

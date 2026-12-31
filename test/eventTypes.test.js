@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const CONTROLLER_PATH = path.resolve(__dirname, '../backend/controllers/bookings.js');
 const MODULES = {
@@ -30,7 +31,7 @@ function matches(doc, filter) {
     });
 }
 
-function load({ profile: profileOverrides = {}, types = [] } = {}) {
+function load({ profile: profileOverrides = {}, types = [], booking = {} } = {}) {
     const profile = {
         _id: 'profile_1',
         userId: 'host_1',
@@ -71,7 +72,7 @@ function load({ profile: profileOverrides = {}, types = [] } = {}) {
         },
     };
     const replacements = {
-        booking: {},
+        booking,
         profile: {
             findOne: (filter) => chain(matches(profile, filter) ? profile : null),
             async findOneAndUpdate(filter, update) {
@@ -123,6 +124,7 @@ function response() {
     };
 }
 
+const hash = crypto.createHash('sha256').update('guest-token').digest('hex');
 const host = { user: { email: 'host@example.com', username: 'host' } };
 
 test('a host without meeting types gets a default type copied from the old booking page', async (t) => {
@@ -214,4 +216,48 @@ test('the host photo accepts only https links and can be cleared', async (t) => 
     assert.equal(harness.profile.photoUrl, 'https://example.com/me.jpg');
     assert.equal((await save('')).statusCode, 200);
     assert.equal(harness.profile.photoUrl, '');
+});
+
+test('the booking page theme accepts only known themes', async (t) => {
+    const harness = load();
+    t.after(harness.cleanup);
+    const save = async (theme) => {
+        const res = response();
+        await harness.controller.updateProfile({ ...host, body: { theme } }, res);
+        return res.statusCode;
+    };
+
+    assert.equal(await save('dark'), 200);
+    for (const bad of ['neon', '', null, { $ne: 'light' }]) assert.equal(await save(bad), 400, String(bad));
+    assert.equal(harness.profile.theme, 'dark');
+});
+
+test('booking and manage links open in the host theme, anything else in the default', async (t) => {
+    const harness = load({
+        profile: { theme: 'ocean' },
+        booking: {
+            findOne: ({ cancelTokenHash }) => chain(cancelTokenHash === hash ? { profileId: 'profile_1' } : null),
+        },
+    });
+    t.after(harness.cleanup);
+    const { getPageTheme } = harness.controller;
+
+    assert.equal(await getPageTheme({ slug: 'miro' }), 'ocean');
+    assert.equal(await getPageTheme({ token: 'guest-token' }), 'ocean');
+    assert.equal(await getPageTheme({ token: 'wrong' }), 'light');
+    assert.equal(await getPageTheme({ slug: 'unknown' }), 'light');
+    harness.profile.theme = undefined;
+    assert.equal(await getPageTheme({ slug: 'miro' }), 'light');
+});
+
+test('a failed theme lookup still opens the booking page', async (t) => {
+    const harness = load({
+        booking: {
+            findOne: () => {
+                throw new Error('database down');
+            },
+        },
+    });
+    t.after(harness.cleanup);
+    assert.equal(await harness.controller.getPageTheme({ token: 'guest-token' }), 'light');
 });

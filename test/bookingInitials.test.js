@@ -21,10 +21,15 @@ function loadBooking() {
             if (!elements.has(id)) elements.set(id, makeElement());
             return elements.get(id);
         },
+        querySelector: () => makeElement(),
     };
     const context = {
-        window: { location: { pathname: '/book/cancel/token' } },
+        window: {
+            location: { pathname: '/book/cancel/token' },
+            matchMedia: () => ({ addEventListener() {} }),
+        },
         document,
+        getComputedStyle: () => ({ getPropertyValue: () => '' }),
         axios: {
             get: async () => {
                 throw new Error('unused');
