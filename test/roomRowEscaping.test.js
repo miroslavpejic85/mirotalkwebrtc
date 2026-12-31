@@ -85,6 +85,35 @@ test('event rooms show a badge and lock what the event controls', () => {
     assert.doesNotMatch(html, /id="1_room"[^>]* readonly/);
 });
 
+test('room quick filters select by date, guest booking or event', () => {
+    const context = {
+        window: {
+            __roomLinks: { a: { booking: { id: 'b1' }, event: null }, b: { booking: null, event: { id: 'e1' } } },
+        },
+    };
+    vm.runInNewContext(['getRoomLink', 'roomMatchesFilter'].map(extractFunction).join('\n'), context);
+    const today = new Date().toISOString().split('T')[0];
+    const rows = [
+        ['a', '2999-01-01'],
+        ['b', today],
+        ['c', '2000-01-01'],
+    ].map(([id, value]) => ({ id, querySelector: () => ({ value }) }));
+    const matches = (filter) =>
+        rows
+            .filter((row) => context.roomMatchesFilter(row, filter))
+            .map((row) => row.id)
+            .join('');
+
+    assert.deepEqual(['all', 'today', 'upcoming', 'past', 'booked', 'events'].map(matches), [
+        'abc',
+        'b',
+        'ab',
+        'c',
+        'a',
+        'b',
+    ]);
+});
+
 test('email validators reject markup in quoted local parts', () => {
     const markup = `"${PAYLOAD}"@example.com`;
     assert.deepEqual(validateEmailList([markup]).invalid, [markup]);

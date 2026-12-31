@@ -339,6 +339,7 @@ dataTable.on('draw', function () {
     initVisibleRowsFlatpickr();
     initVisibleRowsToolTips();
     initCustomDropdowns(myTable);
+    updateRoomFilterCounts();
 });
 
 const usersDataTable = $('#usersTable').DataTable({
@@ -4004,6 +4005,8 @@ function getFilterLabel() {
     if (filter === 'today') return "today's";
     if (filter === 'upcoming') return 'upcoming';
     if (filter === 'past') return 'past';
+    if (filter === 'booked') return 'booked';
+    if (filter === 'events') return 'event';
     return 'all';
 }
 
@@ -4905,29 +4908,39 @@ function debouncedLoadStats() {
 }
 
 // Filter chips for rooms table
+function roomMatchesFilter(row, filter) {
+    if (filter === 'all') return true;
+    if (filter === 'booked') return !!getRoomLink(row.id, 'booking');
+    if (filter === 'events') return !!getRoomLink(row.id, 'event');
+    const today = new Date().toISOString().split('T')[0];
+    const date = row.querySelector('.flatpickr-date')?.value || '';
+    if (filter === 'today') return date === today;
+    if (filter === 'upcoming') return date >= today;
+    return date < today;
+}
+
+function updateRoomFilterCounts() {
+    const rows = dataTable.rows().nodes().toArray();
+    document.querySelectorAll('.filter-chip').forEach((chip) => {
+        const { filter } = chip.dataset;
+        const count = rows.filter((row) => roomMatchesFilter(row, filter)).length;
+        chip.querySelector('.filter-count').textContent = `(${count})`;
+        // Booked and Events only appear for users who have them.
+        if (filter === 'booked' || filter === 'events') {
+            chip.hidden = !count && !chip.classList.contains('active');
+        }
+    });
+}
+
+$.fn.dataTable.ext.search.push((settings, data, dataIndex) => {
+    if (settings.nTable.id !== 'myTable') return true;
+    return roomMatchesFilter(dataTable.row(dataIndex).node(), getActiveFilter());
+});
+
 document.querySelectorAll('.filter-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
         document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
         chip.classList.add('active');
-        const filter = chip.dataset.filter;
-        const today = new Date().toISOString().split('T')[0];
-
-        // Remove any previously pushed custom filter
-        $.fn.dataTable.ext.search = $.fn.dataTable.ext.search.filter((fn) => !fn._isRoomFilter);
-
-        if (filter !== 'all') {
-            const filterFn = function (settings, data, dataIndex) {
-                const row = dataTable.row(dataIndex).node();
-                const dateInput = row ? row.querySelector('.flatpickr-date') : null;
-                const rowDate = dateInput ? dateInput.value : '';
-                if (filter === 'today') return rowDate === today;
-                if (filter === 'upcoming') return rowDate >= today;
-                if (filter === 'past') return rowDate < today;
-                return true;
-            };
-            filterFn._isRoomFilter = true;
-            $.fn.dataTable.ext.search.push(filterFn);
-        }
         dataTable.draw();
     });
 });

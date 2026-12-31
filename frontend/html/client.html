@@ -638,10 +638,22 @@
                     </div>
 
                     <div id="filterBar" class="filter-bar">
-                        <button class="filter-chip active" data-filter="all">All</button>
-                        <button class="filter-chip" data-filter="today">Today</button>
-                        <button class="filter-chip" data-filter="upcoming">Upcoming</button>
-                        <button class="filter-chip" data-filter="past">Past</button>
+                        <button class="filter-chip active" data-filter="all">
+                            All <span class="filter-count"></span>
+                        </button>
+                        <button class="filter-chip" data-filter="today">
+                            Today <span class="filter-count"></span>
+                        </button>
+                        <button class="filter-chip" data-filter="upcoming">
+                            Upcoming <span class="filter-count"></span>
+                        </button>
+                        <button class="filter-chip" data-filter="past">Past <span class="filter-count"></span></button>
+                        <button class="filter-chip" data-filter="booked" hidden>
+                            Booked <span class="filter-count"></span>
+                        </button>
+                        <button class="filter-chip" data-filter="events" hidden>
+                            Events <span class="filter-count"></span>
+                        </button>
                     </div>
 
                     <div id="emptyState" class="empty-state">
