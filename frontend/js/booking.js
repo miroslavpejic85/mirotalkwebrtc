@@ -17,12 +17,6 @@ const confirmButtonHtml = () =>
         ? `<i class="uil uil-calendar-check"></i> ${t('booking.confirmNewTime')}`
         : `<i class="uil uil-calendar-check"></i> ${t('booking.confirmBooking')}`;
 
-// Keeps the browser toolbar in the theme's background colour, also when an Auto theme switches.
-function syncBrowserColor() {
-    const canvas = getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim();
-    if (canvas) document.querySelector('meta[name="theme-color"]').content = canvas;
-}
-
 function announceBookingStatus(message) {
     const status = document.getElementById('booking-status');
     status.textContent = message;
@@ -446,8 +440,5 @@ document.getElementById('reschedule-start').addEventListener('click', async () =
     document.getElementById('booking-loading').hidden = false;
     await loadPublicBooking();
 });
-
-syncBrowserColor();
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBrowserColor);
 
 isCancellationPage ? loadCancellation() : loadBookingEntry();

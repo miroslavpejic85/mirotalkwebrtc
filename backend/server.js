@@ -28,6 +28,7 @@ const oidc = require('./routes/oidc');
 const stripe = require('./routes/stripe');
 const controllersStripe = require('./controllers/stripe');
 const { getPageTheme } = require('./controllers/bookings');
+const { getEventPageTheme } = require('./controllers/events');
 const { requireSubscription } = require('./middleware/saas');
 const config = require('./config');
 const ngrok = require('./common/ngrok');
@@ -248,8 +249,8 @@ mongoose
 
         app.get('/book/:slug/:type', sendBookingPage);
 
-        app.get('/event/:slug', (req, res) => {
-            htmlInjector.injectHtml(eventPage, res);
+        app.get('/event/:slug', async (req, res) => {
+            htmlInjector.injectHtml(eventPage, res, { APP_EVENT_THEME: await getEventPageTheme(req.params.slug) });
         });
 
         app.get('/config', isOidcEnabled() ? requiresAuth() : auth, (req, res) => {

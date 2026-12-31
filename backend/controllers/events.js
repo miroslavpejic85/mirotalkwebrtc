@@ -1,9 +1,11 @@
 'use strict';
 
 const crypto = require('crypto');
+const BookingProfile = require('../models/bookingProfile');
 const Event = require('../models/event');
 const Room = require('../models/room');
 const User = require('../models/users');
+const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 const { normalizeTimezone, zonedDateTimeToUtc, getZonedParts } = require('../common/schedule');
 const { roomAccessError } = require('../common/roomAccess');
 const { isOwnerEntitled } = require('../middleware/saas');
@@ -47,6 +49,7 @@ function eventPayload(event, room, organizer) {
         timezone: event.timezone,
         duration: event.duration,
         roomType: event.roomType,
+        theme: event.theme || DEFAULT_BOOKING_THEME,
         published: event.published,
         roomUrl: room ? roomUrl(room) : '',
         organizer: organizer?.username || '',
@@ -85,6 +88,17 @@ function textInput(body) {
     return { title, description, imageUrl };
 }
 
+function themeInput(body, fallback) {
+    if (body.theme === undefined) return { theme: fallback };
+    if (!BOOKING_THEMES.includes(body.theme)) return { error: 'Select a valid event page theme' };
+    return { theme: body.theme };
+}
+
+async function hostTheme(userId) {
+    const profile = await BookingProfile.findOne({ userId }).select('theme').lean();
+    return profile?.theme || DEFAULT_BOOKING_THEME;
+}
+
 function localSchedule(instant, timezone) {
     const parts = getZonedParts(instant, timezone);
     return {
@@ -105,6 +119,8 @@ async function createEvent(req, res) {
         const roomType = ROOM_TYPES.has(req.body.roomType) ? req.body.roomType : 'SFU';
         const accessError = roomAccessError(owner, { type: roomType });
         if (accessError) return res.status(403).json({ message: accessError });
+        const appearance = themeInput(req.body, await hostTheme(String(owner._id)));
+        if (appearance.error) return res.status(400).json({ message: appearance.error });
         const roomName = `event-${crypto.randomBytes(12).toString('hex')}`;
 
         room = await Room.create({
@@ -136,6 +152,7 @@ async function createEvent(req, res) {
             timezone: schedule.timezone,
             duration: schedule.duration,
             roomType,
+            theme: appearance.theme,
             published: req.body.published !== false,
         });
         res.status(201).json(eventPayload(event, room, owner));
@@ -175,6 +192,8 @@ async function updateEvent(req, res) {
         const roomType = ROOM_TYPES.has(req.body.roomType) ? req.body.roomType : event.roomType;
         const accessError = roomType !== event.roomType && roomAccessError(owner, { type: roomType });
         if (accessError) return res.status(403).json({ message: accessError });
+        const appearance = themeInput(req.body, event.theme);
+        if (appearance.error) return res.status(400).json({ message: appearance.error });
 
         Object.assign(event, {
             title: text.title,
@@ -184,6 +203,7 @@ async function updateEvent(req, res) {
             timezone: schedule.timezone,
             duration: schedule.duration,
             roomType,
+            theme: appearance.theme,
             published: req.body.published !== false,
         });
         let room = await Room.findById(event.roomId);
@@ -225,6 +245,18 @@ async function deleteEvent(req, res) {
     }
 }
 
+// Theme for the event page HTML, known before the page loads so visitors never see the wrong colours flash.
+// Any failure falls back to the default: the page itself reports unknown links and errors.
+async function getEventPageTheme(slug) {
+    try {
+        const event = await Event.findOne({ slug, published: true }).select('theme').lean();
+        return BOOKING_THEMES.includes(event?.theme) ? event.theme : DEFAULT_BOOKING_THEME;
+    } catch (error) {
+        log.warn('Event page theme lookup failed', error.message);
+        return DEFAULT_BOOKING_THEME;
+    }
+}
+
 async function getPublicEvent(req, res) {
     try {
         const event = await Event.findOne({ slug: req.params.slug, published: true }).lean();
@@ -249,8 +281,10 @@ module.exports = {
     updateEvent,
     deleteEvent,
     getPublicEvent,
+    getEventPageTheme,
     localSchedule,
     roomUrl,
     scheduleInput,
     textInput,
+    themeInput,
 };

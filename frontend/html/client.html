@@ -1110,6 +1110,42 @@
                                         ></span
                                     >
                                 </label>
+                                <fieldset class="booking-themes full-width" aria-describedby="event-theme-hint">
+                                    <legend data-i18n="client.theme">Theme</legend>
+                                    <div class="booking-theme-options">
+                                        <label class="booking-theme"
+                                            ><input type="radio" name="event-theme" value="light" checked /><span
+                                                class="booking-theme-swatch booking-theme-light"
+                                                aria-hidden="true"
+                                                ><i></i></span
+                                            ><span data-i18n="client.light">Light</span></label
+                                        >
+                                        <label class="booking-theme"
+                                            ><input type="radio" name="event-theme" value="dark" /><span
+                                                class="booking-theme-swatch booking-theme-dark"
+                                                aria-hidden="true"
+                                                ><i></i></span
+                                            ><span data-i18n="client.dark">Dark</span></label
+                                        >
+                                        <label class="booking-theme"
+                                            ><input type="radio" name="event-theme" value="auto" /><span
+                                                class="booking-theme-swatch booking-theme-auto"
+                                                aria-hidden="true"
+                                                ><i></i></span
+                                            ><span data-i18n="client.auto">Auto</span></label
+                                        >
+                                        <label class="booking-theme"
+                                            ><input type="radio" name="event-theme" value="ocean" /><span
+                                                class="booking-theme-swatch booking-theme-ocean"
+                                                aria-hidden="true"
+                                                ><i></i></span
+                                            ><span data-i18n="client.ocean">Ocean</span></label
+                                        >
+                                    </div>
+                                    <p id="event-theme-hint" data-i18n="client.visitorsSeeThisThemeOnThe">
+                                        Visitors see this theme on the event page. Auto follows their device.
+                                    </p>
+                                </fieldset>
                             </div>
                             <div class="events-form-actions">
                                 <button

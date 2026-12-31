@@ -3,6 +3,7 @@
 let managedEvents = [];
 let eventsLoaded = false;
 let eventsCanManage = true;
+let hostEventTheme = 'light';
 
 async function resolveEventPlanAccess() {
     const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
@@ -77,6 +78,20 @@ function initEventFlatpickr() {
     }
 }
 
+function setEventTheme(theme) {
+    const option = document.querySelector(`input[name="event-theme"][value="${theme || 'light'}"]`);
+    if (option) option.checked = true;
+}
+
+// New events start with the theme of the host's booking page.
+async function loadHostEventTheme() {
+    try {
+        hostEventTheme = (await bookingGetProfile()).theme || 'light';
+    } catch (_) {
+        hostEventTheme = 'light';
+    }
+}
+
 function resetEventForm() {
     document.getElementById('event-form').reset();
     document.getElementById('event-id').value = '';
@@ -88,6 +103,7 @@ function resetEventForm() {
     document.getElementById('event-room-type').value = 'SFU';
     document.getElementById('event-date')._flatpickr?.setDate(new Date().toISOString().slice(0, 10), false);
     document.getElementById('event-time')._flatpickr?.setDate(currentTimeHHmmRoundedTo5(), false);
+    setEventTheme(bookingProfile?.theme || hostEventTheme);
     renderEventTimezones();
 }
 
@@ -119,6 +135,7 @@ function editEvent(event) {
     renderEventTimezones(event.timezone);
     document.getElementById('event-duration').value = String(event.duration);
     document.getElementById('event-room-type').value = event.roomType;
+    setEventTheme(event.theme);
     document.getElementById('event-published').checked = event.published;
     document.getElementById('event-form-title').textContent = t('events.editEvent');
     document.getElementById('event-save').innerHTML = `<i class="uil uil-check"></i> ${t('events.saveChanges')}`;
@@ -192,6 +209,10 @@ window.loadEvents = async function () {
         initEventFlatpickr();
         resetEventForm();
         applyEventPlanAccess(await resolveEventPlanAccess());
+        if (eventsCanManage && !bookingProfile) {
+            await loadHostEventTheme();
+            setEventTheme(hostEventTheme);
+        }
         eventsLoaded = true;
     }
     await refreshEvents();
@@ -218,6 +239,7 @@ document.getElementById('event-form').addEventListener('submit', async () => {
         timezone: document.getElementById('event-timezone').value,
         duration: Number(document.getElementById('event-duration').value),
         roomType: document.getElementById('event-room-type').value,
+        theme: document.querySelector('input[name="event-theme"]:checked')?.value,
         published: document.getElementById('event-published').checked,
     };
     const buttonHtml = button.innerHTML;

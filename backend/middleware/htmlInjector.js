@@ -65,6 +65,7 @@ class HtmlInjector {
             APP_FEATURE_EMAIL_KEY: remindersEnabled ? 'home.automaticEmailReminders' : 'home.inviteWithASingleLink',
             APP_FEATURE_EMAIL: remindersEnabled ? 'Automatic email reminders' : 'Invite with a single link',
             APP_BOOKING_THEME: DEFAULT_BOOKING_THEME,
+            APP_EVENT_THEME: DEFAULT_BOOKING_THEME,
             OG_TYPE: this.config?.OG?.type || 'app-webrtc',
             OG_SITE_NAME: this.config?.OG?.siteName || 'MiroTalk WEB',
             OG_TITLE: this.config?.OG?.title || 'MiroTalk WEB - Open Source WebRTC Video SaaS Platform',

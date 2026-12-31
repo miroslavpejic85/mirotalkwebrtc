@@ -14,7 +14,7 @@
     min-height: 220px;
     max-height: 460px;
     margin: 0;
-    background: #e8ece6;
+    background: var(--panel);
     overflow: hidden;
 }
 

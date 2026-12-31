@@ -55,24 +55,28 @@ test('auto uses the dark theme values on dark devices', () => {
     assert.deepEqual(tokens("html[data-theme='auto']"), tokens("html[data-theme='dark']"));
 });
 
-test('the settings offer every booking theme', () => {
-    const offered = [...read('html/client.html').matchAll(/name="booking-theme" value="([a-z]+)"/g)];
-    assert.deepEqual(
-        offered.map((match) => match[1]),
-        BOOKING_THEMES
-    );
+test('the booking settings and the event form offer every theme', () => {
+    for (const name of ['booking-theme', 'event-theme']) {
+        const offered = [...read('html/client.html').matchAll(new RegExp(`name="${name}" value="([a-z]+)"`, 'g'))];
+        assert.deepEqual(
+            offered.map((match) => match[1]),
+            BOOKING_THEMES
+        );
+    }
 });
 
 test('the page theme applies to one response only', () => {
     const injector = Object.create(HtmlInjector.prototype);
     injector.injectData = injector.getInjectData();
-    injector.cache = { booking: read('html/booking.html') };
-    const render = (pageData) => {
+    injector.cache = { booking: read('html/booking.html'), event: read('html/event.html') };
+    const render = (pageData, page = 'booking') => {
         let body;
-        injector.injectHtml('booking', { headersSent: false, send: (value) => (body = value) }, pageData);
+        injector.injectHtml(page, { headersSent: false, send: (value) => (body = value) }, pageData);
         return body;
     };
 
     assert.match(render({ APP_BOOKING_THEME: 'dark' }), /<html lang="en" data-theme="dark">/);
     assert.match(render(), /<html lang="en" data-theme="light">/);
+    assert.match(render({ APP_EVENT_THEME: 'ocean' }, 'event'), /<html lang="en" data-theme="ocean">/);
+    assert.match(render(undefined, 'event'), /<html lang="en" data-theme="light">/);
 });
