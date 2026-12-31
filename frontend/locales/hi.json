@@ -651,6 +651,7 @@
         "smallMeetingP2p": "छोटी मीटिंग · P2P",
         "smsInvitation": "SMS आमंत्रण",
         "smsMeetingInvitationSentSid": "मीटिंग का SMS आमंत्रण भेजा गया: {{sid}}",
+        "sortBy": "इसके अनुसार क्रमबद्ध करें",
         "status": {
             "accepted": "स्वीकार किया",
             "active": "सक्रिय",

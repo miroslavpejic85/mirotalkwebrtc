@@ -651,6 +651,7 @@
         "smallMeetingP2p": "Small meeting · P2P",
         "smsInvitation": "SMS Invitation",
         "smsMeetingInvitationSentSid": "SMS Meeting Invitation Sent: {{sid}}",
+        "sortBy": "Sort by",
         "status": {
             "accepted": "accepted",
             "active": "active",

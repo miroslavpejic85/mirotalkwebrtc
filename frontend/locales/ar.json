@@ -703,6 +703,7 @@
         "smallMeetingP2p": "اجتماع صغير · P2P",
         "smsInvitation": "دعوة عبر SMS",
         "smsMeetingInvitationSentSid": "تم إرسال دعوة الاجتماع عبر SMS: {{sid}}",
+        "sortBy": "ترتيب حسب",
         "status": {
             "accepted": "مقبول",
             "active": "نشط",

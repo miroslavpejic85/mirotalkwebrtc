@@ -664,6 +664,7 @@
         "smallMeetingP2p": "Reunião pequena · P2P",
         "smsInvitation": "Convite por SMS",
         "smsMeetingInvitationSentSid": "Convite de reunião por SMS enviado: {{sid}}",
+        "sortBy": "Ordenar por",
         "status": {
             "accepted": "aceito",
             "active": "ativo",

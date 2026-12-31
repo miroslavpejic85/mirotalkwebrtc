@@ -638,6 +638,7 @@
         "smallMeetingP2p": "小型会议 · P2P",
         "smsInvitation": "短信邀请",
         "smsMeetingInvitationSentSid": "短信会议邀请已发送：{{sid}}",
+        "sortBy": "排序方式",
         "status": {
             "accepted": "已接受",
             "active": "有效",

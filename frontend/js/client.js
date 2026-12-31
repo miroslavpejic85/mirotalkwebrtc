@@ -61,7 +61,6 @@ const navCMELabel = document.getElementById('navCMELabel');
 const navLKLabel = document.getElementById('navLKLabel');
 const navRNDLabel = document.getElementById('navRNDLabel');
 
-const tableAppName = document.getElementById('tableAppName');
 const rowAppName = document.getElementById('rowAppName');
 
 const myProfile = document.getElementById('myProfile');
@@ -282,19 +281,39 @@ const dataTableLanguage = {
 // Fewer page numbers on phones, so that larger ones still fit on one line.
 if (isMobile) $.fn.DataTable.ext.pager.numbers_length = 5;
 
+// Rooms are sorted by the values of their fields: the cells hold HTML that starts with the room id.
+$.fn.dataTable.ext.order['room-field'] = function (settings, column) {
+    return this.api()
+        .column(column, { order: 'index' })
+        .nodes()
+        .map((cell) => {
+            const { value } = cell.querySelector('input');
+            if (!cell.classList.contains('room-date-cell')) return value;
+            return `${value} ${cell.parentNode.querySelector('.flatpickr-time').value}`;
+        });
+};
+
+// Past rooms stay after the others in both directions, so the first page always shows meetings to join.
+function compareRoomDates(a, b, direction) {
+    const today = new Date().toISOString().split('T')[0];
+    return (a < today) - (b < today) || direction * a.localeCompare(b);
+}
+$.fn.dataTable.ext.type.order['room-date-asc'] = (a, b) => compareRoomDates(a, b, 1);
+$.fn.dataTable.ext.type.order['room-date-desc'] = (a, b) => compareRoomDates(a, b, -1);
+
 const dataTable = $('#myTable').DataTable({
     language: dataTableLanguage,
     searching: true,
     paging: true,
-    pageLength: 10,
+    // 12 fills the last line of cards in 2, 3 or 4 columns
+    pageLength: isMobile ? 10 : 12,
     lengthChange: false,
     pagingType: 'simple_numbers',
     info: false,
-    responsive: true,
-    scrollX: true,
+    autoWidth: false,
     order: [[4, 'asc']],
     createdRow(row) {
-        const mobileCellMeta = [
+        const cellMeta = [
             ['room-type-cell', t('client.meetingType')],
             ['room-title-cell', t('client.meetingTitle')],
             ['room-email-cell', t('common.email')],
@@ -307,14 +326,17 @@ const dataTable = $('#myTable').DataTable({
             ['room-actions-cell', t('client.actions')],
         ];
 
-        mobileCellMeta.forEach(([className, label], index) => {
+        cellMeta.forEach(([className, label], index) => {
             const cell = row.cells[index];
             if (!cell) return;
             cell.classList.add(className);
             cell.dataset.label = label;
+            const dropdown = cell.querySelector('.custom-dropdown');
+            dropdown?.setAttribute('role', 'group');
+            dropdown?.setAttribute('aria-label', label);
         });
 
-        // Phones only (see client.css): shows the email, phone and room of the card.
+        // Shows the email, phone and room of the card.
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.className = 'room-details-toggle';
@@ -324,37 +346,32 @@ const dataTable = $('#myTable').DataTable({
         row.querySelector('.room-title-cell').append(toggle);
     },
     columnDefs: [
-        { width: '8%', targets: 0 },
-        { width: '8%', targets: 1 },
-        { width: '16%', targets: 2 },
-        { width: '8%', targets: 3 },
-        { width: '8%', targets: 4 },
-        { width: '7%', targets: 5 },
-        { width: '7%', targets: 6 },
-        { width: '16%', targets: 7 },
-        { width: '8%', targets: 8 },
-        { width: '14%', targets: 9 },
         {
             targets: [0, 7],
             render: dropdownSearchRender,
         },
         {
-            targets: [0, 1, 2, 3, 4, 6, 7],
+            targets: [0, 1, 2, 3, 7],
             type: 'string',
-            searchable: true,
+            orderDataType: 'room-field',
+        },
+        {
+            targets: 4,
+            type: 'room-date',
+            orderDataType: 'room-field',
+        },
+        {
+            targets: 6,
+            type: 'num',
+            orderDataType: 'room-field',
         },
         {
             targets: [5, 8, 9],
             orderable: false,
             searchable: false,
         },
-        {
-            targets: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-            className: 'dt-body-justify',
-        },
     ], // [MiroTalk, Tag, Email, Phone, Date, Time, Duration, Room, Recurring, Actions]
 });
-$('#myTable').css('width', '100%');
 
 dataTable.on('draw', function () {
     initVisibleRowsFlatpickr();
@@ -600,7 +617,6 @@ function loadConfig(cfg) {
     navCMELabel.textContent = config.MiroTalk.CME?.Label || 'MiroTalk CME';
     navLKLabel.textContent = config.MiroTalk.LK?.Label || 'MiroTalk LK';
     navRNDLabel.textContent = config.MiroTalk.RND?.Label || 'MiroTalk RND';
-    tableAppName.textContent = appName;
     rowAppName.textContent = appName;
     syncNavTooltips();
 }
@@ -2487,7 +2503,7 @@ async function loadRooms({ keepUnsaved = false } = {}) {
         else if (obj.date === today) rowNode.classList.add('room-today');
     });
     toggleRoomsList(rooms.length > 0);
-    dataTable.columns.adjust().draw(false);
+    dataTable.draw(false);
     return rooms;
 }
 
@@ -2863,7 +2879,7 @@ function getRow(obj) {
         );
     }
 
-    let rooms = `<input id="${obj._id}_room" type="text" placeholder="${t('client.roomName')}" name="room" value="${escapeHtml(obj.room)}"${isPast ? ' readonly' : ''}/>`;
+    let rooms = `<input id="${obj._id}_room" type="text" aria-label="${t('client.roomName')}" placeholder="${t('client.roomName')}" name="room" value="${escapeHtml(obj.room)}"${isPast ? ' readonly' : ''}/>`;
 
     if (!user.allowedRoomsALL) {
         const roomOptions = user.allowedRooms.map((room) => ({ value: room, label: room }));

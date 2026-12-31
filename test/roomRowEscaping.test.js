@@ -132,3 +132,15 @@ test('email validators reject markup in quoted local parts', () => {
         assert.equal(isValidEmail(email), true);
     }
 });
+
+test('rooms sort by date in both directions with past ones last', () => {
+    const context = {};
+    vm.runInNewContext(extractFunction('compareRoomDates'), context);
+    const sort = (direction) =>
+        ['2999-01-02 09:00', '2000-01-01 10:00', '2999-01-01 14:00', '2999-01-01 09:30'].sort((a, b) =>
+            context.compareRoomDates(a, b, direction)
+        );
+
+    assert.deepEqual(sort(1), ['2999-01-01 09:30', '2999-01-01 14:00', '2999-01-02 09:00', '2000-01-01 10:00']);
+    assert.deepEqual(sort(-1), ['2999-01-02 09:00', '2999-01-01 14:00', '2999-01-01 09:30', '2000-01-01 10:00']);
+});

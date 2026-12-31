@@ -2156,90 +2156,17 @@ body.dark .dash-content .boxes .box:hover {
     transition: var(--tran-03);
 }
 
-/* Base table styling for larger screens */
-#myTable {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    background-color: var(--panel-color);
-    color: var(--text-color);
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-}
-
-#myTable thead tr:first-child th:first-child {
-    border-start-start-radius: 12px;
-}
-
-#myTable thead tr:first-child th:last-child {
-    border-start-end-radius: 12px;
-}
-
-#myTable tbody tr:last-child td:first-child {
-    border-end-start-radius: 12px;
-}
-
-#myTable tbody tr:last-child td:last-child {
-    border-end-end-radius: 12px;
-}
-
-#myTable th,
-#myTable td {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border-color);
-    border-inline-end: none;
-    border-inline-start: none;
-    border-top: none;
-    text-align: start;
-    font-size: 14px;
-    word-wrap: break-word;
-}
-
-#myTable th {
-    background-color: var(--box1-color);
-    color: var(--text-color);
-    font-weight: 600;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    padding: 10px 16px;
-}
-
-#myTable tbody tr {
-    transition: background-color 0.15s ease;
-}
-
-#myTable tbody tr:last-child td {
-    border-bottom: none;
-}
-
-#myTable tbody tr:nth-child(even) {
-    background-color: var(--tr-child-color);
-}
-
-#myTable tbody tr:hover {
-    background-color: var(--hover-bg-subtle);
-}
-
-body.dark #myTable tbody tr:hover {
-    background-color: var(--hover-bg-subtle);
-}
-
 /* Keep row controls reachable while wide editable tables scroll horizontally. */
 @media (min-width: 561px) {
-    #myTable_wrapper #myTable,
     #usersTable_wrapper #usersTable {
         overflow: visible;
     }
 
-    #myTable_wrapper .dataTables_scrollBody,
     #usersTable_wrapper .dataTables_scrollBody {
         overscroll-behavior-inline: contain;
         scrollbar-gutter: stable;
     }
 
-    #myTable th:last-child,
-    #myTable td:last-child,
     #usersTable th:last-child,
     #usersTable td:last-child {
         position: sticky;
@@ -2248,23 +2175,19 @@ body.dark #myTable tbody tr:hover {
         box-shadow: -10px 0 14px -14px rgba(15, 23, 42, 0.55);
     }
 
-    #myTable th:last-child,
     #usersTable th:last-child {
         z-index: 3;
         background-color: var(--box1-color);
     }
 
-    #myTable td:last-child,
     #usersTable td:last-child {
         background-color: var(--panel-color);
     }
 
-    #myTable tbody tr:nth-child(even) td:last-child,
     #usersTable tbody tr:nth-child(even) td:last-child {
         background-color: var(--tr-child-color);
     }
 
-    #myTable tbody tr:hover td:last-child,
     #usersTable tbody tr:hover td:last-child {
         background-color: color-mix(in srgb, var(--panel-color) 94%, var(--color-hover));
     }
@@ -3750,19 +3673,19 @@ td .custom-dropdown-option {
 /* DataTable sort indicators */
 #myTable th.sorting::after,
 #usersTable th.sorting::after {
-    content: ' \u2195';
+    content: '\2195';
     opacity: 0.3;
     font-size: 10px;
 }
 #myTable th.sorting_asc::after,
 #usersTable th.sorting_asc::after {
-    content: ' \u2191';
+    content: '\2191';
     opacity: 0.8;
     font-size: 10px;
 }
 #myTable th.sorting_desc::after,
 #usersTable th.sorting_desc::after {
-    content: ' \u2193';
+    content: '\2193';
     opacity: 0.8;
     font-size: 10px;
 }
@@ -4183,23 +4106,10 @@ body.dark .nav-links li button.active .link-name {
 
 /* Row date status highlighting */
 tr.room-past td {
-    color: var(--text-color);
-    opacity: 0.45;
     pointer-events: none;
 }
 tr.room-past td:last-child {
-    opacity: 1;
     pointer-events: auto;
-}
-tr.room-past td input,
-tr.room-past td .custom-dropdown {
-    color: inherit;
-}
-tr.room-today {
-    border-inline-start: 3px solid var(--accent-color);
-}
-tr.room-today td:first-child {
-    padding-inline-start: 13px;
 }
 
 /* Danger styling for Delete All */
@@ -4967,13 +4877,11 @@ body.dark .top-workspace .demo-badge {
     text-transform: none;
 }
 
-#myTable,
 #usersTable {
     border-radius: 8px;
     overflow: hidden;
 }
 
-#myTable th,
 #usersTable th {
     height: 42px;
     padding: 10px 14px;
@@ -4981,7 +4889,6 @@ body.dark .top-workspace .demo-badge {
     font-size: 10px;
 }
 
-#myTable td,
 #usersTable td {
     padding: 13px 14px;
     font-size: 13px;
@@ -6434,7 +6341,6 @@ body.dark #usersTable td .user-plan-badge.yearly {
 }
 
 @media (max-width: 560px) {
-    #myTable td,
     #usersTable td {
         width: 100%;
     }
@@ -7053,252 +6959,286 @@ body.dark .dash-content .boxes .box:hover {
     text-align: center;
 }
 
-/* Rooms table: keep schedule data readable; the table scrolls horizontally when space runs out */
-@media (min-width: 561px) {
-    #myTable th,
-    #myTable td {
-        padding-inline-end: 8px;
-        padding-inline-start: 8px;
-    }
+/* Rooms: each row is a card led by its title and schedule; contact and room stay under Details.
+   One column on phones, a grid that fills the available width on larger screens. */
+#myTable {
+    --room-control-size: 36px;
+    --room-text-size: 14px;
+    --room-title-size: 16px;
+    --room-card-padding: 16px;
+    display: block;
+    width: 100%;
+}
 
-    #myTable td input {
-        overflow: hidden;
-        font-size: 13px;
-        text-overflow: ellipsis;
-    }
+#myTable thead {
+    display: none;
+}
 
-    #myTable .room-title-cell input,
-    #myTable .room-email-cell input,
-    #myTable .room-phone-cell input,
-    #myTable .room-name-cell input {
-        min-width: 84px;
-    }
+#myTable tbody {
+    display: block;
+}
 
-    #myTable .room-date-cell input {
-        min-width: 92px;
-    }
+#myTable tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: var(--room-card-padding);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background-color: var(--panel-color);
+    box-shadow: var(--shadow-sm);
+}
 
-    #myTable .room-time-cell input {
-        min-width: 56px;
+/* Cards are already separated, so they need no zebra stripes */
+#myTable tbody tr:nth-child(even) {
+    background-color: var(--panel-color) !important;
+}
+
+#myTable tbody td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+}
+
+#myTable tbody td.dataTables_empty {
+    grid-column: 1 / -1;
+    padding: 16px 0;
+    text-align: center;
+}
+
+#myTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--black-light-color);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+#myTable td.room-title-cell::before,
+#myTable td.recurring-cell::before,
+#myTable td.room-actions-cell::before {
+    display: none;
+}
+
+/* The title, its badge and the Details button are placed in the card grid on their own */
+#myTable tbody .room-title-cell {
+    display: contents;
+}
+
+#myTable .room-link-badge {
+    order: 2;
+    grid-column: 1;
+    align-self: start;
+    margin: 0;
+}
+
+#myTable .recurring-cell {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 8px;
+    text-align: start;
+}
+
+#myTable .room-date-cell {
+    order: 4;
+    grid-column: 1;
+}
+
+#myTable .room-time-cell {
+    order: 5;
+}
+
+#myTable .room-duration-cell {
+    order: 6;
+}
+
+#myTable .room-type-cell {
+    order: 7;
+}
+
+#myTable .room-details-toggle {
+    order: 8;
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--room-control-size);
+    margin-block: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--accent-text);
+    background: transparent;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#myTable .room-details-toggle i {
+    color: inherit;
+    font-size: 20px;
+    transition: transform 0.2s ease;
+}
+
+#myTable .room-details-toggle[aria-expanded='true'] i {
+    transform: rotate(180deg);
+}
+
+#myTable .room-email-cell,
+#myTable .room-phone-cell,
+#myTable .room-name-cell {
+    order: 9;
+    grid-column: 1 / -1;
+}
+
+#myTable tr:not(.room-details-open) .room-email-cell,
+#myTable tr:not(.room-details-open) .room-phone-cell,
+#myTable tr:not(.room-details-open) .room-name-cell {
+    display: none;
+}
+
+#myTable .room-actions-cell {
+    order: 10;
+    grid-column: 1 / -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+#myTable td input,
+#myTable .custom-dropdown-trigger {
+    height: var(--room-control-size);
+    padding: 0 12px;
+    font-size: var(--room-text-size);
+    text-overflow: ellipsis;
+}
+
+#myTable td input {
+    border-color: var(--border-color);
+    background-color: var(--field-bg);
+}
+
+#myTable .room-title-cell input {
+    order: 1;
+    grid-column: 1 / -1;
+    /* Lines the text up with the fields below while keeping room for the focus ring */
+    width: calc(100% + 16px);
+    margin: -6px -8px;
+    padding: 0 8px;
+    background-color: transparent;
+    border-color: transparent;
+    font-size: var(--room-title-size);
+    font-weight: 600;
+}
+
+#myTable td input:focus {
+    border-color: var(--accent-color);
+}
+
+#myTable .room-type-control,
+#myTable td .custom-dropdown {
+    min-width: 0;
+}
+
+#myTable .room-type-intent {
+    display: none;
+}
+
+/* Read-only values stay readable and simply lose the look of a field */
+#myTable td:not(.room-title-cell) input[readonly],
+#myTable .cd-disabled .custom-dropdown-trigger {
+    border-color: transparent;
+    background-color: var(--box1-color);
+}
+
+#myTable .cd-disabled {
+    opacity: 1;
+}
+
+#myTable .cd-disabled .custom-dropdown-arrow {
+    display: none;
+}
+
+#myTable .room-past td input,
+#myTable .room-past .custom-dropdown-trigger {
+    color: var(--black-light-color);
+}
+
+#myTable .room-past .room-details-toggle {
+    pointer-events: auto;
+}
+
+#myTable .recurring-badge {
+    position: relative;
+    min-height: 24px;
+    margin-inline: 0;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+#myTable .action-cell,
+#myTable .action-group {
+    display: flex;
+    gap: 8px;
+}
+
+#myTable .action-group {
+    flex: 1;
+    justify-content: flex-end;
+}
+
+#myTable .action-icon,
+#myTable .action-dropdown-trigger {
+    width: var(--room-control-size);
+    height: var(--room-control-size);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 18px;
+}
+
+#myTable .action-icon.has-unsaved-changes {
+    border-color: var(--warning-color);
+}
+
+#myTable .action-primary {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding: 0 8px;
+    border-color: var(--accent-color);
+}
+
+#myTable .action-primary .action-label {
+    font-size: 14px;
+}
+
+@media (hover: hover) {
+    #myTable tbody tr[id]:hover {
+        border-color: color-mix(in srgb, var(--accent-color) 40%, var(--border-color));
+        box-shadow: var(--shadow-md);
     }
 }
 
-/* Rooms on phones: each row is a card led by its title and schedule; contact and room stay under Details.
-   The second query is a phone held sideways, also used below. */
-@media (max-width: 560px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
-    #myTable_wrapper .dataTables_scrollHead,
-    #myTable thead {
-        display: none;
-    }
+#myTable tbody tr.room-today {
+    border-inline-start: 3px solid var(--accent-color);
+}
 
-    #myTable_wrapper .dataTables_scroll,
-    #myTable_wrapper .dataTables_scrollBody {
-        width: 100%;
-        overflow: visible !important;
-    }
-
-    #myTable_wrapper .dataTables_scrollBody {
-        max-height: none !important;
-        border: 0;
-    }
-
-    #myTable,
-    #myTable tbody {
-        display: block;
-        width: 100%;
-        min-width: 0 !important;
-        overflow: visible;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-    }
-
-    #myTable tbody tr {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        margin-bottom: 12px;
-        padding: 14px;
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-sm);
-    }
-
-    /* Both ids outrank the row hover tint, which would stick to a card after a tap */
-    #myTable_wrapper #myTable tbody tr {
-        background-color: var(--panel-color);
-    }
-
-    /* Cards are already separated, so they need no zebra stripes */
-    #myTable tbody tr:nth-child(even) {
-        background-color: var(--panel-color) !important;
-    }
-
-    #myTable tbody tr.room-today {
-        border-inline-start: 3px solid var(--accent-color);
-    }
-
-    #myTable tbody td {
-        display: block;
-        width: auto;
-        min-width: 0;
-        padding: 0;
-        border: 0;
-        white-space: normal;
-    }
-
-    #myTable tbody td.dataTables_empty {
-        grid-column: 1 / -1;
-        padding: 16px 0;
-        text-align: center;
-    }
-
-    #myTable td[data-label]::before {
-        content: attr(data-label);
-        display: block;
-        margin-bottom: 4px;
-        color: var(--black-light-color);
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 1.3;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-
-    #myTable td.room-title-cell::before,
-    #myTable td.recurring-cell::before,
-    #myTable td.room-actions-cell::before {
-        display: none;
-    }
-
-    /* The title, its badge and the Details button are placed in the card grid on their own */
-    #myTable tbody .room-title-cell {
-        display: contents;
-    }
-
-    #myTable .room-title-cell input {
-        order: 1;
-        grid-column: 1 / -1;
-        /* Lines the text up with the fields below while keeping room for the focus ring */
-        width: calc(100% + 16px);
-        margin: -6px -8px;
-        padding: 0 8px;
-        background-color: transparent;
-        border-color: transparent;
-        font-size: 17px;
-        font-weight: 700;
-    }
-
-    #myTable .room-link-badge {
-        order: 2;
-        grid-column: 1;
-        align-self: start;
-        margin: 0;
-    }
-
-    #myTable .recurring-cell {
-        order: 3;
-        display: flex;
-        flex-wrap: wrap;
-        grid-column: 1 / -1;
-        gap: 8px;
-        text-align: start;
-    }
-
-    #myTable .recurring-cell:has(.recurring-badge-off) {
-        display: none;
-    }
-
-    #myTable .room-date-cell {
-        order: 4;
-        grid-column: 1;
-    }
-
-    #myTable .room-time-cell {
-        order: 5;
-    }
-
-    #myTable .room-duration-cell {
-        order: 6;
-    }
-
-    #myTable .room-type-cell {
-        order: 7;
-    }
-
-    #myTable .room-details-toggle {
-        order: 8;
-        display: flex;
-        grid-column: 1 / -1;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 44px;
-        margin-block: -4px;
-        padding: 0;
-        border: 0;
-        border-radius: var(--radius-sm);
-        color: var(--accent-text);
-        background: transparent;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    #myTable .room-details-toggle i {
-        color: inherit;
-        font-size: 20px;
-        transition: transform 0.2s ease;
-    }
-
-    #myTable .room-details-toggle[aria-expanded='true'] i {
-        transform: rotate(180deg);
-    }
-
-    #myTable .room-email-cell,
-    #myTable .room-phone-cell,
-    #myTable .room-name-cell {
-        order: 9;
-        grid-column: 1 / -1;
-    }
-
-    #myTable tr:not(.room-details-open) .room-email-cell,
-    #myTable tr:not(.room-details-open) .room-phone-cell,
-    #myTable tr:not(.room-details-open) .room-name-cell {
-        display: none;
-    }
-
-    #myTable .room-actions-cell {
-        order: 10;
-        grid-column: 1 / -1;
-        padding-top: 12px;
-        border-top: 1px solid var(--border-color);
-    }
-
-    /* 16px text keeps iOS from zooming into a focused field */
-    #myTable td input,
-    #myTable .custom-dropdown-trigger {
-        height: 44px;
-        padding: 0 12px;
-        font-size: 16px;
-        text-overflow: ellipsis;
-    }
-
-    #myTable td input {
-        border-color: var(--border-color);
-        background-color: var(--field-bg);
-    }
-
-    #myTable td input:focus {
-        border-color: var(--accent-color);
-    }
-
-    #myTable .room-type-control,
-    #myTable td .custom-dropdown {
-        min-width: 0;
-    }
-
-    #myTable .room-type-intent {
-        display: none;
+/* Touch: larger targets, and 16px text keeps iOS from zooming into a focused field */
+@media (max-width: 560px), (pointer: coarse) {
+    #myTable {
+        --room-control-size: 44px;
+        --room-text-size: 16px;
+        --room-title-size: 17px;
+        --room-card-padding: 14px;
     }
 
     #myTable .custom-dropdown-option {
@@ -7309,38 +7249,8 @@ body.dark .dash-content .boxes .box:hover {
         font-size: 16px;
     }
 
-    /* Read-only values stay readable and simply lose the look of a field */
-    #myTable td:not(.room-title-cell) input[readonly],
-    #myTable .cd-disabled .custom-dropdown-trigger {
-        border-color: transparent;
-        background-color: var(--box1-color);
-    }
-
-    #myTable .cd-disabled {
-        opacity: 1;
-    }
-
-    #myTable .cd-disabled .custom-dropdown-arrow {
-        display: none;
-    }
-
-    #myTable .room-past td {
-        opacity: 1;
-    }
-
-    #myTable .room-past td input,
-    #myTable .room-past .custom-dropdown-trigger {
-        color: var(--black-light-color);
-    }
-
-    #myTable .room-past .room-details-toggle {
-        pointer-events: auto;
-    }
-
     #myTable .recurring-badge {
-        position: relative;
         min-height: 28px;
-        margin-inline: 0;
         padding: 0 10px;
         font-size: 12px;
     }
@@ -7350,38 +7260,6 @@ body.dark .dash-content .boxes .box:hover {
         content: '';
         position: absolute;
         inset: -8px 0;
-    }
-
-    #myTable .action-cell,
-    #myTable .action-group {
-        display: flex;
-        gap: 8px;
-    }
-
-    #myTable .action-group {
-        flex: 1;
-        justify-content: flex-end;
-    }
-
-    #myTable .action-icon,
-    #myTable .action-dropdown-trigger {
-        width: 44px;
-        height: 44px;
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-md);
-        font-size: 18px;
-    }
-
-    #myTable .action-icon.has-unsaved-changes {
-        border-color: var(--warning-color);
-    }
-
-    #myTable .action-primary {
-        flex: 1;
-        width: auto;
-        min-width: 0;
-        padding: 0 8px;
-        border-color: var(--accent-color);
     }
 
     #myTable .action-primary .action-label {
@@ -7417,6 +7295,10 @@ body.dark .dash-content .boxes .box:hover {
 }
 
 @media (max-width: 560px) {
+    #myTable .recurring-cell:has(.recurring-badge-off) {
+        display: none;
+    }
+
     .action-dropdown-menu {
         left: 16px !important;
         right: 16px !important;
@@ -7425,16 +7307,124 @@ body.dark .dash-content .boxes .box:hover {
     }
 }
 
-@media (min-width: 561px) and (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
-    /* Undo the sticky actions column of the table */
-    #myTable tbody td:last-child {
+/* Tablets and larger: cards fill the width in equal columns and the table header becomes a sort bar */
+@media (min-width: 561px) {
+    #myTable tbody {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        align-items: start;
+        gap: 16px;
+    }
+
+    #myTable tbody tr {
+        margin-bottom: 0;
+    }
+
+    /* Makes up for the thicker border, so that the fields keep the alignment of the other cards */
+    #myTable tbody tr.room-today {
+        padding-inline-start: calc(var(--room-card-padding) - 2px);
+    }
+
+    #myTable tbody tr:has(.dataTables_empty) {
+        grid-column: 1 / -1;
+    }
+
+    /* Badges share one line, which every card has so that the fields of a row line up */
+    #myTable tr:has(.room-link-badge) .recurring-cell {
+        grid-column: 2;
+    }
+
+    #myTable tr:has(.room-link-badge) .recurring-cell:has(.recurring-badge-off) {
+        display: none;
+    }
+
+    #myTable .recurring-badge-off {
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+    }
+
+    #myTable thead {
+        display: block;
+        margin-bottom: 12px;
+    }
+
+    #myTable thead tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+    }
+
+    #myTable thead tr::before {
+        content: attr(data-sort-label);
+        margin-inline-end: 6px;
+        color: var(--black-light-color);
+        font-size: 12px;
+    }
+
+    #myTable th {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 32px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        color: var(--black-light-color);
+        font-size: 12px;
+        letter-spacing: normal;
+        cursor: pointer;
+    }
+
+    #myTable th:hover {
+        color: var(--text-color);
+        background-color: var(--hover-bg-light);
+    }
+
+    #myTable th.sorting_asc,
+    #myTable th.sorting_desc {
+        color: var(--accent-text);
+        background-color: var(--accent-bg);
+    }
+
+    #myTable th.sorting_disabled,
+    #myTable th::before {
+        display: none;
+    }
+
+    #myTable th::after {
         position: static;
-        background: transparent !important;
-        box-shadow: none;
+    }
+}
+
+@media (min-width: 561px) and (pointer: coarse) {
+    #myTable th {
+        min-height: 44px;
+    }
+}
+
+/* A phone held sideways keeps the single column, with the schedule on one line */
+@media (min-width: 561px) and (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
+    #myTable thead {
+        display: none;
+    }
+
+    #myTable tbody {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
     }
 
     #myTable tbody tr {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    #myTable tr:has(.room-link-badge) .recurring-cell {
+        grid-column: 1 / -1;
+    }
+
+    #myTable .recurring-cell:has(.recurring-badge-off) {
+        display: none;
     }
 
     #myTable .room-email-cell,
@@ -7638,7 +7628,6 @@ body.dark .dash-content .boxes .box:hover {
     font-weight: 700;
 }
 
-#myTable .room-title-cell input,
 #usersTable td:first-child input {
     font-weight: 600;
 }
