@@ -17,13 +17,13 @@ Thanks in advance for your support to make our products safer!
 
 ## 🙏 Acknowledgements
 
-We would like to extend our gratitude to the following individuals for their responsible disclosure of security vulnerabilities:
+We would like to extend our gratitude to the following individuals for their responsible disclosure of security vulnerabilities, grouped by year of acknowledgement (most recent first):
 
-| Name                  | Contact                                                            |
-| --------------------- | ------------------------------------------------------------------ |
-| `Onur Alp Akin`       | [onur@otuva.io](mailto:onur@otuva.io)                              |
-| `quxaa`               | [GitHub](https://github.com/quxaa)                                 |
-| `kelvinatalino`       | [GitHub](https://github.com/kelvinatalino)                         |
-| `Ugur Celik (ucsurf)` | [Website](https://uc.surf/) \| [GitHub](https://github.com/ucsurf) |
+### 2026
+
+- [Ugur Celik (ucsurf)](https://github.com/ucsurf) · [Website](https://uc.surf/)
+- [kelvinatalino](https://github.com/kelvinatalino)
+- [quxaa](https://github.com/quxaa)
+- [Onur Alp Akin](mailto:onur@otuva.io)
 
 Their dedication to security has contributed to the continuous improvement of our systems, ensuring the safety and privacy of our users and data.
