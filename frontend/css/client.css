@@ -7083,8 +7083,9 @@ body.dark .dash-content .boxes .box:hover {
     }
 }
 
-/* Rooms on phones: each row is a card led by its title and schedule; contact and room stay under Details */
-@media (max-width: 560px) {
+/* Rooms on phones: each row is a card led by its title and schedule; contact and room stay under Details.
+   The second query is a phone held sideways, also used below. */
+@media (max-width: 560px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
     #myTable_wrapper .dataTables_scrollHead,
     #myTable thead {
         display: none;
@@ -7387,16 +7388,58 @@ body.dark .dash-content .boxes .box:hover {
         font-size: 15px;
     }
 
+    .action-dropdown-item {
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    .dataTables_paginate,
+    .dataTables_paginate .pagination {
+        display: flex;
+        float: none;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding-inline: 0;
+    }
+
+    .dataTables_paginate .page-item {
+        padding: 0;
+    }
+
+    .dataTables_paginate .page-link {
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        min-height: 44px;
+        padding: 0 6px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 560px) {
     .action-dropdown-menu {
         left: 16px !important;
         right: 16px !important;
         min-width: auto;
         border-radius: var(--radius-lg);
     }
+}
 
-    .action-dropdown-item {
-        min-height: 44px;
-        font-size: 15px;
+@media (min-width: 561px) and (max-width: 960px) and (max-height: 500px) and (pointer: coarse) {
+    /* Undo the sticky actions column of the table */
+    #myTable tbody td:last-child {
+        position: static;
+        background: transparent !important;
+        box-shadow: none;
+    }
+
+    #myTable tbody tr {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    #myTable .room-email-cell,
+    #myTable .room-phone-cell {
+        grid-column: span 2;
     }
 }
 
@@ -7404,6 +7447,11 @@ body.dark .dash-content .boxes .box:hover {
 @media (max-width: 360px) {
     #myTable .action-primary i {
         display: none;
+    }
+
+    .dataTables_paginate .page-link {
+        min-width: 32px;
+        padding: 0 6px;
     }
 }
 

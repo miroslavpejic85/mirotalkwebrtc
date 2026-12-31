@@ -279,6 +279,9 @@ const dataTableLanguage = {
     paginate: { previous: t('client.tablePrevious'), next: t('client.tableNext') },
 };
 
+// Fewer page numbers on phones, so that larger ones still fit on one line.
+if (isMobile) $.fn.DataTable.ext.pager.numbers_length = 5;
+
 const dataTable = $('#myTable').DataTable({
     language: dataTableLanguage,
     searching: true,
