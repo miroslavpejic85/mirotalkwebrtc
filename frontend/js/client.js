@@ -310,6 +310,15 @@ const dataTable = $('#myTable').DataTable({
             cell.classList.add(className);
             cell.dataset.label = label;
         });
+
+        // Phones only (see client.css): shows the email, phone and room of the card.
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'room-details-toggle';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.innerHTML = `${t('client.roomDetails')}<i class="uil uil-angle-down" aria-hidden="true"></i>`;
+        toggle.addEventListener('click', () => toggleRoomDetails(row));
+        row.querySelector('.room-title-cell').append(toggle);
     },
     columnDefs: [
         { width: '8%', targets: 0 },
@@ -2869,6 +2878,8 @@ function getRow(obj) {
 
     const ro = isPast ? ' readonly' : '';
     const scheduleRo = scheduleLocked ? ' readonly' : '';
+    // On phones the pickers replace the on-screen keyboard, which would cover them.
+    const pickerInput = isMobile ? ' inputmode="none"' : '';
     const durationCellHtml = buildDurationSelectHTML(
         `${obj._id}_duration`,
         obj.duration != null && obj.duration !== '' ? Number(obj.duration) : DEFAULT_DURATION_MIN,
@@ -2884,9 +2895,9 @@ function getRow(obj) {
         roomTypeControl,
         `<input id="${obj._id}_tag" type="text" name="tag" aria-label="${t('client.meetingTitle')}" placeholder="${t('client.meetingTitle')}" value="${escapeHtml(obj.tag)}"${eventLocked ? ' readonly' : ''}/>${linkBadge}`,
         `<input id="${obj._id}_email" type="email" name="email" aria-label="${t('common.emailAddress')}" placeholder="${t('common.emailAddress')}" value="${escapeHtml(obj.email)}"${ro}/>`,
-        `<input id="${obj._id}_phone" type="text" name="text" aria-label="${t('client.phoneNumber')}" placeholder="${t('client.phoneNumber')}" value="${escapeHtml(obj.phone)}"${ro}/>`,
-        `<input id="${obj._id}_date" type="text" name="date" aria-label="${t('client.meetingDate')}" placeholder="${t('client.date')}" value="${escapeHtml(obj.date)}" class="flatpickr-date"${scheduleRo}/>`,
-        `<input id="${obj._id}_time" type="text" name="time" aria-label="${t('client.meetingTime')}" placeholder="${t('client.time')}" value="${escapeHtml(obj.time)}" class="flatpickr-time"${scheduleRo}/>`,
+        `<input id="${obj._id}_phone" type="text" inputmode="tel" name="text" aria-label="${t('client.phoneNumber')}" placeholder="${t('client.phoneNumber')}" value="${escapeHtml(obj.phone)}"${ro}/>`,
+        `<input id="${obj._id}_date" type="text" name="date" aria-label="${t('client.meetingDate')}" placeholder="${t('client.date')}" value="${escapeHtml(obj.date)}" class="flatpickr-date"${pickerInput}${scheduleRo}/>`,
+        `<input id="${obj._id}_time" type="text" name="time" aria-label="${t('client.meetingTime')}" placeholder="${t('client.time')}" value="${escapeHtml(obj.time)}" class="flatpickr-time"${pickerInput}${scheduleRo}/>`,
         durationCellHtml,
         rooms,
         automationCell,
@@ -2896,7 +2907,7 @@ function getRow(obj) {
                 actionItems.length > 0
                     ? `
             <div class="action-dropdown-wrap">
-                <button type="button" class="action-dropdown-trigger" onclick="toggleActionDropdown(this)" aria-label="${t('client.moreRoomActions')}">
+                <button type="button" class="action-dropdown-trigger" onclick="toggleActionDropdown(this)" aria-label="${t('client.moreRoomActions')}" aria-expanded="false">
                     <i class="uil uil-ellipsis-v"></i>
                 </button>
                 <div class="action-dropdown-menu">
@@ -2907,6 +2918,11 @@ function getRow(obj) {
             }
         </div>`,
     ];
+}
+
+function toggleRoomDetails(row, open = !row.classList.contains('room-details-open')) {
+    row.classList.toggle('room-details-open', open);
+    row.querySelector('.room-details-toggle').setAttribute('aria-expanded', String(open));
 }
 
 function addRowToolTips(id) {
@@ -2959,6 +2975,7 @@ function portalActionDropdown(wrap, menu) {
 function closeActionDropdownWrap(wrap) {
     if (!wrap) return;
     wrap.classList.remove('open');
+    wrap.querySelector('.action-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
     const menu = wrap._dropdownMenu;
     if (!menu) return;
     menu.classList.remove('is-open');
@@ -2989,6 +3006,7 @@ function openActionDropdown(triggerBtn) {
     closeAllActionDropdowns(wrap);
 
     wrap.classList.add('open');
+    triggerBtn.setAttribute('aria-expanded', 'true');
     portalActionDropdown(wrap, menu);
 
     // Position the menu using fixed coordinates
@@ -3096,6 +3114,7 @@ function setRandomRoom(id) {
     const room = document.getElementById(id + '_room');
     room.value = getUUID4();
     room.dispatchEvent(new Event('input', { bubbles: true }));
+    toggleRoomDetails(room.closest('tr'), true);
 }
 
 function copyRoom(id) {

@@ -2270,207 +2270,6 @@ body.dark #myTable tbody tr:hover {
     }
 }
 
-/* Responsive table card styling for mobile */
-@media (max-width: 560px) {
-    #myTable_wrapper .dataTables_scrollHead {
-        display: none;
-    }
-
-    #myTable_wrapper .dataTables_scroll,
-    #myTable_wrapper .dataTables_scrollBody {
-        width: 100%;
-        overflow: visible !important;
-    }
-
-    #myTable_wrapper .dataTables_scrollBody {
-        max-height: none !important;
-        border: 0;
-    }
-
-    #myTable {
-        display: block;
-        width: 100%;
-        min-width: 0 !important;
-        border: none;
-        border-radius: 0;
-    }
-
-    #myTable thead {
-        display: none;
-    }
-
-    #myTable tbody {
-        display: block;
-        width: 100%;
-    }
-
-    #myTable tr {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-        margin-bottom: 16px;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid var(--border-color);
-        background: var(--panel-color);
-        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
-        overflow: visible;
-    }
-
-    #myTable th,
-    #myTable td {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-        text-align: start;
-    }
-
-    #myTable th {
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        padding: 8px 12px;
-        background-color: var(--box1-color);
-        color: var(--text-color);
-    }
-
-    #myTable td {
-        width: 100%;
-        font-size: 14px;
-        padding: 7px;
-        color: var(--text-color);
-        position: relative;
-        border: 0;
-        min-width: 0;
-    }
-
-    #myTable td::before {
-        content: attr(data-label);
-        display: block;
-        margin-bottom: 5px;
-        color: var(--text-color-light);
-        font-size: 11px;
-        font-weight: 700;
-        line-height: 1.2;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    #myTable .room-type-cell {
-        order: 1;
-    }
-
-    #myTable .room-type-control {
-        display: inline-grid;
-        min-width: 80px;
-    }
-
-    #myTable .room-type-intent {
-        display: none;
-    }
-
-    #myTable .recurring-cell {
-        order: 2;
-        text-align: start;
-    }
-
-    #myTable .room-title-cell {
-        order: 3;
-    }
-
-    #myTable .room-date-cell {
-        order: 4;
-    }
-
-    #myTable .room-time-cell {
-        order: 5;
-    }
-
-    #myTable .room-duration-cell {
-        order: 6;
-    }
-
-    #myTable .room-email-cell {
-        order: 7;
-    }
-
-    #myTable .room-phone-cell {
-        order: 8;
-    }
-
-    #myTable .room-name-cell {
-        order: 9;
-    }
-
-    #myTable .room-actions-cell {
-        order: 10;
-        padding-top: 10px;
-        margin-top: 3px;
-        border-top: 1px solid var(--border-color);
-    }
-
-    #myTable .room-title-cell,
-    #myTable .room-email-cell,
-    #myTable .room-phone-cell,
-    #myTable .room-name-cell,
-    #myTable .room-actions-cell {
-        grid-column: 1 / -1;
-    }
-
-    #myTable .room-title-cell input {
-        font-weight: 600;
-    }
-
-    #myTable .action-cell,
-    #myTable .action-group {
-        display: flex;
-        width: 100%;
-    }
-
-    #myTable .action-group {
-        gap: 6px;
-    }
-
-    #myTable .action-icon,
-    #myTable .action-dropdown-trigger {
-        width: 44px;
-        height: 44px;
-    }
-
-    #myTable .action-primary {
-        flex: 1;
-        width: auto;
-        gap: 7px;
-        color: #fff;
-        background: var(--accent-color);
-    }
-
-    #myTable .action-primary:hover {
-        color: #fff;
-        background: var(--color-hover);
-    }
-
-    #myTable .action-label {
-        display: inline;
-        font-size: 14px;
-        font-weight: 600;
-    }
-
-    .action-dropdown-menu {
-        left: 16px !important;
-        right: 16px !important;
-        min-width: auto;
-        border-radius: 12px;
-    }
-}
-
-@media (max-width: 360px) {
-    #myTable td {
-        font-size: 14px;
-    }
-}
-
 /* Panel backdrop overlay */
 .panel-backdrop {
     position: fixed;
@@ -4515,7 +4314,8 @@ td .action-group {
     transition: var(--tran-03);
 }
 
-.action-label {
+.action-label,
+.room-details-toggle {
     display: none;
 }
 
@@ -7280,6 +7080,330 @@ body.dark .dash-content .boxes .box:hover {
 
     #myTable .room-time-cell input {
         min-width: 56px;
+    }
+}
+
+/* Rooms on phones: each row is a card led by its title and schedule; contact and room stay under Details */
+@media (max-width: 560px) {
+    #myTable_wrapper .dataTables_scrollHead,
+    #myTable thead {
+        display: none;
+    }
+
+    #myTable_wrapper .dataTables_scroll,
+    #myTable_wrapper .dataTables_scrollBody {
+        width: 100%;
+        overflow: visible !important;
+    }
+
+    #myTable_wrapper .dataTables_scrollBody {
+        max-height: none !important;
+        border: 0;
+    }
+
+    #myTable,
+    #myTable tbody {
+        display: block;
+        width: 100%;
+        min-width: 0 !important;
+        overflow: visible;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    #myTable tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+        padding: 14px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-sm);
+    }
+
+    /* Both ids outrank the row hover tint, which would stick to a card after a tap */
+    #myTable_wrapper #myTable tbody tr {
+        background-color: var(--panel-color);
+    }
+
+    /* Cards are already separated, so they need no zebra stripes */
+    #myTable tbody tr:nth-child(even) {
+        background-color: var(--panel-color) !important;
+    }
+
+    #myTable tbody tr.room-today {
+        border-inline-start: 3px solid var(--accent-color);
+    }
+
+    #myTable tbody td {
+        display: block;
+        width: auto;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        white-space: normal;
+    }
+
+    #myTable tbody td.dataTables_empty {
+        grid-column: 1 / -1;
+        padding: 16px 0;
+        text-align: center;
+    }
+
+    #myTable td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        color: var(--black-light-color);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    #myTable td.room-title-cell::before,
+    #myTable td.recurring-cell::before,
+    #myTable td.room-actions-cell::before {
+        display: none;
+    }
+
+    /* The title, its badge and the Details button are placed in the card grid on their own */
+    #myTable tbody .room-title-cell {
+        display: contents;
+    }
+
+    #myTable .room-title-cell input {
+        order: 1;
+        grid-column: 1 / -1;
+        /* Lines the text up with the fields below while keeping room for the focus ring */
+        width: calc(100% + 16px);
+        margin: -6px -8px;
+        padding: 0 8px;
+        background-color: transparent;
+        border-color: transparent;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    #myTable .room-link-badge {
+        order: 2;
+        grid-column: 1;
+        align-self: start;
+        margin: 0;
+    }
+
+    #myTable .recurring-cell {
+        order: 3;
+        display: flex;
+        flex-wrap: wrap;
+        grid-column: 1 / -1;
+        gap: 8px;
+        text-align: start;
+    }
+
+    #myTable .recurring-cell:has(.recurring-badge-off) {
+        display: none;
+    }
+
+    #myTable .room-date-cell {
+        order: 4;
+        grid-column: 1;
+    }
+
+    #myTable .room-time-cell {
+        order: 5;
+    }
+
+    #myTable .room-duration-cell {
+        order: 6;
+    }
+
+    #myTable .room-type-cell {
+        order: 7;
+    }
+
+    #myTable .room-details-toggle {
+        order: 8;
+        display: flex;
+        grid-column: 1 / -1;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        margin-block: -4px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-sm);
+        color: var(--accent-text);
+        background: transparent;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    #myTable .room-details-toggle i {
+        color: inherit;
+        font-size: 20px;
+        transition: transform 0.2s ease;
+    }
+
+    #myTable .room-details-toggle[aria-expanded='true'] i {
+        transform: rotate(180deg);
+    }
+
+    #myTable .room-email-cell,
+    #myTable .room-phone-cell,
+    #myTable .room-name-cell {
+        order: 9;
+        grid-column: 1 / -1;
+    }
+
+    #myTable tr:not(.room-details-open) .room-email-cell,
+    #myTable tr:not(.room-details-open) .room-phone-cell,
+    #myTable tr:not(.room-details-open) .room-name-cell {
+        display: none;
+    }
+
+    #myTable .room-actions-cell {
+        order: 10;
+        grid-column: 1 / -1;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    /* 16px text keeps iOS from zooming into a focused field */
+    #myTable td input,
+    #myTable .custom-dropdown-trigger {
+        height: 44px;
+        padding: 0 12px;
+        font-size: 16px;
+        text-overflow: ellipsis;
+    }
+
+    #myTable td input {
+        border-color: var(--border-color);
+        background-color: var(--field-bg);
+    }
+
+    #myTable td input:focus {
+        border-color: var(--accent-color);
+    }
+
+    #myTable .room-type-control,
+    #myTable td .custom-dropdown {
+        min-width: 0;
+    }
+
+    #myTable .room-type-intent {
+        display: none;
+    }
+
+    #myTable .custom-dropdown-option {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 16px;
+    }
+
+    /* Read-only values stay readable and simply lose the look of a field */
+    #myTable td:not(.room-title-cell) input[readonly],
+    #myTable .cd-disabled .custom-dropdown-trigger {
+        border-color: transparent;
+        background-color: var(--box1-color);
+    }
+
+    #myTable .cd-disabled {
+        opacity: 1;
+    }
+
+    #myTable .cd-disabled .custom-dropdown-arrow {
+        display: none;
+    }
+
+    #myTable .room-past td {
+        opacity: 1;
+    }
+
+    #myTable .room-past td input,
+    #myTable .room-past .custom-dropdown-trigger {
+        color: var(--black-light-color);
+    }
+
+    #myTable .room-past .room-details-toggle {
+        pointer-events: auto;
+    }
+
+    #myTable .recurring-badge {
+        position: relative;
+        min-height: 28px;
+        margin-inline: 0;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    /* Extends the tap area of the badges that are buttons without making them look bigger */
+    #myTable button.recurring-badge::after {
+        content: '';
+        position: absolute;
+        inset: -8px 0;
+    }
+
+    #myTable .action-cell,
+    #myTable .action-group {
+        display: flex;
+        gap: 8px;
+    }
+
+    #myTable .action-group {
+        flex: 1;
+        justify-content: flex-end;
+    }
+
+    #myTable .action-icon,
+    #myTable .action-dropdown-trigger {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        font-size: 18px;
+    }
+
+    #myTable .action-icon.has-unsaved-changes {
+        border-color: var(--warning-color);
+    }
+
+    #myTable .action-primary {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        padding: 0 8px;
+        border-color: var(--accent-color);
+    }
+
+    #myTable .action-primary .action-label {
+        font-size: 15px;
+    }
+
+    .action-dropdown-menu {
+        left: 16px !important;
+        right: 16px !important;
+        min-width: auto;
+        border-radius: var(--radius-lg);
+    }
+
+    .action-dropdown-item {
+        min-height: 44px;
+        font-size: 15px;
+    }
+}
+
+/* Long translations of Join need the room of its icon */
+@media (max-width: 360px) {
+    #myTable .action-primary i {
+        display: none;
     }
 }
 

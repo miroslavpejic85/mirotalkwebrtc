@@ -19,14 +19,14 @@ function extractFunction(name) {
     return match[0];
 }
 
-function renderRow(room, allowedRooms = ['*']) {
+function renderRow(room, allowedRooms = ['*'], isMobile = false) {
     const service = { Visible: true };
     const context = {
         ...i18nGlobals(),
         window: {},
         config: { MiroTalk: { P2P: service, SFU: service, C2C: service, BRO: service }, BUTTONS: {} },
         user: { allowedRooms, allowedRoomsALL: allowedRooms.includes('*') },
-        isMobile: false,
+        isMobile,
         ROOM_TYPE_LABELS: {},
         DEFAULT_DURATION_MIN: 30,
         DURATION_OPTIONS: [30, 60],
@@ -57,6 +57,12 @@ test('room rows escape restricted room choices', () => {
 
 test('room rows leave a missing phone empty', () => {
     assert.match(renderRow({}), /id="1_phone"[^>]* value=""/);
+});
+
+test('date and time pickers suppress the on-screen keyboard on phones only', () => {
+    const keyboardOff = /id="1_(date|time)"[^>]* inputmode="none"/g;
+    assert.equal(renderRow({}, ['*'], true).match(keyboardOff)?.length, 2);
+    assert.doesNotMatch(renderRow({}), keyboardOff);
 });
 
 test('booked rooms show an escaped guest badge and lock only the schedule', () => {
