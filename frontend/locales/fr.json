@@ -425,7 +425,7 @@
         "guest": "Invité",
         "guests": "Invités",
         "guestsSeeOpenTimesInTheir": "Les invités voient les créneaux libres dans leur propre fuseau horaire.",
-        "guestsSeeThisThemeOnYour": "Les invités voient ce thème sur votre page de réservation. Auto suit le réglage de leur appareil.",
+        "guestsSeeThisThemeOnYour": "Les invités voient ce thème sur votre page de réservation, et les nouveaux événements l’utilisent par défaut. Auto suit le réglage de leur appareil.",
         "hideBusyTimesFromYourCalendar": "Masquez les heures occupées de votre calendrier et ajoutez-y les nouvelles réservations.",
         "imageUrl": "URL de l’image",
         "importFinished": "Import terminé",

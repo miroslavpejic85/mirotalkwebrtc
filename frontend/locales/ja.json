@@ -407,7 +407,7 @@
         "guest": "ゲスト",
         "guests": "ゲスト",
         "guestsSeeOpenTimesInTheir": "空き枠はゲストのタイムゾーンで表示されます。",
-        "guestsSeeThisThemeOnYour": "予約ページでゲストに表示されるテーマです。「自動」ではゲストのデバイスの設定に従います。",
+        "guestsSeeThisThemeOnYour": "予約ページでゲストに表示されるテーマです。新しいイベントの初期テーマにもなります。「自動」ではゲストのデバイスの設定に従います。",
         "hideBusyTimesFromYourCalendar": "カレンダーの予定がある時間を非表示にし、新しい予約をカレンダーに追加します。",
         "imageUrl": "画像URL",
         "importFinished": "インポートが完了しました",

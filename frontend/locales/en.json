@@ -416,7 +416,7 @@
         "guest": "Guest",
         "guests": "Guests",
         "guestsSeeOpenTimesInTheir": "Guests see open times in their own timezone.",
-        "guestsSeeThisThemeOnYour": "Guests see this theme on your booking page. Auto follows their device.",
+        "guestsSeeThisThemeOnYour": "Guests see this theme on your booking page, and new events start with it. Auto follows their device.",
         "hideBusyTimesFromYourCalendar": "Hide busy times from your calendar and add new bookings to it.",
         "imageUrl": "Image URL",
         "importFinished": "Import finished",

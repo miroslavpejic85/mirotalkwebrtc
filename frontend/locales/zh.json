@@ -407,7 +407,7 @@
         "guest": "访客",
         "guests": "访客",
         "guestsSeeOpenTimesInTheir": "访客以自己的时区查看可预约时段。",
-        "guestsSeeThisThemeOnYour": "访客会在您的预约页面上看到此主题。“自动”会跟随其设备设置。",
+        "guestsSeeThisThemeOnYour": "访客会在您的预约页面上看到此主题，新活动也会默认使用它。“自动”会跟随其设备设置。",
         "hideBusyTimesFromYourCalendar": "隐藏您日历中的忙碌时段，并将新预约添加到日历。",
         "imageUrl": "图片 URL",
         "importFinished": "导入完成",

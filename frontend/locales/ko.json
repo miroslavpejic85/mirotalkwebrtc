@@ -407,7 +407,7 @@
         "guest": "게스트",
         "guests": "게스트",
         "guestsSeeOpenTimesInTheir": "게스트에게는 예약 가능한 시간이 게스트의 시간대로 표시됩니다.",
-        "guestsSeeThisThemeOnYour": "게스트의 예약 페이지에 이 테마가 적용됩니다. 자동은 게스트의 기기 설정을 따릅니다.",
+        "guestsSeeThisThemeOnYour": "게스트의 예약 페이지에 이 테마가 적용되며, 새 이벤트의 기본 테마로도 사용됩니다. 자동은 게스트의 기기 설정을 따릅니다.",
         "hideBusyTimesFromYourCalendar": "캘린더의 바쁜 시간을 숨기고 새 예약을 캘린더에 추가합니다.",
         "imageUrl": "이미지 URL",
         "importFinished": "가져오기 완료",

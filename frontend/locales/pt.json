@@ -425,7 +425,7 @@
         "guest": "Convidado",
         "guests": "Convidados",
         "guestsSeeOpenTimesInTheir": "Os convidados veem os horários livres no próprio fuso horário.",
-        "guestsSeeThisThemeOnYour": "Os convidados veem este tema na sua página de reservas. Automático segue o dispositivo deles.",
+        "guestsSeeThisThemeOnYour": "Os convidados veem este tema na sua página de reservas, e os novos eventos começam com ele. Automático segue o dispositivo deles.",
         "hideBusyTimesFromYourCalendar": "Oculte os horários ocupados do seu calendário e adicione novas reservas a ele.",
         "imageUrl": "URL da imagem",
         "importFinished": "Importação concluída",
