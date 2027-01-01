@@ -21,6 +21,7 @@ We would like to extend our gratitude to the following individuals for their res
 
 ### 2026
 
+- [Cosmess](https://github.com/Cosmess)
 - [Ugur Celik (ucsurf)](https://github.com/ucsurf) · [Website](https://uc.surf/)
 - [kelvinatalino](https://github.com/kelvinatalino)
 - [quxaa](https://github.com/quxaa)

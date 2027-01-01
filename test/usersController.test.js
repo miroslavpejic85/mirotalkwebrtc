@@ -853,7 +853,7 @@ test('userLogin issues a token bound to the canonical database account', async (
             payload = identity;
             return 'bound-token';
         },
-        bcrypt: { compare: (password, hash, callback) => callback(null, true) },
+        bcrypt: { compare: async () => true },
         setAuthCookie: () => {},
     });
     t.after(harness.cleanup);
@@ -886,7 +886,7 @@ test('userLogin returns the two-factor challenge instead of a session when a cod
             tokenIssued = true;
             return 'token';
         },
-        bcrypt: { compare: (password, hash, callback) => callback(null, true) },
+        bcrypt: { compare: async () => true },
         setAuthCookie: () => {
             cookieSet = true;
         },
@@ -907,6 +907,49 @@ test('userLogin returns the two-factor challenge instead of a session when a cod
     assert.deepEqual(res.body, { twoFactorRequired: true, challenge: 'challenge' });
     assert.equal(cookieSet, false);
     assert.equal(tokenIssued, false);
+});
+
+test('userLogin answers instead of crashing when a step after the password check fails', async (t) => {
+    const notFound = Object.assign(new Error('No document found for query'), { name: 'DocumentNotFoundError' });
+    const cases = [
+        { name: 'account deleted while signing in', saveError: notFound, status: 401 },
+        { name: 'database error while saving', saveError: new Error('database down'), status: 400 },
+        { name: 'two-factor check error', gateError: new Error('database down'), status: 400 },
+    ];
+    for (const { name, saveError, gateError, status } of cases) {
+        await t.test(name, async (t) => {
+            let cookieSet = false;
+            const user = {
+                _id: 'user_1',
+                email: 'new@example.com',
+                username: 'new-user',
+                active: true,
+                password: 'hashed-password',
+                async save() {
+                    throw saveError;
+                },
+            };
+            const harness = loadController({
+                userFindOne: async () => user,
+                bcrypt: { compare: async () => true },
+                setAuthCookie: () => {
+                    cookieSet = true;
+                },
+                loginGate: async () => {
+                    if (gateError) throw gateError;
+                    return null;
+                },
+            });
+            t.after(harness.cleanup);
+            const res = createResponse();
+
+            await harness.controller.userLogin(createRequest(), res);
+
+            assert.equal(res.statusCode, status);
+            assert.equal(res.body.token, undefined);
+            assert.equal(cookieSet, false);
+        });
+    }
 });
 
 test('userGetMe uses an exact identity and excludes the stored token', async (t) => {

@@ -206,39 +206,29 @@ async function userLogin(req, res) {
 
         if (!Object.is(userFindOne, null) && userFindOne.active) {
             log.debug('User found, but we going to check if the provided password exists');
-            bcrypt.compare(password, userFindOne.password, async function (err, result) {
-                if (err) {
-                    log.error('login password check', err);
-                    return res.status(400).json({ message: err });
-                }
-                if (result) {
-                    log.debug('User found, but we going to check if the provided username is correct');
-                    if (userFindOne.username !== username) {
-                        log.debug('User found, wrong username!');
-                        return res.status(401).send({
-                            message: '⚠️ Invalid credentials. <br/> Please check your email, username and password.',
-                        });
-                    }
-                    log.debug('User found, just refresh the token');
-                    if ((await utils.isAdmin(email, username, password)) && userFindOne.role !== 'admin') {
-                        userFindOne.role = 'admin';
-                    }
-                    // A correct password alone does not sign in when two-factor sign-in is on (or required).
-                    const secondStep = await twoFactorControllers.loginGate(userFindOne, password);
-                    if (secondStep) {
-                        log.debug('User password OK, two-factor code required', { userId: String(userFindOne._id) });
-                        return res.status(200).json(secondStep);
-                    }
-                    const safeUser = await issueLoginSession(res, userFindOne, password);
-                    log.debug('User login OK', { userId: String(userFindOne._id) });
-                    res.status(201).json(safeUser);
-                } else {
-                    log.debug('User found, wrong password!');
-                    return res.status(401).send({
-                        message: '⚠️ Invalid credentials. <br/> Please check your email, username and password.',
-                    });
-                }
-            });
+            // Awaited (no callback) so the catch below also covers every failure after the password check.
+            if (!(await bcrypt.compare(password, userFindOne.password))) {
+                log.debug('User found, wrong password!');
+                return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
+            }
+            log.debug('User found, but we going to check if the provided username is correct');
+            if (userFindOne.username !== username) {
+                log.debug('User found, wrong username!');
+                return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
+            }
+            log.debug('User found, just refresh the token');
+            if ((await utils.isAdmin(email, username, password)) && userFindOne.role !== 'admin') {
+                userFindOne.role = 'admin';
+            }
+            // A correct password alone does not sign in when two-factor sign-in is on (or required).
+            const secondStep = await twoFactorControllers.loginGate(userFindOne, password);
+            if (secondStep) {
+                log.debug('User password OK, two-factor code required', { userId: String(userFindOne._id) });
+                return res.status(200).json(secondStep);
+            }
+            const safeUser = await issueLoginSession(res, userFindOne, password);
+            log.debug('User login OK', { userId: String(userFindOne._id) });
+            return res.status(201).json(safeUser);
         } else {
             if (!Object.is(userFindOne, null) && !userFindOne.active) {
                 log.debug('User found but account is deactivated');
@@ -295,6 +285,10 @@ async function userLogin(req, res) {
         }
     } catch (error) {
         if (error.code === 11000) return res.status(409).json(EMAIL_EXISTS_RESPONSE);
+        if (error.name === 'DocumentNotFoundError') {
+            log.debug('User deleted while signing in');
+            return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
+        }
         log.error('login', error);
         res.status(400).json({ message: error.message });
     }
