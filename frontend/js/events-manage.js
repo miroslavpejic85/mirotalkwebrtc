@@ -5,6 +5,147 @@ let eventsLoaded = false;
 let eventsCanManage = true;
 let hostEventTheme = 'light';
 let eventQuestions; // created with the form, see loadEvents
+let savedEventFormSnapshot = '';
+let eventDraftTimer = null;
+let eventDraftRestored = false;
+const EVENT_DRAFT_SAVE_DELAY_MS = 450;
+
+function eventDraftStorageKey() {
+    return `managedEventDraft:${userId || 'anonymous'}`;
+}
+
+function clearEventDraft() {
+    clearTimeout(eventDraftTimer);
+    eventDraftTimer = null;
+    try {
+        window.localStorage.removeItem(eventDraftStorageKey());
+    } catch (error) {
+        console.warn('[Event draft] Unable to clear draft', error?.message || error);
+    }
+}
+
+function collectEventFormState() {
+    if (!eventQuestions) return null;
+    return {
+        id: document.getElementById('event-id').value,
+        title: document.getElementById('event-name').value,
+        description: document.getElementById('event-description').value,
+        imageUrl: document.getElementById('event-image-url').value,
+        date: document.getElementById('event-date').value,
+        time: document.getElementById('event-time').value,
+        timezone: document.getElementById('event-timezone').value,
+        duration: Number(document.getElementById('event-duration').value),
+        roomType: document.getElementById('event-room-type').value,
+        theme: document.querySelector('input[name="event-theme"]:checked')?.value || 'light',
+        published: document.getElementById('event-published').checked,
+        registrationEnabled: document.getElementById('event-registration').checked,
+        capacity: document.getElementById('event-capacity').value,
+        questions: eventQuestions.get(),
+    };
+}
+
+function captureEventFormSnapshot() {
+    const state = collectEventFormState();
+    savedEventFormSnapshot = state ? JSON.stringify(state) : '';
+}
+
+function saveEventDraftNow() {
+    if (!eventsLoaded || !eventQuestions) return;
+    const snapshot = collectEventFormState();
+    if (!snapshot) return;
+    if (JSON.stringify(snapshot) === savedEventFormSnapshot) return clearEventDraft();
+    try {
+        window.localStorage.setItem(eventDraftStorageKey(), JSON.stringify({ form: snapshot }));
+    } catch (error) {
+        console.warn('[Event draft] Unable to save draft', error?.message || error);
+    }
+}
+
+function queueEventDraftSave() {
+    clearTimeout(eventDraftTimer);
+    eventDraftTimer = setTimeout(saveEventDraftNow, EVENT_DRAFT_SAVE_DELAY_MS);
+}
+
+function normalizeEventDraft(data) {
+    const source =
+        data && typeof data === 'object' && data.form && typeof data.form === 'object' ? data.form : data;
+    if (!source || typeof source !== 'object') return null;
+    const questions = Array.isArray(source.questions)
+        ? source.questions
+              .filter((question) => question && typeof question === 'object')
+              .map((question) => ({
+                  id: typeof question.id === 'string' ? question.id : undefined,
+                  label: typeof question.label === 'string' ? question.label : '',
+                  type: ['text', 'longText', 'choice'].includes(question.type) ? question.type : 'text',
+                  required: question.required === true,
+                  choices: Array.isArray(question.choices)
+                      ? question.choices.filter((choice) => typeof choice === 'string')
+                      : undefined,
+              }))
+        : [];
+    return {
+        id: typeof source.id === 'string' ? source.id : '',
+        title: typeof source.title === 'string' ? source.title : '',
+        description: typeof source.description === 'string' ? source.description : '',
+        imageUrl: typeof source.imageUrl === 'string' ? source.imageUrl : '',
+        date: typeof source.date === 'string' ? source.date : '',
+        time: typeof source.time === 'string' ? source.time : '',
+        timezone: typeof source.timezone === 'string' ? source.timezone : '',
+        duration: Number.isFinite(Number(source.duration)) ? Number(source.duration) : 60,
+        roomType: typeof source.roomType === 'string' ? source.roomType : 'SFU',
+        theme: typeof source.theme === 'string' ? source.theme : 'light',
+        published: source.published !== false,
+        registrationEnabled: source.registrationEnabled === true,
+        capacity: typeof source.capacity === 'string' ? source.capacity : '',
+        questions,
+    };
+}
+
+function applyEventFormState(state, { keepId = false } = {}) {
+    document.getElementById('event-id').value = keepId ? state.id : '';
+    document.getElementById('event-name').value = state.title;
+    document.getElementById('event-description').value = state.description;
+    document.getElementById('event-image-url').value = state.imageUrl;
+    document.getElementById('event-date')._flatpickr?.setDate(state.date, false);
+    document.getElementById('event-time')._flatpickr?.setDate(state.time, false);
+    renderEventTimezones(state.timezone);
+    document.getElementById('event-duration').value = String(state.duration);
+    document.getElementById('event-room-type').value = state.roomType;
+    setEventTheme(state.theme);
+    document.getElementById('event-published').checked = state.published;
+    document.getElementById('event-registration').checked = state.registrationEnabled;
+    document.getElementById('event-capacity').value = state.capacity;
+    eventQuestions.set(state.questions);
+    updateRegistrationFields();
+}
+
+function restoreEventDraftIfAvailable() {
+    let raw;
+    try {
+        raw = window.localStorage.getItem(eventDraftStorageKey());
+    } catch (error) {
+        console.warn('[Event draft] Unable to read draft', error?.message || error);
+        return;
+    }
+    if (!raw) return;
+
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        return clearEventDraft();
+    }
+
+    const draft = normalizeEventDraft(parsed);
+    if (!draft) return clearEventDraft();
+    if (JSON.stringify(draft) === savedEventFormSnapshot) return clearEventDraft();
+
+    const existing = draft.id && managedEvents.find((event) => event.id === draft.id);
+    if (existing && eventsCanManage) editEvent(existing, { preserveDraft: true });
+    else resetEventForm({ clearDraft: false });
+    applyEventFormState(draft, { keepId: !!existing });
+    queueEventDraftSave();
+}
 
 async function resolveEventPlanAccess() {
     const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
@@ -112,7 +253,7 @@ async function loadHostEventTheme() {
     }
 }
 
-function resetEventForm() {
+function resetEventForm({ clearDraft = true } = {}) {
     document.getElementById('event-form').reset();
     document.getElementById('event-id').value = '';
     document.getElementById('event-form-title').textContent = t('common.createEvent');
@@ -127,6 +268,8 @@ function resetEventForm() {
     renderEventTimezones();
     eventQuestions.set([]);
     updateRegistrationFields();
+    captureEventFormSnapshot();
+    if (clearDraft) clearEventDraft();
 }
 
 function eventLocalParts(event) {
@@ -145,7 +288,7 @@ function eventLocalParts(event) {
     return { date: `${values.year}-${values.month}-${values.day}`, time: `${values.hour}:${values.minute}` };
 }
 
-function editEvent(event) {
+function editEvent(event, { preserveDraft = false } = {}) {
     if (!requireEventPlan()) return;
     const local = eventLocalParts(event);
     document.getElementById('event-id').value = event.id;
@@ -166,6 +309,8 @@ function editEvent(event) {
     document.getElementById('event-form-title').textContent = t('events.editEvent');
     document.getElementById('event-save').innerHTML = `<i class="uil uil-check"></i> ${t('events.saveChanges')}`;
     document.getElementById('event-cancel').hidden = false;
+    captureEventFormSnapshot();
+    if (!preserveDraft) clearEventDraft();
     document.getElementById('event-name').focus();
 }
 
@@ -348,15 +493,20 @@ window.loadEvents = async function () {
     if (!eventsLoaded) {
         initEventFlatpickr();
         eventQuestions = createQuestionsEditor(document.getElementById('event-questions'));
-        resetEventForm();
+        resetEventForm({ clearDraft: false });
         applyEventPlanAccess(await resolveEventPlanAccess());
         if (eventsCanManage && !bookingProfile) {
             await loadHostEventTheme();
             setEventTheme(hostEventTheme);
+            captureEventFormSnapshot();
         }
         eventsLoaded = true;
     }
     await refreshEvents();
+    if (!eventDraftRestored) {
+        restoreEventDraftIfAvailable();
+        eventDraftRestored = true;
+    }
 };
 
 window.showManagedEvent = async function (eventId) {
@@ -453,7 +603,16 @@ document.getElementById('event-new').addEventListener('click', () => {
     document.getElementById('event-name').focus();
 });
 document.getElementById('event-cancel').addEventListener('click', resetEventForm);
-document.getElementById('event-published').addEventListener('change', updateRegistrationFields);
-document.getElementById('event-registration').addEventListener('change', updateRegistrationFields);
+document.getElementById('event-form').addEventListener('input', queueEventDraftSave);
+document.getElementById('event-form').addEventListener('change', queueEventDraftSave);
+document.getElementById('event-published').addEventListener('change', () => {
+    updateRegistrationFields();
+    queueEventDraftSave();
+});
+document.getElementById('event-registration').addEventListener('change', () => {
+    updateRegistrationFields();
+    queueEventDraftSave();
+});
 document.getElementById('event-refresh').addEventListener('click', refreshEvents);
 document.getElementById('events-view-plans').addEventListener('click', () => openURL('/pricing'));
+window.addEventListener('beforeunload', saveEventDraftNow);

@@ -9,6 +9,101 @@ let bookingProfileLoaded = false;
 let bookingCanPublish = true;
 let bookingEventTypes = [];
 let savedBookingForm = '';
+let bookingDraftTimer = null;
+const BOOKING_DRAFT_SAVE_DELAY_MS = 450;
+
+function bookingDraftStorageKey() {
+    return `bookingAvailabilityDraft:${userId || 'anonymous'}`;
+}
+
+function clearBookingDraft() {
+    clearTimeout(bookingDraftTimer);
+    bookingDraftTimer = null;
+    try {
+        window.localStorage.removeItem(bookingDraftStorageKey());
+    } catch (error) {
+        console.warn('[Booking draft] Unable to clear draft', error?.message || error);
+    }
+}
+
+function saveBookingDraftNow() {
+    if (!bookingProfileLoaded || !bookingProfile) return;
+    const snapshot = collectBookingProfile();
+    if (JSON.stringify(snapshot) === savedBookingForm) return clearBookingDraft();
+    try {
+        window.localStorage.setItem(bookingDraftStorageKey(), JSON.stringify({ profile: snapshot }));
+    } catch (error) {
+        console.warn('[Booking draft] Unable to save draft', error?.message || error);
+    }
+}
+
+function queueBookingDraftSave() {
+    clearTimeout(bookingDraftTimer);
+    bookingDraftTimer = setTimeout(saveBookingDraftNow, BOOKING_DRAFT_SAVE_DELAY_MS);
+}
+
+function normalizeBookingDraft(data) {
+    const source =
+        data && typeof data === 'object' && data.profile && typeof data.profile === 'object' ? data.profile : data;
+    if (!source || typeof source !== 'object') return null;
+
+    const weeklyHours = Array.isArray(source.weeklyHours)
+        ? source.weeklyHours
+              .map((day) => {
+                  if (!day || typeof day !== 'object' || !Array.isArray(day.intervals)) return null;
+                  const interval = day.intervals[0];
+                  if (!interval || typeof interval.start !== 'string' || typeof interval.end !== 'string') return null;
+                  return { dayOfWeek: Number(day.dayOfWeek), intervals: [{ start: interval.start, end: interval.end }] };
+              })
+              .filter((day) => Number.isInteger(day?.dayOfWeek) && day.dayOfWeek >= 0 && day.dayOfWeek <= 6)
+        : [];
+
+    return {
+        enabled: source.enabled === true,
+        displayName: typeof source.displayName === 'string' ? source.displayName : '',
+        photoUrl: typeof source.photoUrl === 'string' ? source.photoUrl : '',
+        slug: typeof source.slug === 'string' ? source.slug : '',
+        theme: typeof source.theme === 'string' ? source.theme : 'light',
+        timezone: typeof source.timezone === 'string' ? source.timezone : 'UTC',
+        weeklyHours,
+    };
+}
+
+function applyBookingDraft(draft) {
+    document.getElementById('booking-enabled').checked = draft.enabled;
+    document.getElementById('booking-display-name').value = draft.displayName;
+    document.getElementById('booking-photo-url').value = draft.photoUrl;
+    document.getElementById('booking-slug').value = draft.slug;
+    const theme = document.querySelector(`input[name="booking-theme"][value="${draft.theme}"]`);
+    if (theme) theme.checked = true;
+    document.getElementById('booking-timezone').value = draft.timezone;
+    renderWeeklyHours(draft.weeklyHours);
+    renderBookingPhotoPreview();
+    updateUnsavedBookingHint();
+}
+
+function restoreBookingDraftIfAvailable() {
+    let raw;
+    try {
+        raw = window.localStorage.getItem(bookingDraftStorageKey());
+    } catch (error) {
+        console.warn('[Booking draft] Unable to read draft', error?.message || error);
+        return;
+    }
+    if (!raw) return;
+
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        return clearBookingDraft();
+    }
+
+    const draft = normalizeBookingDraft(parsed);
+    if (!draft) return clearBookingDraft();
+    if (JSON.stringify(draft) === savedBookingForm) return clearBookingDraft();
+    applyBookingDraft(draft);
+}
 
 async function resolveBookingPlanAccess() {
     const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
@@ -247,6 +342,7 @@ async function confirmPublishBookingPage({ openPage = false } = {}) {
     });
     if (!result.isConfirmed) return false;
     populateBookingProfile(result.value);
+    clearBookingDraft();
     if (openPage) {
         if (pageTab) pageTab.location.replace(publicBookingUrl());
         popupMessage('toast', pageTab ? t('manage.yourBookingPageIsLive') : t('manage.yourBookingPageIsLiveClick'));
@@ -443,6 +539,7 @@ window.loadBookingAvailability = async function () {
         const profile = await bookingGetProfile();
         bookingEventTypes = await eventTypeList();
         populateBookingProfile(profile);
+        restoreBookingDraftIfAvailable();
         applyBookingPlanAccess(await resolveBookingPlanAccess());
         bookingProfileLoaded = true;
         document.getElementById('availability-content').hidden = false;
@@ -477,6 +574,7 @@ document.getElementById('availability-form').addEventListener('submit', async (e
     saveButton.innerHTML = `<i class="uil uil-spinner-alt booking-spin"></i> ${t('manage.saving')}`;
     try {
         populateBookingProfile(await bookingUpdateProfile(data));
+        clearBookingDraft();
         popupMessage('toast', t('manage.availabilitySaved'));
     } catch (error) {
         popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToSaveAvailability'));
@@ -487,8 +585,14 @@ document.getElementById('availability-form').addEventListener('submit', async (e
 });
 
 // Accept bookings sits in the page header, outside the form, but is saved with it.
-document.getElementById('dsAvailability').addEventListener('input', updateUnsavedBookingHint);
-document.getElementById('dsAvailability').addEventListener('change', updateUnsavedBookingHint);
+document.getElementById('dsAvailability').addEventListener('input', () => {
+    updateUnsavedBookingHint();
+    queueBookingDraftSave();
+});
+document.getElementById('dsAvailability').addEventListener('change', () => {
+    updateUnsavedBookingHint();
+    queueBookingDraftSave();
+});
 
 document.getElementById('booking-preview').addEventListener('click', () => {
     if (!canPublishBookingPage()) return;
@@ -850,3 +954,4 @@ function renderBookingPhotoPreview() {
 
 document.getElementById('booking-photo-url').addEventListener('input', renderBookingPhotoPreview);
 document.getElementById('booking-display-name').addEventListener('input', renderBookingPhotoPreview);
+window.addEventListener('beforeunload', saveBookingDraftNow);
