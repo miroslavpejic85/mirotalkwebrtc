@@ -53,7 +53,10 @@ function normalizeBookingDraft(data) {
                   if (!day || typeof day !== 'object' || !Array.isArray(day.intervals)) return null;
                   const interval = day.intervals[0];
                   if (!interval || typeof interval.start !== 'string' || typeof interval.end !== 'string') return null;
-                  return { dayOfWeek: Number(day.dayOfWeek), intervals: [{ start: interval.start, end: interval.end }] };
+                  return {
+                      dayOfWeek: Number(day.dayOfWeek),
+                      intervals: [{ start: interval.start, end: interval.end }],
+                  };
               })
               .filter((day) => Number.isInteger(day?.dayOfWeek) && day.dayOfWeek >= 0 && day.dayOfWeek <= 6)
         : [];

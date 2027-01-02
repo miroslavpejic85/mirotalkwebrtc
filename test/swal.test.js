@@ -259,7 +259,7 @@ function loadBookingPublish({ enabled = false, confirmed = true, saveError = nul
         'booking-slug': { value: 'my-page' },
         'availability-form': { reportValidity: () => true },
     };
-    const state = { theme: 'light', dialogs: [], saved: [], validation: [], messages: [], tab: null };
+    const state = { theme: 'light', dialogs: [], saved: [], validation: [], messages: [], tab: null, draftsCleared: 0 };
     const context = {
         ...i18nGlobals(),
         bookingProfile: { enabled: false, slug: 'my-page' },
@@ -298,6 +298,7 @@ function loadBookingPublish({ enabled = false, confirmed = true, saveError = nul
             context.bookingProfile = profile;
             elements['booking-enabled'].checked = profile.enabled;
         },
+        clearBookingDraft: () => state.draftsCleared++,
         popupMessage: (type, message) => state.messages.push(message),
         escapeHtml: (value) => value,
     };
@@ -318,6 +319,7 @@ test('previewing a disabled booking page turns it on and opens it from one dialo
     assert.equal(state.saved[0].enabled, true);
     assert.equal(state.tab.savesBeforeOpen, 0);
     assert.equal(state.tab.url, 'https://example.com/book/my-page');
+    assert.equal(state.draftsCleared, 1);
     assert.equal(context.isBookingPageLive(), true);
 });
 
@@ -334,6 +336,7 @@ test('a failed save keeps bookings off, closes the tab and shows the reason', as
     assert.equal(await context.confirmPublishBookingPage({ openPage: true }), false);
     assert.equal(state.tab.closed, true);
     assert.deepEqual(state.validation, ['That public link is already in use']);
+    assert.equal(state.draftsCleared, 0);
     assert.equal(context.isBookingPageLive(), false);
 });
 

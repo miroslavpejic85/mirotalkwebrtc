@@ -67,8 +67,7 @@ function queueEventDraftSave() {
 }
 
 function normalizeEventDraft(data) {
-    const source =
-        data && typeof data === 'object' && data.form && typeof data.form === 'object' ? data.form : data;
+    const source = data && typeof data === 'object' && data.form && typeof data.form === 'object' ? data.form : data;
     if (!source || typeof source !== 'object') return null;
     const questions = Array.isArray(source.questions)
         ? source.questions
