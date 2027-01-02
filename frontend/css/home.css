@@ -1600,6 +1600,15 @@ html[data-theme='light'] .workflow-band {
         width: 100%;
     }
 
+    /* Centered as a block, so the check icons line up */
+    .hero-trust {
+        display: grid;
+        justify-items: start;
+        width: fit-content;
+        margin-inline: auto;
+        text-align: start;
+    }
+
     .home .main {
         width: 92vw;
         min-width: 300px;
