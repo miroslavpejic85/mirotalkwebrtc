@@ -7,7 +7,17 @@ const path = require('node:path');
 const dotenv = require('dotenv');
 const { findUnsafeSecrets, hasDefaultMongoPassword } = require('../backend/common/secrets');
 
-test('every default secret of .env.template is refused', () => {
+test('the public default values of older .env.template files are still refused', () => {
+    const oldDefaults = {
+        JWT_KEY: 'mirotalkweb_jwt_secret',
+        API_SECRET_KEY: 'mirotalkweb_default_secret',
+        ADMIN_PASSWORD: 'adminPassword',
+        SESSION_SECRET: 'mirotalk-webrtc-oidc-secret',
+    };
+    assert.deepEqual(findUnsafeSecrets({ ...oldDefaults, OIDC_ENABLED: 'true' }), Object.keys(oldDefaults));
+});
+
+test('.env.template cannot be used without setting its secrets', () => {
     const template = dotenv.parse(fs.readFileSync(path.join(__dirname, '../.env.template')));
 
     assert.deepEqual(findUnsafeSecrets(template), ['JWT_KEY', 'API_SECRET_KEY', 'ADMIN_PASSWORD']);

@@ -1,6 +1,6 @@
 'use strict';
 
-// Values published in .env.template: anyone can use them to forge sessions or sign in as admin.
+// Values published in the .env.template of older versions: anyone can use them to forge sessions or sign in as admin.
 const PUBLIC_DEFAULTS = {
     JWT_KEY: ['mirotalkweb_jwt_secret'],
     API_SECRET_KEY: ['mirotalkweb_default_secret'],

@@ -6,7 +6,7 @@
 
 ### The app refuses to start because of default secrets
 
-`JWT_KEY`, `API_SECRET_KEY`, `ADMIN_PASSWORD` and, with OIDC, `SESSION_SECRET` must not be empty or keep the values from `.env.template`: those are public, so anyone could sign in as admin. New installs get random values from `npm run env` (or `sh scripts/create-env.sh`). For an existing `.env`, set each one yourself, for example with the output of:
+`JWT_KEY`, `API_SECRET_KEY`, `ADMIN_PASSWORD` and, with OIDC, `SESSION_SECRET` must not be empty or keep the default values of older `.env.template` files: those are public, so anyone could sign in as admin. New installs get random values from `npm run env` (or `sh scripts/create-env.sh`). For an existing `.env`, set each one yourself, for example with the output of:
 
 ```bash
 openssl rand -hex 32
