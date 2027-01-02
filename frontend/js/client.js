@@ -667,6 +667,9 @@ function resolvePaidFeatureEligibility(role) {
         })
         .catch(() => {
             user.canUsePaidFeatures = false;
+        })
+        .finally(() => {
+            document.getElementById('webhooks-premium-badge').hidden = user.canUsePaidFeatures;
         });
 }
 
