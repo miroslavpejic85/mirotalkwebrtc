@@ -4891,20 +4891,48 @@ nav.close .nav-section-label {
 }
 
 .demo-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     min-width: 0;
-    overflow: hidden;
-    padding: 5px 8px;
+    min-height: 38px;
+    padding: 5px 12px;
     color: #9a4d00;
     background: #fff1d6;
     border: 1px solid #ffc45c;
-    border-radius: var(--radius-sm);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.2s ease;
+}
+
+.demo-badge:hover {
+    border-color: currentColor;
+}
+
+.demo-badge:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.demo-badge-label {
+    flex-shrink: 0;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.06em;
-    line-height: 1.2;
-    text-overflow: ellipsis;
     text-transform: uppercase;
-    white-space: nowrap;
+}
+
+.demo-badge-action {
+    min-width: 0;
+    padding-block: 4px;
+    overflow: hidden;
+    text-decoration: underline;
+    text-overflow: ellipsis;
+    text-underline-offset: 3px;
 }
 
 body.dark .demo-badge {
@@ -4916,6 +4944,13 @@ body.dark .demo-badge {
 /* There is no room for both the workspace title and the demo badge. */
 @media (max-width: 720px) {
     .top:has(.demo-badge:not([hidden])) .top-workspace > div {
+        display: none;
+    }
+}
+
+/* Phones keep only the sign-up action. */
+@media (max-width: 560px) {
+    .demo-badge-label {
         display: none;
     }
 }

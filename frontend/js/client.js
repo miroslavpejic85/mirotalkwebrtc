@@ -732,9 +732,9 @@ function showDemoAccountPrompt(currentUser) {
             if (!isDemoUser) return;
 
             demoBadge.hidden = false;
-            if (sessionStorage.getItem(promptKey)) return;
+            if (localStorage.getItem(promptKey)) return;
 
-            sessionStorage.setItem(promptKey, 'true');
+            localStorage.setItem(promptKey, 'true');
             Swal.fire({
                 icon: 'info',
                 title: t('client.youAreExploringASharedDashboard'),
