@@ -1268,6 +1268,8 @@
         "Account is inactive": "Аккаунт неактивен",
         "Active booking not found": "Активное бронирование не найдено",
         "An account with this email already exists. Sign in or reset your password.": "Аккаунт с таким адресом эл. почты уже существует. Войдите или сбросьте пароль.",
+        "This username is already in use. Please choose another one.": "Это имя пользователя уже занято. Выберите другое.",
+        "The username cannot be the email address of someone else.": "Имя пользователя не может быть адресом эл. почты другого человека.",
         "An active paid plan is required to use this feature.": "Для этой функции нужен активный платный тариф.",
         "An active subscription is required to access this resource.": "Для доступа к этому ресурсу нужна активная подписка.",
         "At least one recipient is required": "Нужен хотя бы один получатель",

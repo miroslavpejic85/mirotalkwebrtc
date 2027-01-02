@@ -1208,6 +1208,8 @@
         "Account is inactive": "Akun tidak aktif",
         "Active booking not found": "Pemesanan aktif tidak ditemukan",
         "An account with this email already exists. Sign in or reset your password.": "Akun dengan email ini sudah ada. Masuk atau atur ulang kata sandi Anda.",
+        "This username is already in use. Please choose another one.": "Nama pengguna ini sudah digunakan. Silakan pilih yang lain.",
+        "The username cannot be the email address of someone else.": "Nama pengguna tidak boleh berupa alamat email orang lain.",
         "An active paid plan is required to use this feature.": "Paket berbayar yang aktif diperlukan untuk menggunakan fitur ini.",
         "An active subscription is required to access this resource.": "Langganan aktif diperlukan untuk mengakses sumber daya ini.",
         "At least one recipient is required": "Setidaknya satu penerima wajib diisi",

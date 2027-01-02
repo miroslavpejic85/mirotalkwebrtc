@@ -19,6 +19,7 @@ const TWO_FACTOR_CONTROLLER_PATH = path.resolve(__dirname, '../backend/controlle
 const LOGIN_SESSION_PATH = path.resolve(__dirname, '../backend/common/loginSession.js');
 const UTILS_PATH = path.resolve(__dirname, '../backend/common/utils.js');
 const LOGS_PATH = path.resolve(__dirname, '../backend/common/logs.js');
+const USERNAMES_PATH = path.resolve(__dirname, '../backend/common/usernames.js');
 const RATE_LIMITER_PATH = path.resolve(__dirname, '../backend/middleware/rateLimiter.js');
 const AUTH_COOKIE_PATH = path.resolve(__dirname, '../backend/common/authCookie.js');
 const BCRYPT_PATH = require.resolve('bcryptjs');
@@ -96,6 +97,13 @@ function loadController(overrides = {}) {
             },
         ],
         [LOGS_PATH, Logs],
+        [
+            USERNAMES_PATH,
+            {
+                getUsernameError: overrides.getUsernameError || (async () => null),
+                findUserByEmailOrUsername: async (email, username) => User.findOne({ email, username }),
+            },
+        ],
         [
             RATE_LIMITER_PATH,
             { registrationLimiter: overrides.registrationLimiter || (async (req, res, next) => next()) },
@@ -835,6 +843,42 @@ test('userIsAuth accepts the SFU pass of that user and still checks passwords', 
     assert.equal(await check('wrong'), false);
     user.active = false;
     assert.equal(await check(createSfuPass(user)), false);
+});
+
+test('a refused username never creates or changes an account', async (t) => {
+    const refused = { code: 'USERNAME_EXISTS', message: 'in use' };
+    let emailSent = false;
+    let updated = false;
+    const sendConfirmationEmail = async () => (emailSent = true);
+    const harness = loadController({
+        getUsernameError: async () => refused,
+        nodemailer: { EMAIL_VERIFICATION: true, sendConfirmationEmail, getUpgradeMessage: () => '' },
+        tokenDecode: () => ({ email: 'new@example.com', username: 'taken', passwordHash: 'hash' }),
+        userFindById: () => ({
+            select: () => ({ lean: async () => ({ _id: 'user_1', email: 'me@example.com', username: 'me' }) }),
+        }),
+        userFindByIdAndUpdate: async () => (updated = true),
+    });
+    t.after(harness.cleanup);
+
+    for (const action of ['userCreate', 'userLogin', 'userResendConfirmation', 'userAdminCreate']) {
+        const res = createResponse();
+        await harness.controller[action](createRequest(), res);
+        assert.equal(res.statusCode, 409, action);
+        assert.equal(res.body.code, 'USERNAME_EXISTS', action);
+    }
+    const update = createResponse();
+    const user = { email: 'me@example.com', username: 'me' };
+    await harness.controller.userUpdate({ params: { id: 'user_1' }, user, body: { username: 'taken' } }, update);
+    assert.equal(update.statusCode, 409);
+
+    const confirmation = createResponse();
+    await harness.controller.userConfirmation({ query: { token: 'link' } }, confirmation);
+    assert.equal(confirmation.redirectUrl, '/confirmation?status=invalid');
+
+    assert.equal(harness.createdUsers.length, 0);
+    assert.equal(emailSent, false);
+    assert.equal(updated, false);
 });
 
 test('userLogin cannot be used to get around the registration limit', async (t) => {

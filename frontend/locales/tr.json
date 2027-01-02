@@ -1228,6 +1228,8 @@
         "Account is inactive": "Hesap etkin değil",
         "Active booking not found": "Etkin rezervasyon bulunamadı",
         "An account with this email already exists. Sign in or reset your password.": "Bu e-postayla kayıtlı bir hesap zaten var. Giriş yapın veya parolanızı sıfırlayın.",
+        "This username is already in use. Please choose another one.": "Bu kullanıcı adı zaten kullanılıyor. Lütfen başka bir tane seçin.",
+        "The username cannot be the email address of someone else.": "Kullanıcı adı başka birinin e-posta adresi olamaz.",
         "An active paid plan is required to use this feature.": "Bu özelliği kullanmak için etkin bir ücretli plan gerekir.",
         "An active subscription is required to access this resource.": "Bu kaynağa erişmek için etkin bir abonelik gerekir.",
         "At least one recipient is required": "En az bir alıcı gereklidir",

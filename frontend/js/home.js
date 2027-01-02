@@ -546,6 +546,12 @@ function signUp(data) {
                 signupEmailIdInput.focus();
                 return;
             }
+            if (['USERNAME_EXISTS', 'USERNAME_IS_EMAIL'].includes(body?.code)) {
+                window.trackEvent?.('signup-username-refused');
+                setFieldError(signupUsernameInput, tServer(body.message));
+                signupUsernameInput.focus();
+                return;
+            }
             popupMessage(err?.response?.status >= 500 ? 'error' : 'warning', getApiErrorMessage(err));
         });
 }

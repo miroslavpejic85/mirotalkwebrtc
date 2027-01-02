@@ -1308,6 +1308,8 @@
         "Account is inactive": "الحساب غير نشط",
         "Active booking not found": "لم يتم العثور على حجز نشط",
         "An account with this email already exists. Sign in or reset your password.": "يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول أو أعد تعيين كلمة المرور.",
+        "This username is already in use. Please choose another one.": "اسم المستخدم هذا مستخدم بالفعل. يُرجى اختيار اسم آخر.",
+        "The username cannot be the email address of someone else.": "لا يمكن أن يكون اسم المستخدم عنوان البريد الإلكتروني لشخص آخر.",
         "An active paid plan is required to use this feature.": "يتطلب استخدام هذه الميزة باقة مدفوعة نشطة.",
         "An active subscription is required to access this resource.": "يتطلب الوصول إلى هذا المورد اشتراكًا نشطًا.",
         "At least one recipient is required": "يلزم تحديد مستلم واحد على الأقل",

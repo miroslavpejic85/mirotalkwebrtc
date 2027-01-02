@@ -1208,6 +1208,8 @@
         "Account is inactive": "비활성 상태인 계정입니다",
         "Active booking not found": "활성 예약을 찾을 수 없습니다",
         "An account with this email already exists. Sign in or reset your password.": "이 이메일로 등록된 계정이 이미 있습니다. 로그인하거나 비밀번호를 재설정하세요.",
+        "This username is already in use. Please choose another one.": "이미 사용 중인 사용자 이름입니다. 다른 이름을 선택하세요.",
+        "The username cannot be the email address of someone else.": "다른 사람의 이메일 주소는 사용자 이름으로 쓸 수 없습니다.",
         "An active paid plan is required to use this feature.": "이 기능을 사용하려면 활성 유료 요금제가 필요합니다.",
         "An active subscription is required to access this resource.": "이 리소스에 액세스하려면 활성 구독이 필요합니다.",
         "At least one recipient is required": "수신자가 한 명 이상 필요합니다",

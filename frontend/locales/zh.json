@@ -1208,6 +1208,8 @@
         "Account is inactive": "账户未启用",
         "Active booking not found": "未找到有效的预约",
         "An account with this email already exists. Sign in or reset your password.": "使用此邮箱的账户已存在。请登录或重置密码。",
+        "This username is already in use. Please choose another one.": "该用户名已被使用，请选择其他用户名。",
+        "The username cannot be the email address of someone else.": "用户名不能是他人的邮箱地址。",
         "An active paid plan is required to use this feature.": "使用此功能需要有效的付费套餐。",
         "An active subscription is required to access this resource.": "访问此资源需要有效的订阅。",
         "At least one recipient is required": "至少需要一个收件人",

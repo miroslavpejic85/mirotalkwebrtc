@@ -19,6 +19,7 @@ const { setAuthCookie } = require('../common/authCookie');
 const { createSessionToken, issueLoginSession } = require('../common/loginSession');
 const { toSafeUser } = require('../common/safeUser');
 const { isValidSfuPass } = require('../common/sfuPass');
+const { getUsernameError, findUserByEmailOrUsername } = require('../common/usernames');
 const { isOidcEnabled } = require('../middleware/oidc');
 const { registrationLimiter } = require('../middleware/rateLimiter');
 const twoFactorControllers = require('./twoFactor');
@@ -153,6 +154,8 @@ async function userCreate(req, res) {
             log.debug('User already exist');
             return res.status(409).json(EMAIL_EXISTS_RESPONSE);
         }
+        const usernameError = await getUsernameError(username, email);
+        if (usernameError) return res.status(409).json(usernameError);
 
         if (nodemailer.EMAIL_VERIFICATION) {
             log.debug('New user, send email confirmation');
@@ -283,6 +286,8 @@ async function userLogin(req, res) {
                 log.debug('User login, email already registered with another username');
                 return res.status(409).json(EMAIL_EXISTS_RESPONSE);
             }
+            const usernameError = isUserDemo ? null : await getUsernameError(username, email);
+            if (usernameError) return res.status(409).json(usernameError);
             log.debug(`User demo: ${isUserDemo}`);
             if (!isUserDemo && nodemailer.EMAIL_VERIFICATION) {
                 const confirmationToken = await createConfirmationToken({ username, email, password, legalConsent });
@@ -324,10 +329,7 @@ async function userIsAuth(req, res) {
     try {
         const { email, username, password } = req.body;
 
-        // Check by email (uuid) or username as indexed
-        const userFindOne = await User.findOne({
-            $or: [{ email: email }, { username: username ? username : email }],
-        });
+        const userFindOne = await findUserByEmailOrUsername(email, username);
 
         if (Object.is(userFindOne, null) || !userFindOne.active) {
             log.debug('user not found!', email);
@@ -359,10 +361,7 @@ async function userIsRoomAllowed(req, res) {
 
         const { email, username, room } = req.body;
 
-        // Check by email (uuid) or username as indexed
-        const userFindOne = await User.findOne({
-            $or: [{ email: email }, { username: username ? username : email }],
-        });
+        const userFindOne = await findUserByEmailOrUsername(email, username);
 
         if (Object.is(userFindOne, null) || !userFindOne.active) {
             log.debug('user not found!', email);
@@ -388,10 +387,7 @@ async function userRoomsAllowed(req, res) {
 
         const { email, username } = req.body;
 
-        // Check by email (uuid) or username as indexed
-        const userFindOne = await User.findOne({
-            $or: [{ email: email }, { username: username ? username : email }],
-        });
+        const userFindOne = await findUserByEmailOrUsername(email, username);
 
         if (Object.is(userFindOne, null) || !userFindOne.active) {
             log.debug('user not found!', email);
@@ -425,6 +421,11 @@ async function userConfirmation(req, res) {
         if (!decoded) return res.redirect(getConfirmationRedirect('invalid', plan));
         const userFindOne = await User.findOne({ email: decoded.email });
         if (!userFindOne || Object.keys(userFindOne).length === 0) {
+            // Taken while the link was waiting: the page asks to sign up again, where another one can be chosen.
+            if (await getUsernameError(decoded.username, decoded.email)) {
+                log.debug('Username taken before the confirmation', { email: decoded.email });
+                return res.redirect(getConfirmationRedirect('invalid', plan));
+            }
             log.debug('User confirmed by email, going to add it the storage');
             const userData = await createActiveUser({
                 email: decoded.email,
@@ -488,6 +489,8 @@ async function userResendConfirmation(req, res) {
         if (userFindOne && Object.keys(userFindOne).length > 0) {
             return res.status(409).json({ confirmed: true, message: 'This account is already confirmed.' });
         }
+        const usernameError = await getUsernameError(username, email);
+        if (usernameError) return res.status(409).json(usernameError);
 
         const token = await createConfirmationToken({ username, email, password, legalConsent });
         await nodemailer.sendConfirmationEmail(
@@ -572,7 +575,7 @@ async function userUpdate(req, res) {
         } = req.body;
         const options = { returnDocument: 'after' };
 
-        const user = await User.findById(id).select('email stripeCustomerId stripeSubscriptionId').lean();
+        const user = await User.findById(id).select('email username stripeCustomerId stripeSubscriptionId').lean();
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }
@@ -589,6 +592,12 @@ async function userUpdate(req, res) {
                 code: 'USE_PASSWORD_CHANGE',
                 message: 'Use Change password in your account to update your own password',
             });
+        }
+
+        // Only a new username is checked, so accounts that already share one can still be edited.
+        if (username && username !== user.username) {
+            const usernameError = await getUsernameError(username, (isAdmin && email) || user.email, id);
+            if (usernameError) return res.status(409).json(usernameError);
         }
 
         const updatedFields = {};
@@ -771,6 +780,8 @@ async function userAdminCreate(req, res) {
         if (!Object.is(userFindOne, null) && Object.keys(userFindOne).length > 0) {
             return res.status(409).json({ message: 'User already exist!' });
         }
+        const usernameError = await getUsernameError(username, email);
+        if (usernameError) return res.status(409).json(usernameError);
         log.debug('Admin creating user directly (skip email verification)');
         const isUserAdmin = await utils.isAdmin(email, username, password);
         const encryptedPassword = await bcrypt.hash(password, 10);

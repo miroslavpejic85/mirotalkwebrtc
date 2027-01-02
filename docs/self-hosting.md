@@ -24,6 +24,17 @@ MiroTalk SFU refuses its old default API key. Set the same private value as `API
 
 With `SFU.Protected: true`, the SFU must check users with MiroTalk WEB (`HOST_USERS_FROM_DB=true` in the SFU `.env`): SFU tokens carry a temporary pass instead of the user's password, so a separate `HOST_USERS` list cannot match it.
 
+### A user cannot log in to MiroTalk SFU with the username
+
+Older versions allowed the same username for more than one account. MiroTalk SFU (`HOST_USERS_FROM_DB=true`) refuses a shared username, because it cannot tell who it belongs to: log in there with the email, or change one of the usernames. MiroTalk WEB sign-in is not affected. To list them, run this in `mongosh`:
+
+```js
+db.users.aggregate([
+    { $group: { _id: { $toLower: '$username' }, count: { $sum: 1 }, emails: { $push: '$email' } } },
+    { $match: { count: { $gt: 1 } } },
+]);
+```
+
 ### MongoDB password and port
 
 The compose templates publish MongoDB on `127.0.0.1` only. If your `docker-compose.yml` is older, change the port line to `'127.0.0.1:${MONGO_PORT}:${MONGO_PORT}'`.

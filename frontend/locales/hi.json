@@ -1228,6 +1228,8 @@
         "Account is inactive": "खाता निष्क्रिय है",
         "Active booking not found": "सक्रिय बुकिंग नहीं मिली",
         "An account with this email already exists. Sign in or reset your password.": "इस ईमेल से एक खाता पहले से मौजूद है। साइन इन करें या अपना पासवर्ड रीसेट करें।",
+        "This username is already in use. Please choose another one.": "यह उपयोगकर्ता नाम पहले से उपयोग में है। कृपया कोई दूसरा चुनें।",
+        "The username cannot be the email address of someone else.": "उपयोगकर्ता नाम किसी और का ईमेल पता नहीं हो सकता।",
         "An active paid plan is required to use this feature.": "इस सुविधा का इस्तेमाल करने के लिए सक्रिय पेड प्लान ज़रूरी है।",
         "An active subscription is required to access this resource.": "इस संसाधन को ऐक्सेस करने के लिए सक्रिय सब्सक्रिप्शन ज़रूरी है।",
         "At least one recipient is required": "कम से कम एक प्राप्तकर्ता ज़रूरी है",

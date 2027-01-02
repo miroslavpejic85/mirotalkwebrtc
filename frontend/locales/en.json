@@ -1228,6 +1228,8 @@
         "Account is inactive": "Account is inactive",
         "Active booking not found": "Active booking not found",
         "An account with this email already exists. Sign in or reset your password.": "An account with this email already exists. Sign in or reset your password.",
+        "This username is already in use. Please choose another one.": "This username is already in use. Please choose another one.",
+        "The username cannot be the email address of someone else.": "The username cannot be the email address of someone else.",
         "An active paid plan is required to use this feature.": "An active paid plan is required to use this feature.",
         "An active subscription is required to access this resource.": "An active subscription is required to access this resource.",
         "At least one recipient is required": "At least one recipient is required",

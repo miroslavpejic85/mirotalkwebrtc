@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { getAuthToken } = require('../common/authCookie');
 const { isSessionRevoked } = require('../common/loginSession');
+const { getUsernameError } = require('../common/usernames');
 const { getVerifiedEmail, EMAIL_NOT_VERIFIED_RESPONSE } = require('../common/oidcIdentity');
 
 const log = new logs('Auth');
@@ -32,9 +33,13 @@ async function findOrCreateOidcUser(oidcUser) {
     const encryptedPassword = await bcrypt.hash(randomPassword, 10);
     const isUserAdmin = await utils.isAdmin(email, username, ADMIN_PASSWORD);
 
+    // The provider chose the name, so the user cannot pick another one: make it unique instead of refusing the sign-in.
+    const isTaken = await getUsernameError(username, email);
+    const uniqueUsername = isTaken ? `${email.split('@')[0]}-${crypto.randomBytes(3).toString('hex')}` : username;
+
     const userData = new User({
         email: email,
-        username: username,
+        username: uniqueUsername,
         password: encryptedPassword,
         role: isUserAdmin ? 'admin' : 'guest',
         token: '',
@@ -42,7 +47,7 @@ async function findOrCreateOidcUser(oidcUser) {
         createdAt: new Date().toISOString(),
     });
     const savedUser = await userData.save();
-    log.debug('OIDC user auto-provisioned', { email, username });
+    log.debug('OIDC user auto-provisioned', { email, username: uniqueUsername });
     return savedUser;
 }
 

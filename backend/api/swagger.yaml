@@ -299,7 +299,7 @@ paths:
                 '403':
                     description: 'Registration is disabled (`code: REGISTRATION_DISABLED`)'
                 '409':
-                    description: 'An account with this email already exists (`code: EMAIL_EXISTS`)'
+                    description: 'The email already has an account (`code: EMAIL_EXISTS`), or the username is in use (`USERNAME_EXISTS`) or is the email address of someone else (`USERNAME_IS_EMAIL`)'
 
     /user/login:
         post:
@@ -444,6 +444,7 @@ paths:
             description: >-
                 Check the email or username and password of an active user. The temporary pass that MiroTalk SFU receives
                 instead of the password is also accepted.
+                A username shared by more than one account is refused: use the email.
             operationId: userIsAuth
             requestBody:
                 description: Check if user authenticate
@@ -588,7 +589,7 @@ paths:
                 '403':
                     description: Forbidden
                 '409':
-                    description: User already exists
+                    description: User already exists, or the username is in use
 
     /user/invite:
         post:
@@ -732,6 +733,8 @@ paths:
                                 $ref: '#/components/schemas/UserRes'
                 '400':
                     description: Bad request
+                '409':
+                    description: The new username is in use or is the email address of someone else
                 '403':
                     description: Forbidden
 

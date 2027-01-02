@@ -1208,6 +1208,8 @@
         "Account is inactive": "アカウントは無効です",
         "Active booking not found": "有効な予約が見つかりません",
         "An account with this email already exists. Sign in or reset your password.": "このメールアドレスのアカウントはすでに存在します。ログインするか、パスワードをリセットしてください。",
+        "This username is already in use. Please choose another one.": "このユーザー名はすでに使用されています。別のユーザー名を選んでください。",
+        "The username cannot be the email address of someone else.": "他の人のメールアドレスをユーザー名にすることはできません。",
         "An active paid plan is required to use this feature.": "この機能を利用するには、有効な有料プランが必要です。",
         "An active subscription is required to access this resource.": "このリソースにアクセスするには、有効なサブスクリプションが必要です。",
         "At least one recipient is required": "宛先が1件以上必要です",

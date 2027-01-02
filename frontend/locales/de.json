@@ -1228,6 +1228,8 @@
         "Account is inactive": "Das Konto ist inaktiv",
         "Active booking not found": "Aktive Buchung nicht gefunden",
         "An account with this email already exists. Sign in or reset your password.": "Ein Konto mit dieser E-Mail-Adresse existiert bereits. Melden Sie sich an oder setzen Sie Ihr Passwort zurück.",
+        "This username is already in use. Please choose another one.": "Dieser Benutzername wird bereits verwendet. Bitte wählen Sie einen anderen.",
+        "The username cannot be the email address of someone else.": "Der Benutzername darf nicht die E-Mail-Adresse einer anderen Person sein.",
         "An active paid plan is required to use this feature.": "Für diese Funktion ist ein aktiver kostenpflichtiger Tarif erforderlich.",
         "An active subscription is required to access this resource.": "Für den Zugriff auf diese Ressource ist ein aktives Abo erforderlich.",
         "At least one recipient is required": "Mindestens ein Empfänger ist erforderlich",
