@@ -27,6 +27,7 @@ function applyBookingPlanAccess(canPublish) {
     const notice = document.getElementById('booking-premium-notice');
     enabled.disabled = !canPublish;
     notice.hidden = canPublish;
+    document.getElementById('booking-premium-badge').hidden = canPublish;
     document.querySelector('.availability-publish').classList.toggle('is-locked', !canPublish);
 }
 

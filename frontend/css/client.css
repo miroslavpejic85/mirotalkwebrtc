@@ -690,7 +690,7 @@ button:focus-visible,
     display: inline-flex;
     margin-inline-start: 6px;
     border: 1px solid rgba(224, 152, 69, 0.45);
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     padding: 2px 7px;
     color: var(--premium-text);
     background: rgba(224, 152, 69, 0.12);
@@ -5604,7 +5604,7 @@ td input.flatpickr-time {
     align-items: center;
     gap: 3px;
     padding: 3px 8px;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -5623,7 +5623,7 @@ td input.flatpickr-time {
 #usersTable td .user-plan-badge {
     display: inline-block;
     padding: 3px 8px;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
     font-size: 12px;
     font-weight: 600;
     text-transform: capitalize;

@@ -20,6 +20,7 @@ async function resolveEventPlanAccess() {
 function applyEventPlanAccess(canManage) {
     eventsCanManage = canManage;
     document.getElementById('events-premium-notice').hidden = canManage;
+    document.getElementById('events-premium-badge').hidden = canManage;
     document.getElementById('event-form').classList.toggle('is-locked', !canManage);
     document
         .querySelectorAll('#event-form input, #event-form textarea, #event-form select, #event-form button')
