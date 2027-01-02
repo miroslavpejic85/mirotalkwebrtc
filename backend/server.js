@@ -7,13 +7,13 @@ const express = require('express');
 const auth = require('./middleware/auth');
 const { isOidcEnabled, getOidcAuth, oidcHostGuard, requiresAuth } = require('./middleware/oidc');
 const url = require('./middleware/url');
+const { securityHeaders } = require('./middleware/securityHeaders');
 const { applyEmbedHeaders } = require('./middleware/embedHeaders');
 const HtmlInjector = require('./middleware/htmlInjector');
 const corsOptions = require('./config/cors');
 const trustProxy = require('./config/trustProxy');
 const cors = require('cors');
 const compression = require('compression');
-const helmet = require('helmet');
 const api = require('./routes/api');
 const room = require('./routes/room');
 const sms = require('./routes/sms');
@@ -128,7 +128,7 @@ mongoose
 
         app.set('trust proxy', trustProxy());
 
-        app.use(helmet.noSniff()); // Enable content type sniffing prevention
+        app.use(securityHeaders(() => htmlInjector.pages, config.ANALYTICS?.scriptUrl)); // CSP, HSTS, Referrer-Policy, ...
         app.use(applyEmbedHeaders); // Apply iframe embedding restrictions (CSP frame-ancestors / X-Frame-Options)
         app.use(cors(corsOptions()));
         app.use(compression());

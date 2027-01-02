@@ -33,6 +33,7 @@ class HtmlInjector {
     constructor(filesPath, config) {
         this.filesPath = filesPath; // Array of file paths to cache
         this.cache = {}; // Object to store cached files
+        this.pages = []; // Content of the cached files, replaced on every change
         this.config = config; // Configuration containing metadata (OG, title, etc.)
         this.injectData = this.getInjectData(); // Initialize dynamic injection data
         this.preloadPages(filesPath); // Preload pages at startup
@@ -97,6 +98,7 @@ class HtmlInjector {
         try {
             const content = fs.readFileSync(filePath, 'utf-8');
             this.cache[filePath] = this.replaceSantaHatSection(content); // Store the content in cache
+            this.pages = Object.values(this.cache);
             return true;
         } catch (err) {
             log.error(`Error reading file: ${filePath}`, err);

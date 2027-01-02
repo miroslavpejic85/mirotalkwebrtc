@@ -458,7 +458,8 @@ window.showManagedBooking = async function (bookingId) {
     flashRow(item, 'var(--accent-bg-light)');
 };
 
-document.getElementById('availability-form').addEventListener('submit', async () => {
+document.getElementById('availability-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
     if (!bookingCanPublish) {
         requirePaidPlan(t('manage.publicBookingAutomaticRoomCreationAnd'));
         return;
@@ -703,7 +704,7 @@ async function openEventTypeDialog(type) {
         position: 'top',
         title: type ? t('manage.editMeetingType') : t('common.newMeetingType'),
         width: 620,
-        html: `<form class="event-type-form availability-grid two-columns" onsubmit="return false;">
+        html: `<form class="event-type-form availability-grid two-columns">
             <label class="full-width">${t('common.title')}<input id="et-title" type="text" maxlength="120" placeholder="${t('manage.eG15MinIntroCall')}" value="${escapeHtml(values.title)}" /></label>
             <label class="full-width">${t('manage.link')}<span class="availability-url-field"><span>/book/${escapeHtml(bookingProfile?.slug || '')}/</span><input id="et-slug" type="text" maxlength="50" placeholder="${t('manage.createdFromTheTitle')}" value="${escapeHtml(values.slug)}" /></span></label>
             <label class="full-width">${t('common.description')}<textarea id="et-description" rows="2" maxlength="1000">${escapeHtml(values.description)}</textarea></label>
@@ -717,7 +718,10 @@ async function openEventTypeDialog(type) {
         confirmButtonText: `<i class="uil uil-check"></i> ${type ? t('common.save') : t('manage.create')}`,
         cancelButtonText: t('common.cancel'),
         showLoaderOnConfirm: true,
-        didOpen: () => document.getElementById('et-title').focus(),
+        didOpen: (popup) => {
+            popup.querySelector('.event-type-form').addEventListener('submit', (event) => event.preventDefault());
+            document.getElementById('et-title').focus();
+        },
         preConfirm: async () => {
             const data = {
                 title: document.getElementById('et-title').value.trim(),

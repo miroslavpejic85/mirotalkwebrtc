@@ -1800,7 +1800,7 @@ function getUserRow(u) {
         </div>`;
 
     const userInlineIcons = [
-        `<button id="usave_${u._id}" type="button" onclick="saveUser('${u._id}')" class="action-icon action-save"><i class="uil uil-save" aria-hidden="true"></i><span class="action-label">${t('common.save')}</span></button>`,
+        `<button id="usave_${u._id}" type="button" data-row-action="saveUser" data-row-id="${u._id}" class="action-icon action-save"><i class="uil uil-save" aria-hidden="true"></i><span class="action-label">${t('common.save')}</span></button>`,
     ];
     if (u.stripeSubscriptionDashboardUrl) {
         userInlineIcons.push(
@@ -1809,17 +1809,17 @@ function getUserRow(u) {
     }
     if (u.invitationPending && !isSelf) {
         userInlineIcons.push(
-            `<button id="uinvite_${u._id}" type="button" onclick="resendUserInvitation('${u._id}')" class="action-icon invite" data-tippy-content="${t('client.resendInvite')}" aria-label="${t('client.resendInviteToEmail', { email: escapeHtml(u.email) })}"><i class="uil uil-envelope-redo" aria-hidden="true"></i></button>`
+            `<button id="uinvite_${u._id}" type="button" data-row-action="resendUserInvitation" data-row-id="${u._id}" class="action-icon invite" data-tippy-content="${t('client.resendInvite')}" aria-label="${t('client.resendInviteToEmail', { email: escapeHtml(u.email) })}"><i class="uil uil-envelope-redo" aria-hidden="true"></i></button>`
         );
     }
     if (u.twoFactorEnabled && !isSelf) {
         userInlineIcons.push(
-            `<button type="button" onclick="resetUserTwoFactor('${u._id}')" class="action-icon" data-tippy-content="${t('client.disableTwoFactorSignIn')}" aria-label="${t('client.disableTwoFactorSignInFor', { email: escapeHtml(u.email) })}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
+            `<button type="button" data-row-action="resetUserTwoFactor" data-row-id="${u._id}" class="action-icon" data-tippy-content="${t('client.disableTwoFactorSignIn')}" aria-label="${t('client.disableTwoFactorSignInFor', { email: escapeHtml(u.email) })}"><i class="uil uil-shield-slash" aria-hidden="true"></i></button>`
         );
     }
     if (!isSelf) {
         userInlineIcons.push(
-            `<button id="udel_${u._id}" type="button" onclick="deleteUser('${u._id}')" class="action-icon danger" data-tippy-content="${t('client.deleteUser')}" aria-label="${t('client.deleteUser')}: ${escapeHtml(u.username)}"><i class="uil uil-trash-alt" aria-hidden="true"></i></button>`
+            `<button id="udel_${u._id}" type="button" data-row-action="deleteUser" data-row-id="${u._id}" class="action-icon danger" data-tippy-content="${t('client.deleteUser')}" aria-label="${t('client.deleteUser')}: ${escapeHtml(u.username)}"><i class="uil uil-trash-alt" aria-hidden="true"></i></button>`
         );
     }
 
@@ -2740,14 +2740,14 @@ function getRow(obj) {
     const eventLocked = isPast || !!event;
     let linkBadge = '';
     if (booking) {
-        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${escapeHtml(t('client.bookedByGuestNameClickTo', { guestName: booking.guestName }))}"><i class="uil uil-calendar-alt"></i>${t('client.booked')}</button>`;
+        linkBadge = `<button type="button" class="recurring-badge room-link-badge" data-row-action="openRoomLink" data-row-id="${obj._id}" data-tippy-content="${escapeHtml(t('client.bookedByGuestNameClickTo', { guestName: booking.guestName }))}"><i class="uil uil-calendar-alt"></i>${t('client.booked')}</button>`;
     } else if (event) {
-        linkBadge = `<button type="button" class="recurring-badge room-link-badge" onclick="openRoomLink('${obj._id}')" data-tippy-content="${event.published ? t('client.publicEventClickToView') : t('client.draftEventClickToView')}"><i class="uil uil-ticket"></i>${t('client.event')}</button>`;
+        linkBadge = `<button type="button" class="recurring-badge room-link-badge" data-row-action="openRoomLink" data-row-id="${obj._id}" data-tippy-content="${event.published ? t('client.publicEventClickToView') : t('client.draftEventClickToView')}"><i class="uil uil-ticket"></i>${t('client.event')}</button>`;
     }
     const automationBadges = [];
     if (recurring) {
         automationBadges.push(
-            `<button id="${obj._id}_recurring" type="button" class="recurring-badge" onclick="disableRecurringInvitation('${obj._id}')" data-tippy="${escapeHtml(t('client.clickToDisable', { details: recurringBadgeTooltip(obj, recurring) }))}" data-tippy-html="${encodeURIComponent(recurringBadgeTooltipHTML(obj, recurring))}"><i class="uil uil-sync"></i>${t('client.recurring')}</button>`
+            `<button id="${obj._id}_recurring" type="button" class="recurring-badge" data-row-action="disableRecurringInvitation" data-row-id="${obj._id}" data-tippy="${escapeHtml(t('client.clickToDisable', { details: recurringBadgeTooltip(obj, recurring) }))}" data-tippy-html="${encodeURIComponent(recurringBadgeTooltipHTML(obj, recurring))}"><i class="uil uil-sync"></i>${t('client.recurring')}</button>`
         );
     }
     if (reminder) {
@@ -2770,7 +2770,7 @@ function getRow(obj) {
                       : t('client.reminderQueuedForDelivery');
         if (status === 'scheduled') {
             automationBadges.push(
-                `<button id="${obj._id}_reminder" type="button" class="recurring-badge reminder-badge" onclick="disableRoomReminder('${obj._id}')" data-tippy-content="${escapeHtml(tooltip)}"><i class="uil uil-bell"></i>${t('client.reminder')}</button>`
+                `<button id="${obj._id}_reminder" type="button" class="recurring-badge reminder-badge" data-row-action="disableRoomReminder" data-row-id="${obj._id}" data-tippy-content="${escapeHtml(tooltip)}"><i class="uil uil-bell"></i>${t('client.reminder')}</button>`
             );
         } else if (status !== 'canceled') {
             const icon =
@@ -2788,17 +2788,17 @@ function getRow(obj) {
     const inlineIcons = [];
     if (config.BUTTONS.joinInternal && !isPast) {
         inlineIcons.push(
-            `<button id="${obj._id}_joinInternal" type="button" onclick="joinRoom('${obj._id}')" class="action-icon action-primary"><i class="uil uil-play"></i><span class="action-label">${t('common.join')}</span></button>`
+            `<button id="${obj._id}_joinInternal" type="button" data-row-action="joinRoom" data-row-id="${obj._id}" class="action-icon action-primary"><i class="uil uil-play"></i><span class="action-label">${t('common.join')}</span></button>`
         );
     }
     if (config.BUTTONS.updateRow && !isPast) {
         inlineIcons.push(
-            `<button id="${obj._id}_save" type="button" onclick="updateRow('${obj._id}')" class="action-icon" data-tippy="${t('common.save')}" aria-label="${t('client.saveRoom')}"><i class="uil uil-save"></i></button>`
+            `<button id="${obj._id}_save" type="button" data-row-action="updateRow" data-row-id="${obj._id}" class="action-icon" data-tippy="${t('common.save')}" aria-label="${t('client.saveRoom')}"><i class="uil uil-save"></i></button>`
         );
     }
     if (config.BUTTONS.delRow) {
         inlineIcons.push(
-            `<button id="${obj._id}_delete" type="button" onclick="delRow('${obj._id}')" class="action-icon danger" data-tippy="${t('common.delete')}" aria-label="${t('client.deleteRoom')}"><i class="uil uil-trash-alt"></i></button>`
+            `<button id="${obj._id}_delete" type="button" data-row-action="delRow" data-row-id="${obj._id}" class="action-icon danger" data-tippy="${t('common.delete')}" aria-label="${t('client.deleteRoom')}"><i class="uil uil-trash-alt"></i></button>`
         );
     }
 
@@ -2808,17 +2808,17 @@ function getRow(obj) {
     if (!isPast) {
         if (config.BUTTONS.copyRoom) {
             actionItems.push(
-                `<button id="${obj._id}_copy" class="action-dropdown-item" onclick="copyRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-copy"></i> ${t('common.copyRoom')}</button>`
+                `<button id="${obj._id}_copy" class="action-dropdown-item" data-row-action="copyRoom" data-row-id="${obj._id}"><i class="uil uil-copy"></i> ${t('common.copyRoom')}</button>`
             );
         }
         if (config.BUTTONS.shareRoom && isMobile) {
             actionItems.push(
-                `<button id="${obj._id}_share" class="action-dropdown-item" onclick="shareRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-share-alt"></i> ${t('client.shareRoom')}</button>`
+                `<button id="${obj._id}_share" class="action-dropdown-item" data-row-action="shareRoom" data-row-id="${obj._id}"><i class="uil uil-share-alt"></i> ${t('client.shareRoom')}</button>`
             );
         }
         if (config.BUTTONS.setRandomRoom && user.allowedRoomsALL) {
             actionItems.push(
-                `<button id="${obj._id}_randomRoom" class="action-dropdown-item" onclick="setRandomRoom('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-redo"></i> ${t('client.randomRoom')}</button>`
+                `<button id="${obj._id}_randomRoom" class="action-dropdown-item" data-row-action="setRandomRoom" data-row-id="${obj._id}"><i class="uil uil-redo"></i> ${t('client.randomRoom')}</button>`
             );
         }
 
@@ -2828,30 +2828,30 @@ function getRow(obj) {
 
         if (config.BUTTONS.sendEmail) {
             actionItems.push(
-                `<button id="${obj._id}_send_email" class="action-dropdown-item" onclick="sendEmail('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-envelope-open"></i> ${t('client.sendEmail')}</button>`
+                `<button id="${obj._id}_send_email" class="action-dropdown-item" data-row-action="sendEmail" data-row-id="${obj._id}"><i class="uil uil-envelope-open"></i> ${t('client.sendEmail')}</button>`
             );
             if (config.EMAIL_INVITATION && config.EMAIL_INVITATION.serverSide) {
                 actionItems.push(
-                    `<button id="${obj._id}_send_email_server" class="action-dropdown-item" onclick="openServerInvitationModal('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-envelope-send"></i> ${t('client.sendInvitation')}</button>`
+                    `<button id="${obj._id}_send_email_server" class="action-dropdown-item" data-row-action="openServerInvitationModal" data-row-id="${obj._id}"><i class="uil uil-envelope-send"></i> ${t('client.sendInvitation')}</button>`
                 );
             }
             if (config.EMAIL_INVITATION && config.EMAIL_INVITATION.recurring && recurring) {
                 actionItems.push(
-                    `<button id="${obj._id}_recurring_off" class="action-dropdown-item" onclick="disableRecurringInvitation('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-sync-slash"></i> ${t('client.disableRecurring')}</button>`
+                    `<button id="${obj._id}_recurring_off" class="action-dropdown-item" data-row-action="disableRecurringInvitation" data-row-id="${obj._id}"><i class="uil uil-sync-slash"></i> ${t('client.disableRecurring')}</button>`
                 );
             }
         }
         if (config.BUTTONS.sendSmSInvitation) {
             actionItems.push(
-                `<button id="${obj._id}_send_sms" class="action-dropdown-item" onclick="sendSmSInvitation('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-comment-alt-message"></i> ${t('client.sendSms')}</button>`
+                `<button id="${obj._id}_send_sms" class="action-dropdown-item" data-row-action="sendSmSInvitation" data-row-id="${obj._id}"><i class="uil uil-comment-alt-message"></i> ${t('client.sendSms')}</button>`
             );
         }
 
         actionItems.push(`<div class="action-dropdown-divider"></div>`);
         actionItems.push(
-            `<button class="action-dropdown-item" onclick="addRoomToGoogleCalendar('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-google"></i> ${t('common.googleCalendar')}</button>`,
-            `<button class="action-dropdown-item" onclick="addRoomToOutlook('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-microsoft"></i> ${t('common.outlookCalendar')}</button>`,
-            `<button class="action-dropdown-item" onclick="downloadRoomIcs('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-calendar-alt"></i> ${t('client.downloadIcs')}</button>`
+            `<button class="action-dropdown-item" data-row-action="addRoomToGoogleCalendar" data-row-id="${obj._id}"><i class="uil uil-google"></i> ${t('common.googleCalendar')}</button>`,
+            `<button class="action-dropdown-item" data-row-action="addRoomToOutlook" data-row-id="${obj._id}"><i class="uil uil-microsoft"></i> ${t('common.outlookCalendar')}</button>`,
+            `<button class="action-dropdown-item" data-row-action="downloadRoomIcs" data-row-id="${obj._id}"><i class="uil uil-calendar-alt"></i> ${t('client.downloadIcs')}</button>`
         );
 
         if (config.BUTTONS.joinExternal) {
@@ -2860,7 +2860,7 @@ function getRow(obj) {
 
         if (config.BUTTONS.joinExternal) {
             actionItems.push(
-                `<button id="${obj._id}_joinExternal" class="action-dropdown-item" onclick="joinRoom('${obj._id}', true); closeActionDropdown(this);"><i class="uil uil-external-link-alt"></i> ${t('client.joinViaLink')}</button>`
+                `<button id="${obj._id}_joinExternal" class="action-dropdown-item" data-row-action="joinRoomExternal" data-row-id="${obj._id}"><i class="uil uil-external-link-alt"></i> ${t('client.joinViaLink')}</button>`
             );
         }
     }
@@ -2868,7 +2868,7 @@ function getRow(obj) {
     if (config.EMAIL_INVITATION && config.EMAIL_INVITATION.serverSide) {
         if (actionItems.length > 0) actionItems.push(`<div class="action-dropdown-divider"></div>`);
         actionItems.push(
-            `<button class="action-dropdown-item" onclick="openInvitationHistory('${obj._id}'); closeActionDropdown(this);"><i class="uil uil-users-alt"></i> ${t('client.attendeesHistory')}</button>`
+            `<button class="action-dropdown-item" data-row-action="openInvitationHistory" data-row-id="${obj._id}"><i class="uil uil-users-alt"></i> ${t('client.attendeesHistory')}</button>`
         );
     }
 
@@ -2919,7 +2919,7 @@ function getRow(obj) {
                 actionItems.length > 0
                     ? `
             <div class="action-dropdown-wrap">
-                <button type="button" class="action-dropdown-trigger" onclick="toggleActionDropdown(this)" aria-label="${t('client.moreRoomActions')}" aria-expanded="false">
+                <button type="button" class="action-dropdown-trigger" aria-label="${t('client.moreRoomActions')}" aria-expanded="false">
                     <i class="uil uil-ellipsis-v"></i>
                 </button>
                 <div class="action-dropdown-menu">
@@ -3109,6 +3109,43 @@ window.addEventListener(
     true
 );
 window.addEventListener('resize', () => closeAllActionDropdowns());
+
+// Buttons built as HTML text name their action in data-row-action: the Content-Security-Policy blocks onclick attributes.
+const rowActions = {
+    saveUser,
+    resendUserInvitation,
+    resetUserTwoFactor,
+    deleteUser,
+    openRoomLink,
+    disableRecurringInvitation,
+    disableRoomReminder,
+    joinRoom,
+    joinRoomExternal: (id) => joinRoom(id, true),
+    updateRow,
+    delRow,
+    copyRoom,
+    shareRoom,
+    setRandomRoom,
+    sendEmail,
+    openServerInvitationModal,
+    sendSmSInvitation,
+    addRoomToGoogleCalendar,
+    addRoomToOutlook,
+    downloadRoomIcs,
+    openInvitationHistory,
+};
+
+document.addEventListener(
+    'click',
+    (event) => {
+        const button = event.target.closest('[data-row-action], .action-dropdown-trigger');
+        if (!button) return;
+        if (button.matches('.action-dropdown-trigger')) return toggleActionDropdown(button);
+        rowActions[button.dataset.rowAction]?.(button.dataset.rowId);
+        if (button.matches('.action-dropdown-item')) closeActionDropdown(button);
+    },
+    true
+);
 
 function closeActionDropdown(itemBtn) {
     const menu = itemBtn.closest('.action-dropdown-menu');

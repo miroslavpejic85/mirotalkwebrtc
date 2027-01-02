@@ -226,7 +226,8 @@ window.showManagedEvent = async function (eventId) {
     flashRow(item, 'var(--accent-bg-light)');
 };
 
-document.getElementById('event-form').addEventListener('submit', async () => {
+document.getElementById('event-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
     if (!requireEventPlan()) return;
     const id = document.getElementById('event-id').value;
     const button = document.getElementById('event-save');
