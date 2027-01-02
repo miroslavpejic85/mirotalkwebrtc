@@ -126,7 +126,7 @@
         "meetSecurely": "Встречайтесь безопасно",
         "mirotalkDashboardOnDesktopAndMobile": "Панель управления MiroTalk на компьютере и мобильном устройстве",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB — SaaS-платформа видеосвязи на WebRTC с открытым исходным кодом",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk, все права защищены <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk, все права защищены <0/>",
         "n664Characters": "6–64 символа",
         "n664CharactersMixedCaseNumber": "6–64 символа · разный регистр · цифра · спецсимвол",
         "noDownloadsRequired": "Ничего не нужно скачивать",

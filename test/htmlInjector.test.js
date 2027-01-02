@@ -158,3 +158,26 @@ test('cached pages survive a missing file and reload every time the file is repl
     await waitForCache('v4');
     assert.equal(errors.mock.callCount(), 0);
 });
+
+test('the footer copyright follows the current year without a restart', (context) => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { loadI18n } = require('./helpers/i18n');
+    const home = fs.readFileSync(path.join(__dirname, '../frontend/html/home.html'), 'utf8');
+    const injector = Object.create(HtmlInjector.prototype);
+    injector.config = {};
+    injector.injectData = injector.getInjectData();
+    injector.cache = { home };
+
+    context.mock.timers.enable({ apis: ['Date'], now: new Date(2042, 5, 1) });
+    let body;
+    injector.injectHtml('home', { headersSent: false, send: (value) => (body = value) });
+
+    const [, key, year, text] = body.match(/<p data-i18n="([^"]+)" data-i18n-year="(\d+)">\s*(&copy; [^<]+?)\s*</);
+    assert.equal(year, '2042');
+    assert.equal(text, '&copy; 2042 MiroTalk, all rights reserved');
+    for (const language of ['en', 'ar', 'ja']) {
+        const { t } = loadI18n({ languages: [language] }).context;
+        assert.match(t(key, { year }), /^© 2042 MiroTalk/);
+    }
+});

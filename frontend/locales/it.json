@@ -123,7 +123,7 @@
         "meetSecurely": "Riunioni sicure",
         "mirotalkDashboardOnDesktopAndMobile": "Dashboard di MiroTalk su desktop e dispositivi mobili",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - Piattaforma video SaaS WebRTC open source",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk, tutti i diritti riservati <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk, tutti i diritti riservati <0/>",
         "n664Characters": "6–64 caratteri",
         "n664CharactersMixedCaseNumber": "6–64 caratteri · maiuscole e minuscole · numero · simbolo",
         "noDownloadsRequired": "Nessun download richiesto",

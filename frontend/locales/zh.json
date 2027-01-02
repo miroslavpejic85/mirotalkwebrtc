@@ -117,7 +117,7 @@
         "meetSecurely": "安全开会",
         "mirotalkDashboardOnDesktopAndMobile": "桌面端和移动端的 MiroTalk 控制台",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - 开源 WebRTC 视频 SaaS 平台",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk，保留所有权利 <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk，保留所有权利 <0/>",
         "n664Characters": "6–64 个字符",
         "n664CharactersMixedCaseNumber": "6–64 个字符 · 大小写字母 · 数字 · 符号",
         "noDownloadsRequired": "无需下载",

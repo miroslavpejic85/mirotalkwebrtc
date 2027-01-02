@@ -120,7 +120,7 @@
         "meetSecurely": "सुरक्षित तरीके से मिलें",
         "mirotalkDashboardOnDesktopAndMobile": "डेस्कटॉप और मोबाइल पर MiroTalk डैशबोर्ड",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - ओपन सोर्स WebRTC वीडियो SaaS प्लैटफ़ॉर्म",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk, सर्वाधिकार सुरक्षित <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk, सर्वाधिकार सुरक्षित <0/>",
         "n664Characters": "6–64 वर्ण",
         "n664CharactersMixedCaseNumber": "6–64 वर्ण · बड़े और छोटे अक्षर · अंक · चिह्न",
         "noDownloadsRequired": "कुछ भी डाउनलोड करने की ज़रूरत नहीं",

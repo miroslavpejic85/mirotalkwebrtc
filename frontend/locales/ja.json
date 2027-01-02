@@ -117,7 +117,7 @@
         "meetSecurely": "安全にミーティング",
         "mirotalkDashboardOnDesktopAndMobile": "デスクトップとモバイルで表示したMiroTalkダッシュボード",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - オープンソースのWebRTCビデオSaaSプラットフォーム",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk 無断転載を禁じます。<0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk 無断転載を禁じます。<0/>",
         "n664Characters": "6～64文字",
         "n664CharactersMixedCaseNumber": "6～64文字 · 大文字と小文字 · 数字 · 記号",
         "noDownloadsRequired": "ダウンロード不要",

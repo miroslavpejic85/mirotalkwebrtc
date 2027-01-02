@@ -120,7 +120,7 @@
         "meetSecurely": "Güvenle görüşün",
         "mirotalkDashboardOnDesktopAndMobile": "Masaüstünde ve mobilde MiroTalk kontrol paneli",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - Açık Kaynaklı WebRTC Video SaaS Platformu",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk, tüm hakları saklıdır <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk, tüm hakları saklıdır <0/>",
         "n664Characters": "6–64 karakter",
         "n664CharactersMixedCaseNumber": "6–64 karakter · büyük/küçük harf · rakam · sembol",
         "noDownloadsRequired": "İndirme gerekmez",

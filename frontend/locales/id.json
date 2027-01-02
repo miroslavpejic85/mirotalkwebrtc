@@ -117,7 +117,7 @@
         "meetSecurely": "Rapat dengan aman",
         "mirotalkDashboardOnDesktopAndMobile": "Dasbor MiroTalk di desktop dan seluler",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - Platform SaaS Video WebRTC Sumber Terbuka",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk, hak cipta dilindungi undang-undang <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk, hak cipta dilindungi undang-undang <0/>",
         "n664Characters": "6–64 karakter",
         "n664CharactersMixedCaseNumber": "6–64 karakter · huruf besar & kecil · angka · simbol",
         "noDownloadsRequired": "Tidak perlu mengunduh apa pun",

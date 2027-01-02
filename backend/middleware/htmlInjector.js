@@ -53,6 +53,10 @@ class HtmlInjector {
         return {
             APP_NAME: escapeHtml(this.config?.App?.Name || 'MiroTalk WEB'),
             APP_VERSION: this.config?.App?.ShowVersion === false ? '' : escapeHtml(`v${packageJson.version}`),
+            // Read on every response, so a running server follows the new year
+            get APP_YEAR() {
+                return String(new Date().getFullYear());
+            },
             APP_LANGUAGE: escapeHtml(this.config?.Language || 'en'),
             // The _KEY values are the translation keys (frontend/locales) of the English texts next to them.
             APP_SIGNUP_CTA_KEY: saasEnabled ? 'home.getStarted' : 'home.startFree',

@@ -132,7 +132,7 @@
         "meetSecurely": "اجتمع بأمان",
         "mirotalkDashboardOnDesktopAndMobile": "لوحة تحكم MiroTalk على الحاسوب والهاتف",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - منصة WebRTC SaaS مفتوحة المصدر للفيديو",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk، جميع الحقوق محفوظة <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk، جميع الحقوق محفوظة <0/>",
         "n664Characters": "من 6 إلى 64 حرفًا",
         "n664CharactersMixedCaseNumber": "من 6 إلى 64 حرفًا · أحرف كبيرة وصغيرة · رقم · رمز",
         "noDownloadsRequired": "لا حاجة إلى تنزيل أي شيء",

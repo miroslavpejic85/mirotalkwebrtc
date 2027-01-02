@@ -117,7 +117,7 @@
         "meetSecurely": "안전하게 회의하세요",
         "mirotalkDashboardOnDesktopAndMobile": "데스크톱과 모바일의 MiroTalk 대시보드",
         "mirotalkWebOpenSourceWebrtcVideo": "MiroTalk WEB - 오픈소스 WebRTC 화상 SaaS 플랫폼",
-        "n2026MirotalkAllRightsReserved": "© 2026 MiroTalk, 모든 권리 보유 <0/>",
+        "mirotalkAllRightsReserved": "© {{year}} MiroTalk, 모든 권리 보유 <0/>",
         "n664Characters": "6~64자",
         "n664CharactersMixedCaseNumber": "6~64자 · 대소문자 · 숫자 · 기호",
         "noDownloadsRequired": "다운로드 불필요",
