@@ -115,6 +115,93 @@
     outline-offset: 2px;
 }
 
+/* Before registering there is no join link: only sharing is left */
+.event-public-actions.is-share-only {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.event-public-actions.is-share-only .event-icon-button {
+    width: 48px;
+}
+
+.event-register {
+    margin-bottom: 22px;
+}
+
+.event-register-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.event-register-heading h3 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.event-seats {
+    border-radius: 10px;
+    padding: 3px 9px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.event-register-hint {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.event-register .guest-fields {
+    margin: 20px 0;
+}
+
+.event-notice {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 22px;
+    border: 1px solid var(--line);
+    border-inline-start: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 16px 18px;
+    background: var(--canvas);
+}
+
+.event-notice > i {
+    color: var(--accent);
+    font-size: 22px;
+    line-height: 1.1;
+}
+
+.event-notice p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.event-cancel-registration {
+    align-self: center;
+    border: 0;
+    padding: 6px;
+    background: none;
+}
+
+.event-detail-panel > a.text-link {
+    align-self: center;
+}
+
+.event-notice p:empty {
+    display: none;
+}
+
 .event-copy-status {
     min-height: 18px;
     margin: 12px 0 0;

@@ -223,6 +223,8 @@ module.exports = {
     normalizeReminderOffsets,
     buildReminders,
     encryptManageToken,
+    formatWhen,
+    leadLabel,
     manageUrl,
     tick,
     start,

@@ -30,6 +30,7 @@ const stripe = require('./routes/stripe');
 const controllersStripe = require('./controllers/stripe');
 const { getPageTheme } = require('./controllers/bookings');
 const { getEventPageTheme } = require('./controllers/events');
+const { getRegistrationPageTheme } = require('./controllers/eventRegistrations');
 const { requireSubscription } = require('./middleware/saas');
 const config = require('./config');
 const ngrok = require('./common/ngrok');
@@ -39,6 +40,7 @@ const emailQueue = require('./lib/emailQueue');
 const recurringInvitations = require('./lib/recurringInvitations');
 const roomReminders = require('./lib/roomReminders');
 const bookingReminders = require('./lib/bookingReminders');
+const eventReminders = require('./lib/eventReminders');
 const { createShutdown } = require('./lib/shutdown');
 const path = require('path');
 const packageJson = require('../package.json');
@@ -127,6 +129,8 @@ mongoose
         roomReminders.start();
         // Start the public booking reminder scheduler (no-op when disabled).
         bookingReminders.start();
+        // Start the event registration reminder scheduler (no-op when disabled).
+        eventReminders.start();
 
         const app = express();
 
@@ -254,6 +258,12 @@ mongoose
 
         app.get('/book/:slug/:type', sendBookingPage);
 
+        app.get('/event/registration/:token', async (req, res) => {
+            htmlInjector.injectHtml(eventPage, res, {
+                APP_EVENT_THEME: await getRegistrationPageTheme(req.params.token),
+            });
+        });
+
         app.get('/event/:slug', async (req, res) => {
             htmlInjector.injectHtml(eventPage, res, { APP_EVENT_THEME: await getEventPageTheme(req.params.slug) });
         });
@@ -345,7 +355,7 @@ mongoose.connection.on('disconnected', () => {
 
 const shutdown = createShutdown({
     getServer: () => server,
-    jobs: [emailQueue, recurringInvitations, roomReminders, bookingReminders],
+    jobs: [emailQueue, recurringInvitations, roomReminders, bookingReminders, eventReminders],
     closeDatabase: () => mongoose.connection.close(),
 });
 

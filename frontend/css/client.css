@@ -255,14 +255,20 @@ button:focus-visible,
     gap: 10px !important;
 }
 
-.event-publish-field input {
-    width: 18px !important;
-    height: 18px !important;
-    flex: 0 0 18px;
-    accent-color: var(--accent-color);
+/* The invisible checkbox sits on the switch, without the size of the other form fields */
+.availability-publish.event-publish-field input {
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
 }
 
-.event-publish-field span {
+.event-publish-field input:disabled ~ span {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.event-publish-text {
     display: grid;
     gap: 2px;
 }
@@ -416,6 +422,26 @@ button:focus-visible,
     width: 36px;
     margin-inline-start: auto;
     border: 1px solid var(--border-color);
+}
+
+.event-attendees td:last-child {
+    width: 1%;
+}
+
+.event-attendee-remove {
+    display: inline-grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--danger-color);
+    background: transparent;
+    cursor: pointer;
+}
+
+.event-attendee-remove:hover {
+    background: var(--danger-bg-light);
 }
 
 /* Both columns plus the open sidebar need about 1130px */

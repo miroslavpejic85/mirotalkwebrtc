@@ -114,8 +114,19 @@ const guestBookingLimiter = rateLimit({
     validate: false,
 });
 
+// Same for event registrations, which also email the address.
+const guestRegistrationLimiter = rateLimit({
+    windowMs: 24 * 60 * 60 * 1000,
+    max: Number(process.env.BOOKING_DAILY_CAP_PER_GUEST) || 5,
+    message: { message: 'Too many registrations for this email address today, please try again tomorrow.' },
+    keyGenerator: (req) => mailboxKey(req.body?.email) || clientIp(req),
+    skipFailedRequests: true,
+    validate: false,
+});
+
 module.exports = {
     guestBookingLimiter,
+    guestRegistrationLimiter,
     loginLimiter,
     passwordResetLimiter,
     registrationLimiter,

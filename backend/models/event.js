@@ -17,10 +17,25 @@ const eventSchema = new mongoose.Schema(
         roomType: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'], default: 'SFU' },
         theme: { type: String, enum: BOOKING_THEMES, default: DEFAULT_BOOKING_THEME },
         published: { type: Boolean, default: true },
+        // With registration on, the join link is only emailed to registered people.
+        registrationEnabled: { type: Boolean, default: false },
+        capacity: { type: Number, min: 1, default: null }, // null: no limit set by the host
+        registeredCount: { type: Number, min: 0, default: 0 },
+        reminders: [
+            new mongoose.Schema(
+                {
+                    offsetMinutes: { type: Number, required: true },
+                    scheduledFor: { type: Date, required: true },
+                    status: { type: String, enum: ['pending', 'queued', 'skipped'], default: 'pending' },
+                },
+                { _id: false }
+            ),
+        ],
     },
     { timestamps: true }
 );
 
 eventSchema.index({ userId: 1, startAt: 1 });
+eventSchema.index({ 'reminders.status': 1, 'reminders.scheduledFor': 1 });
 
 module.exports = mongoose.model('Event', eventSchema);

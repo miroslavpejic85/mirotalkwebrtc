@@ -10,7 +10,10 @@ const SECRET_PATTERNS = [
     // ?token=... and similar query parameters
     [/([?&][^=?&\s]{0,40}(?:token|secret|password|challenge|code|state)=)[^&\s"']+/gi, `$1${MASK}`],
     // Tokens carried in the path
-    [/(\/(?:password\/reset\/verify|token\/SFU|(?:booking|book)\/(?:cancel|reschedule))\/)[^/?\s"']+/gi, `$1${MASK}`],
+    [
+        /(\/(?:password\/reset\/verify|token\/SFU|(?:booking|book)\/(?:cancel|reschedule)|events?\/registration)\/)[^/?\s"']+/gi,
+        `$1${MASK}`,
+    ],
     // JSON Web Tokens
     [/(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]+/g, MASK],
 ];

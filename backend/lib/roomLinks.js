@@ -2,6 +2,7 @@
 
 const Booking = require('../models/booking');
 const Event = require('../models/event');
+const EventRegistration = require('../models/eventRegistration');
 const calendarSync = require('./calendarSync');
 const logs = require('../common/logs');
 
@@ -51,7 +52,8 @@ async function getRoomLock(room) {
 // Call before deleting a room: cancels its upcoming booking (finished ones stay as history) and
 // deletes its event, whose public page cannot work without the room.
 async function releaseRoomLinks(room) {
-    await Event.deleteOne({ roomId: room._id });
+    const event = await Event.findOneAndDelete({ roomId: room._id });
+    if (event) await EventRegistration.deleteMany({ eventId: event._id });
     const booking = await Booking.findOneAndUpdate(
         { roomId: room._id, status: 'confirmed', endAt: { $gt: new Date() } },
         { $set: { status: 'canceled', canceledAt: new Date() }, $unset: { occupiedStarts: 1 } },

@@ -319,6 +319,16 @@ function eventUpdate(id, data) {
     return axios({ method: 'PATCH', url: `${apiPath}/events/${id}`, data }).then((response) => response.data);
 }
 
+function eventAttendees(id) {
+    return axios({ method: 'GET', url: `${apiPath}/events/${id}/registrations` }).then((response) => response.data);
+}
+
+function eventAttendeeRemove(id, registrationId) {
+    return axios({ method: 'DELETE', url: `${apiPath}/events/${id}/registrations/${registrationId}` }).then(
+        (response) => response.data
+    );
+}
+
 function eventDelete(id) {
     return axios({ method: 'DELETE', url: `${apiPath}/events/${id}` }).then((response) => response.data);
 }

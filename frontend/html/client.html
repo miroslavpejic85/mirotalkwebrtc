@@ -1102,15 +1102,37 @@
                                         <option>LK</option>
                                     </select></label
                                 >
-                                <label class="event-publish-field"
-                                    ><input id="event-published" type="checkbox" checked />
-                                    <span
+                                <label class="availability-publish event-publish-field"
+                                    ><input id="event-published" type="checkbox" role="switch" checked />
+                                    <span class="availability-switch" aria-hidden="true"></span>
+                                    <span class="event-publish-text"
                                         ><strong data-i18n="client.publicEvent">Public event</strong
-                                        ><small data-i18n="client.anyoneWithTheLinkCanView"
+                                        ><small id="event-published-hint" data-i18n="client.anyoneWithTheLinkCanView"
                                             >Anyone with the link can view and join.</small
                                         ></span
                                     >
                                 </label>
+                                <label class="availability-publish event-publish-field full-width"
+                                    ><input id="event-registration" type="checkbox" role="switch" />
+                                    <span class="availability-switch" aria-hidden="true"></span>
+                                    <span class="event-publish-text"
+                                        ><strong data-i18n="client.requireRegistration">Require registration</strong
+                                        ><small id="event-registration-hint" data-i18n="client.requireRegistrationHint"
+                                            >Only people who register get the join link, by email.</small
+                                        ></span
+                                    >
+                                </label>
+                                <label id="event-capacity-field" class="full-width" hidden data-i18n="client.seats"
+                                    >Seats<input
+                                        id="event-capacity"
+                                        type="number"
+                                        inputmode="numeric"
+                                        min="1"
+                                        step="1"
+                                    /><small class="event-field-hint" data-i18n="client.seatsHint"
+                                        >Optional. Registration closes when all seats are taken.</small
+                                    ></label
+                                >
                                 <fieldset class="booking-themes full-width" aria-describedby="event-theme-hint">
                                     <legend data-i18n="client.theme">Theme</legend>
                                     <div class="booking-theme-options">

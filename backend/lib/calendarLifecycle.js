@@ -51,20 +51,25 @@ async function ensureCalendarIdentity(room) {
 async function getCalendarAudience(room, includePending) {
     const recipients = new Set(Array.isArray(room.calendarRecipients) ? room.calendarRecipients : []);
     const statuses = includePending ? ['pending', 'sent', 'sending'] : ['sent', 'sending'];
-    const delivered = await EmailInvitation.find({
+    const jobs = await EmailInvitation.find({
         roomId: String(room._id),
         calendarUid: room.calendarUid,
-        kind: { $in: ['invitation', 'reminder', 'update'] },
-        status: { $in: statuses },
+        $or: [{ status: { $in: statuses } }, { kind: 'cancellation' }],
     })
-        .select('recipient inviterName')
+        .sort({ createdAt: 1 })
+        .select('kind recipient inviterName')
         .lean();
-    for (const job of delivered) recipients.add(job.recipient);
+    // Oldest first: whoever canceled an event registration is out, unless invited again later.
+    for (const job of jobs) {
+        if (job.kind === 'cancellation') recipients.delete(job.recipient);
+        else recipients.add(job.recipient);
+    }
+    const delivered = jobs.filter((job) => job.kind !== 'cancellation');
     const inviterName = delivered.find((job) => job.inviterName)?.inviterName;
     return { recipients: [...recipients].filter(Boolean), inviterName };
 }
 
-function buildLifecycleJobs(room, recipients, kind, inviterName, message, customSubject, source) {
+function buildLifecycleJobs(room, recipients, kind, inviterName, message, customSubject, { source, title } = {}) {
     const roomUrl = buildRoomUrl(room);
     if (!roomUrl) return [];
     const cancellation = kind === 'cancellation';
@@ -76,6 +81,7 @@ function buildLifecycleJobs(room, recipients, kind, inviterName, message, custom
     return recipients.map((recipient) => ({
         kind,
         source,
+        title,
         userId: room.userId,
         roomId: String(room._id),
         roomType: room.type,
@@ -95,17 +101,18 @@ function buildLifecycleJobs(room, recipients, kind, inviterName, message, custom
     }));
 }
 
-async function queueCalendarLifecycle(room, kind, message, subject, { source } = {}) {
+async function queueCalendarLifecycle(room, kind, message, subject, options) {
     await ensureCalendarIdentity(room);
     const { recipients, inviterName } = await getCalendarAudience(room, kind === 'update');
 
-    const jobs = buildLifecycleJobs(room, recipients, kind, inviterName, message, subject, source);
+    const jobs = buildLifecycleJobs(room, recipients, kind, inviterName, message, subject, options);
     const queued = await emailQueue.enqueue(jobs);
     await EmailInvitation.updateMany(
         {
             roomId: String(room._id),
             calendarUid: room.calendarUid,
             calendarSequence: { $lt: room.calendarSequence },
+            kind: { $ne: 'cancellation' },
             status: 'pending',
         },
         { $set: { status: 'superseded', lastError: `${kind} sequence ${room.calendarSequence} queued` } }

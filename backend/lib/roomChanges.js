@@ -15,7 +15,8 @@ const log = new logs('Room-changes');
 
 // Saves room fields, moves its reminder and sends invited attendees the new calendar details.
 // Returns { error } without saving when the attendees cannot be notified today.
-async function updateRoomAndNotify(current, changes) {
+// notice: optional { title, subject } for the emails, instead of the room name.
+async function updateRoomAndNotify(current, changes, notice = {}) {
     const updatedData = { ...changes };
     if (
         current.reminder &&
@@ -51,7 +52,7 @@ async function updateRoomAndNotify(current, changes) {
     const room = await Room.findByIdAndUpdate(current._id, update, { returnDocument: 'after' });
     let queued = 0;
     if (calendarChanged) {
-        queued = await queueCalendarLifecycle(room, 'update');
+        queued = await queueCalendarLifecycle(room, 'update', undefined, notice.subject, { title: notice.title });
         log.info('Calendar updates queued', {
             roomId: String(room._id),
             sequence: room.calendarSequence,
@@ -62,14 +63,16 @@ async function updateRoomAndNotify(current, changes) {
 }
 
 // Deletes a room and sends invited attendees a cancellation.
-async function deleteRoomAndNotify(room) {
+async function deleteRoomAndNotify(room, notice = {}) {
     await ensureCalendarIdentity(room);
     const cancellation = await Room.findByIdAndUpdate(
         room._id,
         { $inc: { calendarSequence: 1 } },
         { returnDocument: 'after' }
     );
-    const queued = await queueCalendarLifecycle(cancellation, 'cancellation');
+    const queued = await queueCalendarLifecycle(cancellation, 'cancellation', undefined, notice.subject, {
+        title: notice.title,
+    });
     const deleted = await Room.findByIdAndDelete(room._id);
     log.info('Calendar cancellations queued', {
         roomId: String(room._id),

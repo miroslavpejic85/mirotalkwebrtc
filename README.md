@@ -156,6 +156,22 @@ It is optional and enabled per provider through `CALENDAR_SYNC_*` in your `.env`
 
 </details>
 
+<details open>
+<summary>🎟️ Event Registration</summary>
+
+<br/>
+
+Every event has a public page. Turn on **Require registration** in **Events** to know who is coming:
+
+- **Private join link:** only people who register get it, by email, with a calendar invitation and a cancel link.
+- **Seats:** set an optional limit; registration closes when the event is full.
+- **Reminders:** sent 24 hours and 1 hour before. Attendees are also told when the event moves or is canceled.
+- **Attendee list:** see who registered, remove someone, or export the list as CSV.
+
+It needs `EMAIL_INVITATION_SERVER_SIDE=true` and the `EMAIL_*` settings in your `.env`. An event accepts up to `EMAIL_INVITATION_DAILY_CAP_PER_USER` people (500 by default).
+
+</details>
+
 ---
 
 <details>

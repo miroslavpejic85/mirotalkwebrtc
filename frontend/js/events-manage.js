@@ -25,6 +25,23 @@ function applyEventPlanAccess(canManage) {
         .forEach((control) => {
             control.disabled = !canManage;
         });
+    updateRegistrationFields();
+}
+
+// Registration sends the join link by email, so it needs the server-side invitations.
+function updateRegistrationFields() {
+    const available = !!config?.EMAIL_INVITATION?.serverSide;
+    const checkbox = document.getElementById('event-registration');
+    // A registration turned on before the emails were disabled can still be turned off.
+    checkbox.disabled = !eventsCanManage || (!available && !checkbox.checked);
+    document.getElementById('event-capacity-field').hidden = !checkbox.checked;
+    const published = document.getElementById('event-published').checked;
+    const publishedHint = document.getElementById('event-published-hint');
+    publishedHint.textContent = published ? t('client.anyoneWithTheLinkCanView') : t('client.draftEventHint');
+    publishedHint.hidden = published && checkbox.checked;
+    document.getElementById('event-registration-hint').textContent = available
+        ? t('client.requireRegistrationHint')
+        : t('client.registrationNeedsEmail');
 }
 
 function requireEventPlan() {
@@ -105,6 +122,7 @@ function resetEventForm() {
     document.getElementById('event-time')._flatpickr?.setDate(currentTimeHHmmRoundedTo5(), false);
     setEventTheme(bookingProfile?.theme || hostEventTheme);
     renderEventTimezones();
+    updateRegistrationFields();
 }
 
 function eventLocalParts(event) {
@@ -137,6 +155,9 @@ function editEvent(event) {
     document.getElementById('event-room-type').value = event.roomType;
     setEventTheme(event.theme);
     document.getElementById('event-published').checked = event.published;
+    document.getElementById('event-registration').checked = event.registrationEnabled;
+    document.getElementById('event-capacity').value = event.capacity || '';
+    updateRegistrationFields();
     document.getElementById('event-form-title').textContent = t('events.editEvent');
     document.getElementById('event-save').innerHTML = `<i class="uil uil-check"></i> ${t('events.saveChanges')}`;
     document.getElementById('event-cancel').hidden = false;
@@ -177,12 +198,19 @@ function renderEvents() {
                 ? `<button type="button" data-action="share" data-tippy-content="${t('events.copyPublicLink')}" aria-label="${t('events.copyPublicLink')}"><i class="uil uil-link"></i></button>
                     <button type="button" data-action="open" data-tippy-content="${t('events.openPublicPage')}" aria-label="${t('events.openPublicPage')}"><i class="uil uil-external-link-alt"></i></button>`
                 : '';
+            const hasAttendees = event.registrationEnabled || event.registeredCount > 0;
+            const registered = event.capacity ? `${event.registeredCount} / ${event.capacity}` : event.registeredCount;
+            const attendeesAction = hasAttendees
+                ? `<button type="button" data-action="attendees" data-tippy-content="${t('client.attendees')}" aria-label="${t('client.attendees')}"><i class="uil uil-users-alt"></i></button>`
+                : '';
             return `<article class="event-item ${ended ? 'is-ended' : ''}" data-event-id="${escapeHtml(event.id)}">
                 <div class="event-item-top"><span class="event-service">${escapeHtml(event.roomType)}</span><span class="event-item-badges">${ended ? `<span class="event-status is-draft">${t('events.ended')}</span>` : ''}<span class="event-status ${event.published ? '' : 'is-draft'}">${event.published ? t('events.public') : t('events.draft')}</span></span></div>
                 <h3>${escapeHtml(event.title)}</h3>
                 <p><i class="uil uil-calendar-alt"></i> ${escapeHtml(when)} · ${t('common.minutesAbbr', { value: event.duration })}</p>
+                ${hasAttendees ? `<p><i class="uil uil-users-alt"></i> ${t('events.registeredValue', { value: registered })}</p>` : ''}
                 <div class="event-item-actions">
                     <button type="button" class="action-icon action-primary" data-action="join" data-tippy-content="${t('common.joinMeeting')}" aria-label="${t('common.joinMeeting')}"><i class="uil uil-video"></i><span class="action-label">${t('common.join')}</span></button>
+                    ${attendeesAction}
                     ${publicActions}
                     <button type="button" data-action="edit" data-tippy-content="${t('events.editEvent')}" aria-label="${t('events.editEvent')}"><i class="uil uil-pen"></i></button>
                     <button type="button" class="action-icon danger" data-action="delete" data-tippy-content="${t('events.deleteEvent')}" aria-label="${t('events.deleteEvent')}"><i class="uil uil-trash-alt"></i></button>
@@ -190,6 +218,101 @@ function renderEvents() {
             </article>`;
         })
         .join('');
+}
+
+// Names come from strangers: a leading =, +, - or @ would run as a formula in a spreadsheet.
+function csvCell(value) {
+    const text = String(value ?? '').replace(/^(?=[=+\-@\t\r])/, "'");
+    return `"${text.replaceAll('"', '""')}"`;
+}
+
+function downloadAttendeesCsv(event, attendees) {
+    const rows = [
+        [t('booking.name'), t('common.email'), t('events.registeredAt')],
+        ...attendees.map((attendee) => [attendee.name, attendee.email, attendee.registeredAt]),
+    ];
+    // The BOM makes Excel read the file as UTF-8.
+    const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${event.slug}-attendees.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function buildAttendeesContent(attendees) {
+    const root = document.createElement('div');
+    root.className = 'inv-history';
+    if (!attendees.length) {
+        root.innerHTML = `<div class="inv-history-empty"><i class="uil uil-users-alt"></i><span>${t('events.noAttendeesYet')}</span></div>`;
+        return root;
+    }
+    const date = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+    const removeLabel = t('events.removeAttendee');
+    root.innerHTML = `<div class="inv-history-table-wrap"><table class="inv-history-table event-attendees">
+        <thead><tr><th>${t('booking.name')}</th><th>${t('common.email')}</th><th>${t('events.registeredAt')}</th><th></th></tr></thead>
+        <tbody>${attendees
+            .map(
+                (attendee) => `<tr>
+                    <td>${escapeHtml(attendee.name)}</td>
+                    <td>${escapeHtml(attendee.email)}</td>
+                    <td>${escapeHtml(date.format(new Date(attendee.registeredAt)))}</td>
+                    <td><button type="button" class="event-attendee-remove" data-attendee-id="${escapeHtml(attendee.id)}" aria-label="${removeLabel}: ${escapeHtml(attendee.name)}" title="${removeLabel}"><i class="uil uil-trash-alt"></i></button></td>
+                </tr>`
+            )
+            .join('')}</tbody>
+    </table></div>`;
+    return root;
+}
+
+async function removeEventAttendee(event, attendee) {
+    const result = await Swal.fire({
+        position: 'top',
+        title: t('events.removeAttendee'),
+        text: t('events.removeAttendeeText', { name: attendee.name }),
+        icon: 'warning',
+        showCancelButton: true,
+        focusCancel: true,
+        customClass: { confirmButton: 'swal-action-danger' },
+        confirmButtonText: t('events.removeAttendee'),
+        cancelButtonText: t('common.cancel'),
+    });
+    if (result.isConfirmed) {
+        try {
+            await eventAttendeeRemove(event.id, attendee.id);
+            popupMessage('toast', t('events.attendeeRemoved'));
+            refreshEvents();
+        } catch (error) {
+            return popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToRemoveAttendee'));
+        }
+    }
+    return openEventAttendees(event);
+}
+
+async function openEventAttendees(event) {
+    let attendees;
+    try {
+        attendees = await eventAttendees(event.id);
+    } catch (error) {
+        return popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToLoadAttendees'));
+    }
+    const content = buildAttendeesContent(attendees);
+    content.addEventListener('click', (clickEvent) => {
+        const button = clickEvent.target.closest('[data-attendee-id]');
+        const attendee = button && attendees.find((item) => item.id === button.dataset.attendeeId);
+        if (attendee) removeEventAttendee(event, attendee);
+    });
+    const result = await Swal.fire({
+        titleText: `${event.title} · ${t('client.attendees')}`,
+        html: content,
+        width: 760,
+        showConfirmButton: attendees.length > 0,
+        confirmButtonText: t('events.exportCsv'),
+        showCancelButton: true,
+        cancelButtonText: t('client.close'),
+    });
+    if (result.isConfirmed) downloadAttendeesCsv(event, attendees);
 }
 
 async function refreshEvents() {
@@ -242,6 +365,8 @@ document.getElementById('event-form').addEventListener('submit', async (event) =
         roomType: document.getElementById('event-room-type').value,
         theme: document.querySelector('input[name="event-theme"]:checked')?.value,
         published: document.getElementById('event-published').checked,
+        registrationEnabled: document.getElementById('event-registration').checked,
+        capacity: document.getElementById('event-capacity').value,
     };
     const buttonHtml = button.innerHTML;
     button.disabled = true;
@@ -268,6 +393,7 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
     if (!event) return;
     if (button.dataset.action === 'edit') return editEvent(event);
     if (button.dataset.action === 'open') return window.open(eventPublicUrl(event), '_blank', 'noopener');
+    if (button.dataset.action === 'attendees') return openEventAttendees(event);
     if (button.dataset.action === 'join') return window.open(event.roomUrl, '_blank', 'noopener');
     if (button.dataset.action === 'share') {
         await navigator.clipboard.writeText(eventPublicUrl(event));
@@ -304,5 +430,7 @@ document.getElementById('event-new').addEventListener('click', () => {
     document.getElementById('event-name').focus();
 });
 document.getElementById('event-cancel').addEventListener('click', resetEventForm);
+document.getElementById('event-published').addEventListener('change', updateRegistrationFields);
+document.getElementById('event-registration').addEventListener('change', updateRegistrationFields);
 document.getElementById('event-refresh').addEventListener('click', refreshEvents);
 document.getElementById('events-view-plans').addEventListener('click', () => openURL('/pricing'));

@@ -108,6 +108,8 @@ async function processJob(job) {
         }
         const info = await sendRoomInvitationEmail({
             kind: job.kind,
+            source: job.source,
+            title: job.title,
             to: job.recipient,
             subject: job.subject,
             roomUrl: job.roomUrl,

@@ -14,7 +14,7 @@ openssl rand -hex 32
 
 Before you change them:
 
-- **`JWT_KEY`**: everyone is signed out. Users with two-factor sign-in need an admin to reset it (Users > Disable two-factor sign-in), and an admin who uses it should turn it off first. Hosts must reconnect their calendars, unless `CALENDAR_SYNC_ENCRYPTION_KEY` is set.
+- **`JWT_KEY`**: everyone is signed out. Users with two-factor sign-in need an admin to reset it (Users > Disable two-factor sign-in), and an admin who uses it should turn it off first. Hosts must reconnect their calendars, unless `CALENDAR_SYNC_ENCRYPTION_KEY` is set. Cancel links in event registration emails already sent stop working.
 - **`API_SECRET_KEY`**: set the same value in the MiroTalk apps that call this API.
 - **`ADMIN_PASSWORD`**: if the admin account already exists, sign in and use Change password first, then set the same value here.
 

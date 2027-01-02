@@ -20,13 +20,14 @@ const emailInvitationSchema = new mongoose.Schema(
             enum: ['invitation', 'reminder', 'update', 'cancellation'],
             default: 'invitation',
         },
-        // 'booking' when a guest of a public booking page triggered the email.
-        source: { type: String, enum: ['booking'] },
+        // Set when a guest triggered the email: 'booking' on a booking page, 'event' by registering for an event.
+        source: { type: String, enum: ['booking', 'event'] },
         deliveryId: { type: String, index: true },
         userId: { type: String, required: true, index: true }, // inviter
         roomId: { type: String, required: true },
         roomType: { type: String, enum: ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'], required: true },
         room: { type: String, required: true },
+        title: { type: String }, // shown instead of the room name
         roomUrl: { type: String, required: true },
         date: { type: String },
         time: { type: String },

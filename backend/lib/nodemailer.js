@@ -119,6 +119,7 @@ function icsFoldLine(line) {
  */
 function buildInvitationIcs({
     room,
+    title,
     roomUrl,
     date,
     time,
@@ -176,7 +177,7 @@ function buildInvitationIcs({
     const method = String(calendarMethod).toUpperCase() === 'CANCEL' ? 'CANCEL' : 'REQUEST';
     const isCancellation = method === 'CANCEL';
 
-    const summary = `MiroTalk ${roomType || ''} meeting: ${room || ''}`.trim();
+    const summary = title || `MiroTalk ${roomType || ''} meeting: ${room || ''}`.trim();
     const descriptionParts = [];
     if (inviterName) descriptionParts.push(`Invited by: ${inviterName}`);
     if (message) descriptionParts.push(String(message));
@@ -512,6 +513,8 @@ function sendInvitationEmail(name, email, setupUrl) {
  */
 function sendRoomInvitationEmail({
     kind = 'invitation',
+    source,
+    title: meetingTitle,
     to,
     subject,
     roomUrl,
@@ -543,25 +546,35 @@ function sendRoomInvitationEmail({
     const isUpdate = kind === 'update';
     const isCancellation = kind === 'cancellation';
     const calendarMethod = isCancellation ? 'CANCEL' : 'REQUEST';
-    const title = isCancellation
-        ? 'Meeting canceled'
-        : isUpdate
-          ? 'Meeting details changed'
-          : isReminder
-            ? 'Your meeting starts soon'
-            : 'You are invited to a meeting';
+    // Emails about one person's event registration. Changes of the whole event have no source.
+    const isRegistration = source === 'event' && (isCancellation || kind === 'invitation');
+    const title = isRegistration
+        ? isCancellation
+            ? 'Registration canceled'
+            : 'You are registered'
+        : isCancellation
+          ? 'Meeting canceled'
+          : isUpdate
+            ? 'Meeting details changed'
+            : isReminder
+              ? 'Your meeting starts soon'
+              : 'You are invited to a meeting';
     const rawSubject = typeof subject === 'string' && subject.trim() ? subject.trim() : '';
     const defaultSubject = `${title}: ${room || `MiroTalk ${roomType || ''} meeting`}`.trim();
     const safeSubject = (rawSubject || defaultSubject).slice(0, 200);
-    const summary = isCancellation
-        ? `The meeting${inviterName ? ` with ${inviterName}` : ''} has been canceled.`
-        : isUpdate
-          ? `The meeting${inviterName ? ` with ${inviterName}` : ''} has been updated.`
-          : isReminder
-            ? `Your meeting${inviterName ? ` with ${inviterName}` : ''} starts soon.`
-            : inviterName
-              ? `${inviterName} has invited you to a meeting.`
-              : 'You have been invited to a meeting.';
+    const summary = isRegistration
+        ? isCancellation
+            ? `Your registration for ${meetingTitle} has been canceled.`
+            : `You are registered for ${meetingTitle}${inviterName ? `, hosted by ${inviterName}` : ''}.`
+        : isCancellation
+          ? `The meeting${inviterName ? ` with ${inviterName}` : ''} has been canceled.`
+          : isUpdate
+            ? `The meeting${inviterName ? ` with ${inviterName}` : ''} has been updated.`
+            : isReminder
+              ? `Your meeting${inviterName ? ` with ${inviterName}` : ''} starts soon.`
+              : inviterName
+                ? `${inviterName} has invited you to a meeting.`
+                : 'You have been invited to a meeting.';
     const customMessage = message
         ? `<div style="margin:20px 0;padding:14px 16px;background:#f4f7fb;border-left:4px solid #2457d6;border-radius:4px;">
                                 <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#5e6878;">MESSAGE${safeInviter ? ` FROM ${safeInviter.toUpperCase()}` : ''}</p>
@@ -572,7 +585,7 @@ function sendRoomInvitationEmail({
         : '';
     const details = [
         ['Service', `MiroTalk ${roomType || ''}`.trim()],
-        ['Room', room],
+        meetingTitle ? ['Event', meetingTitle] : ['Room', room],
         ['When', formatMeetingSchedule(startAt, date, time, timezone)],
         ['Duration', formatDurationLabel(effectiveDuration)],
     ].filter(([, value]) => value !== undefined && value !== null && String(value).trim());
@@ -593,6 +606,7 @@ function sendRoomInvitationEmail({
     // Attach a calendar invite (.ics) when the room has a valid schedule.
     const icsContent = buildInvitationIcs({
         room,
+        title: meetingTitle,
         roomUrl,
         date,
         time,

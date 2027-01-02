@@ -103,7 +103,43 @@
                             </dd>
                         </div>
                     </dl>
-                    <div class="event-public-actions">
+                    <div id="event-notice" class="event-notice" role="status" hidden>
+                        <i></i>
+                        <div>
+                            <strong id="event-notice-title"></strong>
+                            <p id="event-notice-text"></p>
+                        </div>
+                    </div>
+                    <form id="event-register" class="event-register" hidden>
+                        <div class="event-register-heading">
+                            <h3 data-i18n="event.registerForThisEvent">Register for this event</h3>
+                            <span id="event-seats" class="event-seats" hidden></span>
+                        </div>
+                        <p class="event-register-hint" data-i18n="event.weEmailYouTheJoinLink">
+                            We email you the join link and a calendar invitation.
+                        </p>
+                        <div class="guest-fields">
+                            <label data-i18n="booking.name"
+                                >Name<input id="register-name" type="text" maxlength="100" autocomplete="name" required
+                            /></label>
+                            <label data-i18n="common.email"
+                                >Email<input
+                                    id="register-email"
+                                    type="email"
+                                    maxlength="254"
+                                    autocomplete="email"
+                                    required
+                            /></label>
+                        </div>
+                        <button id="register-submit" class="confirm-button" type="submit" data-i18n="event.register">
+                            <i class="uil uil-user-check"></i> Register
+                        </button>
+                        <p id="register-error" class="booking-form-error" role="alert" hidden></p>
+                        <p class="privacy-note" data-i18n="event.yourDetailsAreSharedOnlyWithHost">
+                            <i class="uil uil-lock"></i> Your details are shared only with the event host.
+                        </p>
+                    </form>
+                    <div id="event-actions" class="event-public-actions">
                         <a
                             id="event-join"
                             class="confirm-button"
@@ -132,6 +168,19 @@
                         </button>
                     </div>
                     <p id="event-copy-status" class="event-copy-status" role="status"></p>
+                    <a id="event-register-again" class="text-link" hidden data-i18n="event.registerAgain"
+                        >Register again</a
+                    >
+                    <button
+                        id="event-cancel-registration"
+                        class="event-cancel-registration text-link"
+                        type="button"
+                        hidden
+                        data-i18n="event.cancelRegistration"
+                    >
+                        Cancel my registration
+                    </button>
+                    <p id="event-cancel-error" class="booking-form-error" role="alert" hidden></p>
                 </div>
             </section>
         </main>

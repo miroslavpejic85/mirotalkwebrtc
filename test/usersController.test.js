@@ -11,6 +11,7 @@ const BOOKING_PATH = path.resolve(__dirname, '../backend/models/booking.js');
 const BOOKING_PROFILE_PATH = path.resolve(__dirname, '../backend/models/bookingProfile.js');
 const EVENT_TYPE_PATH = path.resolve(__dirname, '../backend/models/eventType.js');
 const EVENT_PATH = path.resolve(__dirname, '../backend/models/event.js');
+const EVENT_REGISTRATION_PATH = path.resolve(__dirname, '../backend/models/eventRegistration.js');
 const EMAIL_INVITATION_PATH = path.resolve(__dirname, '../backend/models/emailInvitation.js');
 const NODEMAILER_PATH = path.resolve(__dirname, '../backend/lib/nodemailer.js');
 const STRIPE_PATH = path.resolve(__dirname, '../backend/lib/stripe.js');
@@ -63,6 +64,7 @@ function loadController(overrides = {}) {
     const BookingProfile = overrides.BookingProfile || { deleteMany: async () => ({ deletedCount: 0 }) };
     const EventType = overrides.EventType || { deleteMany: async () => ({ deletedCount: 0 }) };
     const Event = overrides.Event || { deleteMany: async () => ({ deletedCount: 0 }) };
+    const EventRegistration = overrides.EventRegistration || { deleteMany: async () => ({ deletedCount: 0 }) };
     const EmailInvitation = overrides.EmailInvitation || { deleteMany: async () => ({ deletedCount: 0 }) };
 
     const replacements = new Map([
@@ -72,6 +74,7 @@ function loadController(overrides = {}) {
         [BOOKING_PROFILE_PATH, BookingProfile],
         [EVENT_TYPE_PATH, EventType],
         [EVENT_PATH, Event],
+        [EVENT_REGISTRATION_PATH, EventRegistration],
         [EMAIL_INVITATION_PATH, EmailInvitation],
         [NODEMAILER_PATH, overrides.nodemailer || { getUpgradeMessage: () => '' }],
         [CALENDAR_SYNC_PATH, overrides.calendarSync || { removeUserConnections: async () => 0 }],
@@ -1141,6 +1144,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
         BookingProfile: model('bookingProfiles', 1),
         EventType: model('eventTypes', 2),
         Event: model('events', 4),
+        EventRegistration: model('eventRegistrations', 6),
         EmailInvitation: model('emailInvitations', 5),
         stripeLib: {
             cleanupUserBilling: async (user) => {
@@ -1172,6 +1176,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
         { name: 'eventTypes', query: { userId: 'user_123' } },
         { name: 'events', query: { userId: 'user_123' } },
         { name: 'emailInvitations', query: { userId: 'user_123' } },
+        { name: 'eventRegistrations', query: { userId: 'user_123' } },
     ]);
     assert.deepEqual(res.body.deleted, {
         rooms: 2,
@@ -1244,6 +1249,7 @@ test('userDeleteRegularUsers preserves admins, demo, and active subscription acc
         Booking: model('bookings'),
         BookingProfile: model('bookingProfiles'),
         Event: model('events'),
+        EventRegistration: model('eventRegistrations'),
         EmailInvitation: model('emailInvitations'),
     });
     t.after(harness.cleanup);
@@ -1266,7 +1272,7 @@ test('userDeleteRegularUsers preserves admins, demo, and active subscription acc
     assert.ok(findQuery.$nor[4].subscriptionExpiresAt.$gt instanceof Date);
     assert.deepEqual(
         associatedQueries,
-        ['rooms', 'bookings', 'bookingProfiles', 'events', 'emailInvitations'].map((name) => ({
+        ['rooms', 'bookings', 'bookingProfiles', 'events', 'emailInvitations', 'eventRegistrations'].map((name) => ({
             name,
             query: { userId: { $in: ['user_1', 'user_2'] } },
         }))

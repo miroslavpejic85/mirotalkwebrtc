@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const BookingProfile = require('../models/bookingProfile');
 const Event = require('../models/event');
+const EventRegistration = require('../models/eventRegistration');
 const Room = require('../models/room');
 const User = require('../models/users');
 const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
@@ -10,6 +11,10 @@ const { normalizeTimezone, zonedDateTimeToUtc, getZonedParts } = require('../com
 const { roomAccessError } = require('../common/roomAccess');
 const { isOwnerEntitled } = require('../middleware/saas');
 const { updateRoomAndNotify, deleteRoomAndNotify } = require('../lib/roomChanges');
+const { buildEventReminders } = require('../lib/eventReminders');
+const { hasEventEnded, isEventFull, seatLimit } = require('../lib/eventRegistrations');
+const { formatWhen } = require('../lib/bookingReminders');
+const { DAILY_CAP } = require('../lib/invitationLimits');
 const config = require('../config');
 const logs = require('../common/logs');
 
@@ -56,6 +61,46 @@ function eventPayload(event, room, organizer) {
         createdAt: event.createdAt,
         updatedAt: event.updatedAt,
     };
+}
+
+function hostEventPayload(event, room, owner) {
+    return {
+        ...eventPayload(event, room, owner),
+        registrationEnabled: event.registrationEnabled === true,
+        capacity: event.capacity || null,
+        registeredCount: event.registeredCount || 0,
+    };
+}
+
+// What visitors see: with registration on, the join link is only sent by email.
+function publicEventPayload(event, room, organizer) {
+    const enabled = event.registrationEnabled === true;
+    return {
+        ...eventPayload(event, enabled ? null : room, organizer),
+        registration: {
+            enabled,
+            full: enabled && isEventFull(event),
+            seatsLeft: enabled && event.capacity ? Math.max(0, seatLimit(event) - (event.registeredCount || 0)) : null,
+        },
+    };
+}
+
+// Settings left out of the request keep their current value.
+function registrationInput(body, current = {}) {
+    const registrationEnabled =
+        body.registrationEnabled === undefined
+            ? current.registrationEnabled === true
+            : body.registrationEnabled === true;
+    if (registrationEnabled && body.registrationEnabled && process.env.EMAIL_INVITATION_SERVER_SIDE !== 'true') {
+        return { error: 'Registration needs server-side email invitations, which are disabled' };
+    }
+    if (body.capacity === undefined) return { registrationEnabled, capacity: current.capacity || null };
+    if (body.capacity === null || body.capacity === '') return { registrationEnabled, capacity: null };
+    const capacity = Number(body.capacity);
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > DAILY_CAP) {
+        return { error: `Seats must be a whole number between 1 and ${DAILY_CAP}` };
+    }
+    return { registrationEnabled, capacity };
 }
 
 function scheduleInput(body) {
@@ -121,6 +166,8 @@ async function createEvent(req, res) {
         if (accessError) return res.status(403).json({ message: accessError });
         const appearance = themeInput(req.body, await hostTheme(String(owner._id)));
         if (appearance.error) return res.status(400).json({ message: appearance.error });
+        const registration = registrationInput(req.body);
+        if (registration.error) return res.status(400).json({ message: registration.error });
         const roomName = `event-${crypto.randomBytes(12).toString('hex')}`;
 
         room = await Room.create({
@@ -154,8 +201,10 @@ async function createEvent(req, res) {
             roomType,
             theme: appearance.theme,
             published: req.body.published !== false,
+            ...registration,
+            reminders: registration.registrationEnabled ? buildEventReminders(schedule.startAt) : [],
         });
-        res.status(201).json(eventPayload(event, room, owner));
+        res.status(201).json(hostEventPayload(event, room, owner));
     } catch (error) {
         if (room?._id) await Room.findByIdAndDelete(room._id).catch(() => {});
         log.error('Event create error', error);
@@ -172,11 +221,18 @@ async function listEvents(req, res) {
             .lean();
         const rooms = await Room.find({ _id: { $in: events.map((event) => event.roomId) } }).lean();
         const roomById = new Map(rooms.map((room) => [String(room._id), room]));
-        res.json(events.map((event) => eventPayload(event, roomById.get(String(event.roomId)), owner)));
+        res.json(events.map((event) => hostEventPayload(event, roomById.get(String(event.roomId)), owner)));
     } catch (error) {
         log.error('Event list error', error);
         res.status(400).json({ message: error.message });
     }
+}
+
+function eventNotice(change, event) {
+    return {
+        title: event.title,
+        subject: `${change}: ${event.title} - ${formatWhen(event.startAt, event.timezone)}`,
+    };
 }
 
 async function updateEvent(req, res) {
@@ -194,7 +250,13 @@ async function updateEvent(req, res) {
         if (accessError) return res.status(403).json({ message: accessError });
         const appearance = themeInput(req.body, event.theme);
         if (appearance.error) return res.status(400).json({ message: appearance.error });
+        const registration = registrationInput(req.body, event);
+        if (registration.error) return res.status(400).json({ message: registration.error });
 
+        if (!registration.registrationEnabled) event.reminders = [];
+        else if (!event.registrationEnabled || schedule.startAt.getTime() !== new Date(event.startAt).getTime()) {
+            event.reminders = buildEventReminders(schedule.startAt);
+        }
         Object.assign(event, {
             title: text.title,
             description: text.description,
@@ -205,23 +267,28 @@ async function updateEvent(req, res) {
             roomType,
             theme: appearance.theme,
             published: req.body.published !== false,
+            ...registration,
         });
         let room = await Room.findById(event.roomId);
         if (room) {
-            const result = await updateRoomAndNotify(room, {
-                type: roomType,
-                tag: text.title,
-                date: req.body.date,
-                time: req.body.time,
-                timezone: schedule.timezone,
-                startAt: schedule.startAt,
-                duration: schedule.duration,
-            });
+            const result = await updateRoomAndNotify(
+                room,
+                {
+                    type: roomType,
+                    tag: text.title,
+                    date: req.body.date,
+                    time: req.body.time,
+                    timezone: schedule.timezone,
+                    startAt: schedule.startAt,
+                    duration: schedule.duration,
+                },
+                eventNotice('Updated', event)
+            );
             if (result.error) return res.status(429).json({ message: result.error });
             room = result.room;
         }
         await event.save();
-        res.json(eventPayload(event, room, owner));
+        res.json(hostEventPayload(event, room, owner));
     } catch (error) {
         log.error('Event update error', error);
         res.status(400).json({ message: error.message });
@@ -235,9 +302,9 @@ async function deleteEvent(req, res) {
         const event = await Event.findOneAndDelete({ _id: req.params.id, userId: String(owner._id) });
         if (!event) return res.status(404).json({ message: 'Event not found' });
         const room = await Room.findById(event.roomId);
-        const ended = event.startAt.getTime() + event.duration * 60000 <= Date.now();
-        if (room && ended) await Room.findByIdAndDelete(room._id);
-        else if (room) await deleteRoomAndNotify(room);
+        if (room && hasEventEnded(event)) await Room.findByIdAndDelete(room._id);
+        else if (room) await deleteRoomAndNotify(room, eventNotice('Canceled', event));
+        await EventRegistration.deleteMany({ eventId: event._id });
         res.json({ message: 'Event deleted' });
     } catch (error) {
         log.error('Event delete error', error);
@@ -268,7 +335,7 @@ async function getPublicEvent(req, res) {
             User.findById(event.userId).select('username').lean(),
         ]);
         if (!room) return res.status(404).json({ message: 'Event room not found' });
-        res.json(eventPayload(event, room, organizer));
+        res.json(publicEventPayload(event, room, organizer));
     } catch (error) {
         log.error('Public event error', error);
         res.status(400).json({ message: error.message });
@@ -276,6 +343,8 @@ async function getPublicEvent(req, res) {
 }
 
 module.exports = {
+    authUser,
+    eventPayload,
     createEvent,
     listEvents,
     updateEvent,
@@ -283,6 +352,7 @@ module.exports = {
     getPublicEvent,
     getEventPageTheme,
     localSchedule,
+    registrationInput,
     roomUrl,
     scheduleInput,
     textInput,

@@ -11,7 +11,7 @@ const RELOADED = [CONTROLLER_PATH, EVENTS_CONTROLLER_PATH, backend('lib/roomLink
 const HOUR = 3600000;
 
 function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true, event = null } = {}) {
-    const calls = { removedFromCalendars: [], lifecycle: [], roomUpdates: [] };
+    const calls = { removedFromCalendars: [], lifecycle: [], roomUpdates: [], deletedRegistrations: [] };
     const room = {
         _id: 'room_1',
         userId: 'host_1',
@@ -76,10 +76,12 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true, event
             find: () => query(events),
             findOne: async () => events[0] || null,
             exists: async () => events.length > 0,
-            async deleteOne() {
-                events.length = 0;
-            },
             findOneAndDelete: async () => events.pop() || null,
+        },
+        [backend('models/eventRegistration.js')]: {
+            async deleteMany(filter) {
+                calls.deletedRegistrations.push(filter.eventId);
+            },
         },
         [backend('middleware/saas.js')]: {},
         [backend('lib/calendarSync.js')]: {
@@ -222,6 +224,7 @@ test('deleting an event room deletes the event', async (t) => {
     await harness.call('roomDelete');
 
     assert.equal(harness.events.length, 0);
+    assert.deepEqual(harness.calls.deletedRegistrations, ['event_1']);
     assert.equal(harness.rooms.size, 0);
 });
 
@@ -246,6 +249,7 @@ test('deleting an event cancels attendee invitations only when it has not ended'
         await harness.call('deleteEvent');
 
         assert.deepEqual(harness.calls.lifecycle, lifecycle);
+        assert.deepEqual(harness.calls.deletedRegistrations, ['event_1']);
         assert.equal(harness.rooms.size, 0);
     }
 });

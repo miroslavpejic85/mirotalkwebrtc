@@ -149,6 +149,35 @@ test('meeting emails provide readable details and purpose-specific actions', asy
     assert.equal(messages[3].icalEvent.method, 'CANCEL');
 });
 
+test('event registration emails name the event instead of the room', async (t) => {
+    const harness = loadMailer();
+    t.after(harness.cleanup);
+    const event = {
+        to: 'guest@example.com',
+        source: 'event',
+        title: 'Launch & <party>',
+        roomUrl: 'https://p2p.example.com/join/event-123',
+        roomType: 'P2P',
+        room: 'event-123',
+        date: '2026-08-24',
+        time: '10:00',
+        inviterName: 'Miroslav',
+    };
+
+    await harness.mailer.sendRoomInvitationEmail(event);
+    await harness.mailer.sendRoomInvitationEmail({ ...event, kind: 'cancellation' });
+
+    const [registered, canceled] = harness.messages;
+    assert.match(
+        registered.text,
+        /^You are registered\n\nYou are registered for Launch & <party>, hosted by Miroslav\./
+    );
+    assert.match(registered.html, /Launch &amp; &lt;party&gt;/);
+    assert.match(registered.icalEvent.content, /SUMMARY:Launch & <party>\r\n/);
+    assert.match(canceled.text, /^Registration canceled\n\nYour registration for Launch & <party> has been canceled\./);
+    assert.doesNotMatch(canceled.html, /event-123/);
+});
+
 test('plan activation emails identify access without duplicating a receipt', async (t) => {
     const harness = loadMailer();
     t.after(harness.cleanup);
