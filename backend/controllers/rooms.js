@@ -243,18 +243,6 @@ async function roomDelete(req, res) {
     }
 }
 
-async function roomDeleteALL(req, res) {
-    return res.json({ message: '⚠️ Route disabled' });
-    try {
-        const data = await Room.deleteMany();
-        data.deletedCount > 0
-            ? res.json({ message: `${data.deletedCount} documents has been deleted` })
-            : res.json({ message: 'No documents found' });
-    } catch (error) {
-        res.status(400).json({ message: error.message });
-    }
-}
-
 module.exports = {
     roomCreate,
     roomExists,
@@ -263,5 +251,4 @@ module.exports = {
     roomGet,
     roomUpdate,
     roomDelete,
-    roomDeleteALL,
 };

@@ -1,6 +1,6 @@
 {
     "name": "mirotalkwebrtc",
-    "version": "2.1.71",
+    "version": "2.1.75",
     "description": "MiroTalk WebRTC admin",
     "main": "server.js",
     "scripts": {
@@ -8,6 +8,8 @@
         "dev": "node --watch backend/server.js",
         "env": "sh scripts/create-env.sh",
         "cfg": "cp backend/config.template.js backend/config.js",
+        "migrate": "migrate-mongo up -f database/migrate-mongo-config-template.js",
+        "migrate:status": "migrate-mongo status -f database/migrate-mongo-config-template.js",
         "mongo:up": "docker-compose -f docker-compose-mongo.yml up -d",
         "mongo:down": "docker-compose -f docker-compose-mongo.yml down",
         "mailpit:up": "docker-compose -f docker-compose-mailpit.yml up -d",
@@ -50,6 +52,7 @@
         "helmet": "^9.0.0",
         "js-yaml": "^5.7.0",
         "jsonwebtoken": "^9.0.3",
+        "migrate-mongo": "^14.0.7",
         "mongoose": "^9.14.2",
         "nodemailer": "^11.4.1",
         "stripe": "^23.4.0",

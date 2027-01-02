@@ -3,6 +3,7 @@
 // Reminder emails for public bookings (e.g. 24 h and 1 h before), sent to the guest and the host through the
 // existing email queue. Each booking stores its own reminder schedule, which moves when it is rescheduled.
 
+const { setTimeout: sleep } = require('timers/promises');
 const Booking = require('../models/booking');
 const BookingProfile = require('../models/bookingProfile');
 const EventType = require('../models/eventType');
@@ -210,9 +211,11 @@ function start() {
     if (timer.unref) timer.unref();
 }
 
-function stop() {
+async function stop() {
     if (timer) clearInterval(timer);
     timer = null;
+    // Let the current run finish, so its work is not lost or repeated after a restart.
+    while (running) await sleep(50);
 }
 
 module.exports = {

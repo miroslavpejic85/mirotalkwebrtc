@@ -1,5 +1,6 @@
 'use strict';
 
+const { setTimeout: sleep } = require('timers/promises');
 const EmailInvitation = require('../models/emailInvitation');
 const Room = require('../models/room');
 const { sendRoomInvitationEmail } = require('./nodemailer');
@@ -221,6 +222,7 @@ function start() {
         retryBackoffMs: RETRY_BACKOFF_MS,
     });
     recoverInflight().finally(() => {
+        if (stopped) return;
         timer = setInterval(() => {
             tick().catch((err) => log.error('Unhandled tick error', { error: err && err.message }));
         }, POLL_MS);
@@ -228,12 +230,14 @@ function start() {
     });
 }
 
-function stop() {
+async function stop() {
     stopped = true;
     if (timer) {
         clearInterval(timer);
         timer = null;
     }
+    // Let the current run finish, so its work is not lost or repeated after a restart.
+    while (running) await sleep(50);
 }
 
 module.exports = { enqueue, start, stop, summarizeReminderJobs };

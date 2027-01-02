@@ -3,7 +3,6 @@
 const express = require('express');
 const api = require('../middleware/api');
 const auth = require('../middleware/auth');
-const admin = require('../middleware/admin');
 const validator = require('../middleware/validator');
 const validId = require('../middleware/validId');
 const requireStrings = require('../middleware/requireStrings');
@@ -71,11 +70,6 @@ router.patch('/room/:id', auth, validId, requireSubscription, roomUpdateLimiter,
 //DELETE: /api/v1/room/id
 router.delete('/room/:id', auth, validId, requireSubscription, (req, res) => {
     controllersRooms.roomDelete(req, res);
-});
-
-//DELETE: /api/v1/room/deleteALL
-router.delete('/room/deleteAll', admin, (req, res) => {
-    controllersRooms.roomDeleteALL(req, res);
 });
 
 module.exports = router;

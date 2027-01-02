@@ -6,7 +6,10 @@ module.exports = {
     async up(db) {
         const rooms = db.collection('rooms');
         const operations = [];
-        const cursor = rooms.find({}, { projection: { date: 1, time: 1, timezone: 1, 'reminder.timezone': 1 } });
+        const cursor = rooms.find(
+            { $or: [{ timezone: { $exists: false } }, { startAt: { $exists: false } }] },
+            { projection: { date: 1, time: 1, timezone: 1, 'reminder.timezone': 1 } }
+        );
 
         for await (const room of cursor) {
             const timezone = normalizeTimezone(room.timezone || (room.reminder && room.reminder.timezone)) || 'UTC';

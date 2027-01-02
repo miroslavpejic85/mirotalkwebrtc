@@ -45,6 +45,28 @@ MongoDB reads `MONGO_PASSWORD` only when it creates the database. To change it l
 db.getSiblingDB('admin').changeUserPassword('root', 'new-password');
 ```
 
+### Update to a new version
+
+[Back up the database](../database/README.md#full-database-backup-recommended), update, then run the [database migrations](../database/README.md#run-the-migrations). They add the fields and indexes that new features need, and skip what is already applied:
+
+```bash
+# Docker
+git pull
+docker-compose pull mirotalkwebrtc # only the app: a new major MongoDB version may not start on existing data
+docker-compose up -d
+docker-compose exec mirotalkwebrtc npm run migrate
+
+# Node.js
+git pull
+npm install
+npm run migrate
+npm start
+```
+
+### Health check
+
+`GET /health` returns `200` when the app is running and MongoDB is connected, `503` otherwise. The Docker image uses it, so `docker ps` shows the container as `healthy` or `unhealthy`. You can point an uptime monitor at it too.
+
 ### Behind a reverse proxy
 
 Rate limits use the client IP address. Proxies on the same host or private network work without setup. For more than one proxy, or a CDN such as Cloudflare, set `TRUST_PROXY` (see `.env.template`).

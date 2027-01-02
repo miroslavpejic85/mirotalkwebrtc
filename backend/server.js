@@ -24,6 +24,7 @@ const dashboard = require('./routes/dashboard');
 const booking = require('./routes/booking');
 const events = require('./routes/events');
 const locales = require('./routes/locales');
+const health = require('./routes/health');
 const oidc = require('./routes/oidc');
 const stripe = require('./routes/stripe');
 const controllersStripe = require('./controllers/stripe');
@@ -38,6 +39,7 @@ const emailQueue = require('./lib/emailQueue');
 const recurringInvitations = require('./lib/recurringInvitations');
 const roomReminders = require('./lib/roomReminders');
 const bookingReminders = require('./lib/bookingReminders');
+const { createShutdown } = require('./lib/shutdown');
 const path = require('path');
 const packageJson = require('../package.json');
 const cookieParser = require('cookie-parser');
@@ -112,6 +114,8 @@ const htmlInjector = new HtmlInjector(filesPath, config || null);
 
 mongoose.set('strictQuery', true);
 
+let server = null;
+
 mongoose
     .connect(MONGO_URL, { dbName: MONGO_DATABASE })
     .then(() => {
@@ -134,6 +138,7 @@ mongoose
         app.use(compression());
         app.use(express.static(frontendDir));
         app.use('/locales', locales);
+        app.use('/health', health);
 
         // Stripe webhook needs the raw request body to verify the signature,
         // so it must be registered before the JSON body parser below.
@@ -299,7 +304,7 @@ mongoose
             res.status(500).send({ status: 500, message: 'Internal server error' });
         });
 
-        const server = app.listen(SERVER_PORT, null, () => {
+        server = app.listen(SERVER_PORT, null, () => {
             if (ngrok.enabled()) {
                 ngrok.start();
             } else {
@@ -338,15 +343,11 @@ mongoose.connection.on('disconnected', () => {
     log.debug('Mongoose connection disconnected');
 });
 
-process.on('SIGINT', () => {
-    mongoose.connection
-        .close()
-        .then(() => {
-            log.debug('Mongoose connection disconnected through app termination');
-            process.exit(0);
-        })
-        .catch((error) => {
-            log.error('Error closing MongoDB connection:', error);
-            process.exit(0);
-        });
+const shutdown = createShutdown({
+    getServer: () => server,
+    jobs: [emailQueue, recurringInvitations, roomReminders, bookingReminders],
+    closeDatabase: () => mongoose.connection.close(),
 });
+
+process.on('SIGTERM', shutdown); // docker stop
+process.on('SIGINT', shutdown); // Ctrl+C

@@ -2,7 +2,27 @@
 
 ![mongo](./mongodb.png)
 
-`NPM`: https://www.npmjs.com/package/migrate-mongo
+## Run the migrations
+
+After an update, [back up the database](#full-database-backup-recommended), then run:
+
+```bash
+# Node.js install
+npm run migrate
+
+# Docker (with the new image running)
+docker-compose exec mirotalkwebrtc npm run migrate
+```
+
+It reads `MONGO_URL` and `MONGO_DATABASE` from `.env` and runs only the migrations that are not applied yet. `npm run migrate:status` lists them. New installs don't need it, but running it is safe.
+
+Every migration must be safe on a database that already has newer data: fill in missing fields with `{ field: { $exists: false } }`, never overwrite stored values.
+
+> **Warning:** in versions up to 2.1.75, the older migrations reset every user's plan, services and room phone numbers. Don't run them on a live database with those versions: update first.
+
+---
+
+The sections up to [Backup & restore](#backup--restore) are only needed to run the migrate-mongo CLI yourself: https://www.npmjs.com/package/migrate-mongo
 
 ## Installation
 
@@ -39,7 +59,19 @@ Copy the `migrate-mongo-config-template.js` to `migrate-mongo-config.js` and Cha
 
 ### Full database backup (recommended)
 
-The users export below only covers the `users` collection. Rooms, events, bookings and invitations live in other collections, so schedule a full MongoDB backup for disaster recovery:
+The users export below only covers the `users` collection. Rooms, events, bookings and invitations live in other collections, so schedule a full MongoDB backup for disaster recovery.
+
+With Docker, run this in the project folder. Git ignores `backup.gz`; keep a copy on another machine, and treat it as sensitive:
+
+```bash
+# Backup
+docker exec mirotalkmongodb sh -c 'mongodump -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --db "$MONGO_INITDB_DATABASE" --archive --gzip' > backup.gz
+
+# Restore (replaces the current data with the backup)
+docker exec -i mirotalkmongodb sh -c 'mongorestore -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --drop --archive --gzip' < backup.gz
+```
+
+Without Docker:
 
 ```bash
 # Backup

@@ -1,7 +1,7 @@
 module.exports = {
     async up(db, client) {
         await db.collection('users').updateMany(
-            {},
+            { resetPasswordToken: { $exists: false } },
             {
                 $set: {
                     resetPasswordToken: undefined,

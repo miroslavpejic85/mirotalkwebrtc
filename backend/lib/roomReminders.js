@@ -1,5 +1,6 @@
 'use strict';
 
+const { setTimeout: sleep } = require('timers/promises');
 const Room = require('../models/room');
 const emailUtils = require('../common/emailUtils');
 const emailQueue = require('./emailQueue');
@@ -195,12 +196,14 @@ function start() {
     if (timer.unref) timer.unref();
 }
 
-function stop() {
+async function stop() {
     stopped = true;
     if (timer) {
         clearInterval(timer);
         timer = null;
     }
+    // Let the current run finish, so its work is not lost or repeated after a restart.
+    while (running) await sleep(50);
 }
 
 module.exports = { start, stop, tick, computeReminderAt };

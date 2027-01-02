@@ -206,13 +206,6 @@ function roomDelete(id) {
     }).then((response) => response.data);
 }
 
-function roomDeleteALL() {
-    return axios({
-        method: 'DELETE',
-        url: `${apiPath}/room/deleteALL`,
-    }).then((response) => response.data);
-}
-
 function roomSendInvitation(data) {
     return axios({
         method: 'POST',
