@@ -44,13 +44,20 @@ const twoFactorLimiter = rateLimit({
     validate: false,
 });
 
-const passwordResetLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 5,
-    message: 'Too many password reset requests, please try again later.',
-    keyGenerator: (req) => normalizeKey(req.body?.email) || clientIp(req),
-    validate: false,
-});
+const resetLimiter = (max, keyGenerator) =>
+    rateLimit({
+        windowMs: 60 * 60 * 1000, // 1 hour
+        max,
+        message: 'Too many password reset requests, please try again later.',
+        keyGenerator,
+        validate: false,
+    });
+
+// The address limit comes first, so a blocked address cannot use up the requests of other people's emails.
+const passwordResetLimiter = [
+    resetLimiter(20, clientIp),
+    resetLimiter(5, (req) => normalizeKey(req.body?.email) || clientIp(req)),
+];
 
 const registrationLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour

@@ -58,6 +58,10 @@ const USER_DEMO = {
     email: process.env.USER_DEMO_EMAIL,
 };
 
+// Hash of a random value nobody knows, compared when the account does not exist: without it the faster answer
+// would tell which accounts exist. Same cost as real passwords.
+const UNKNOWN_USER_HASH = '$2b$10$Nq0x2aFpUFOdAW.I17OFQeFSslAIxaHEmSyGKYCDBfKdb2H1wmwd.';
+
 const INVALID_CREDENTIALS_MESSAGE = '⚠️ Invalid credentials. <br/> Please check your email, username and password.';
 const EMAIL_EXISTS_RESPONSE = {
     code: 'EMAIL_EXISTS',
@@ -233,13 +237,15 @@ async function userLogin(req, res) {
 
         const userFindOne = await User.findOne({ email, username });
 
+        // Checked before anything else, so every failed sign-in gets the same answer in the same time.
+        // Awaited (no callback) so the catch below also covers every failure after the password check.
+        const isPasswordValid = await bcrypt.compare(password, userFindOne?.password || UNKNOWN_USER_HASH);
+        if (userFindOne && !isPasswordValid) {
+            log.debug('User found, wrong password!');
+            return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
+        }
+
         if (!Object.is(userFindOne, null) && userFindOne.active) {
-            log.debug('User found, but we going to check if the provided password exists');
-            // Awaited (no callback) so the catch below also covers every failure after the password check.
-            if (!(await bcrypt.compare(password, userFindOne.password))) {
-                log.debug('User found, wrong password!');
-                return res.status(401).json({ message: INVALID_CREDENTIALS_MESSAGE });
-            }
             log.debug('User found, but we going to check if the provided username is correct');
             if (userFindOne.username !== username) {
                 log.debug('User found, wrong username!');

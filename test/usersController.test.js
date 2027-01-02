@@ -109,7 +109,7 @@ function loadController(overrides = {}) {
             { registrationLimiter: overrides.registrationLimiter || (async (req, res, next) => next()) },
         ],
         [AUTH_COOKIE_PATH, { setAuthCookie: overrides.setAuthCookie || (() => {}) }],
-        [BCRYPT_PATH, overrides.bcrypt || { hash: async () => 'hashed-password' }],
+        [BCRYPT_PATH, overrides.bcrypt || { hash: async () => 'hashed-password', compare: async () => false }],
     ]);
     const previous = new Map();
 
@@ -879,6 +879,37 @@ test('a refused username never creates or changes an account', async (t) => {
     assert.equal(harness.createdUsers.length, 0);
     assert.equal(emailSent, false);
     assert.equal(updated, false);
+});
+
+test('a failed sign-in never tells if the account exists or is deactivated', async (t) => {
+    const user = { _id: 'user_1', email: 'new@example.com', username: 'new-user', password: 'real-hash' };
+    const signIn = async (account, password) => {
+        const compared = [];
+        const harness = loadController({
+            userFindOne: async () => account,
+            bcrypt: {
+                compare: async (value, hash) => {
+                    compared.push(hash);
+                    return hash === 'real-hash' && value === 'right';
+                },
+            },
+        });
+        const res = createResponse();
+        await harness.controller.userLogin(createRequest({ password, legalConsent: undefined }), res);
+        harness.cleanup();
+        assert.equal(compared.length, 1, 'the slow password check always runs once');
+        assert.match(compared[0], /^(real-hash|\$2b\$10\$.{53})$/);
+        return { status: res.statusCode, body: res.body };
+    };
+
+    const unknown = await signIn(null, 'right');
+    assert.equal(unknown.status, 401);
+    assert.deepEqual(await signIn({ ...user, active: true }, 'wrong'), unknown);
+    assert.deepEqual(await signIn({ ...user, active: false }, 'wrong'), unknown);
+
+    const deactivated = await signIn({ ...user, active: false }, 'right');
+    assert.equal(deactivated.status, 403);
+    assert.match(deactivated.body.message, /deactivated/);
 });
 
 test('userLogin cannot be used to get around the registration limit', async (t) => {

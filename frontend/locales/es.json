@@ -1291,7 +1291,6 @@
         "Email, username, and password are required": "El correo, el nombre de usuario y la contraseña son obligatorios",
         "Enjoying our app? Unlock its full potential with a MiroTalk purchase on CodeCanyon.": "¿Te gusta nuestra aplicación? Aprovecha todo su potencial comprando MiroTalk en CodeCanyon.",
         "Enter a valid HTTP or HTTPS image URL": "Introduce una URL de imagen HTTP o HTTPS válida",
-        "Error sending reset email": "Error al enviar el correo de restablecimiento",
         "Error updating user": "Error al actualizar el usuario",
         "Event deleted": "Evento eliminado",
         "Event description cannot exceed 4000 characters": "La descripción del evento no puede superar los 4000 caracteres",

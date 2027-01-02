@@ -46,8 +46,10 @@ form.addEventListener('submit', async (e) => {
         }
     } catch (err) {
         console.error('Forgot password error:', err);
-        const errorMessage =
-            tServer(err.response?.data?.message || err.message) || t('auth.anErrorOccurredPleaseTryAgain');
+        const body = err.response?.data;
+        // The rate limit answers with plain text instead of JSON.
+        const message = typeof body === 'string' && err.response.status === 429 ? body : body?.message;
+        const errorMessage = tServer(message || err.message) || t('auth.anErrorOccurredPleaseTryAgain');
         setFormStatus('error', errorMessage);
     } finally {
         setSubmitting(false);

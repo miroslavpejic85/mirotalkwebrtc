@@ -1251,7 +1251,6 @@
         "Email, username, and password are required": "メールアドレス、ユーザー名、パスワードは必須です",
         "Enjoying our app? Unlock its full potential with a MiroTalk purchase on CodeCanyon.": "アプリをお楽しみいただけていますか？CodeCanyonでMiroTalkを購入して、すべての機能を活用しましょう。",
         "Enter a valid HTTP or HTTPS image URL": "有効なHTTPまたはHTTPSの画像URLを入力してください",
-        "Error sending reset email": "リセットメールの送信中にエラーが発生しました",
         "Error updating user": "ユーザーの更新中にエラーが発生しました",
         "Event deleted": "イベントを削除しました",
         "Event description cannot exceed 4000 characters": "イベントの説明は4000文字以内で入力してください",

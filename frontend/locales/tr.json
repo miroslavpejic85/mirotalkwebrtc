@@ -1271,7 +1271,6 @@
         "Email, username, and password are required": "E-posta, kullanıcı adı ve parola gereklidir",
         "Enjoying our app? Unlock its full potential with a MiroTalk purchase on CodeCanyon.": "Uygulamamızı beğendiniz mi? CodeCanyon'dan MiroTalk satın alarak tüm potansiyelini ortaya çıkarın.",
         "Enter a valid HTTP or HTTPS image URL": "Geçerli bir HTTP veya HTTPS görsel URL'si girin",
-        "Error sending reset email": "Sıfırlama e-postası gönderilirken hata oluştu",
         "Error updating user": "Kullanıcı güncellenirken hata oluştu",
         "Event deleted": "Etkinlik silindi",
         "Event description cannot exceed 4000 characters": "Etkinlik açıklaması 4000 karakteri aşamaz",

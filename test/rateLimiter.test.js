@@ -93,6 +93,17 @@ test('spelling variants of an email share one limit', async (t) => {
     assert.equal(await send('/book', { email: 'other@gmail.com' }), 200);
 });
 
+test('one address cannot ask password resets for many emails, nor use up their own limit', async (t) => {
+    const send = await start(t);
+    const reset = (email, ip) => send('/reset', { email }, ip);
+    const scan = await repeat(21, (index) => reset(`user${index}@example.com`, '203.0.113.1'));
+    assert.equal(scan[19], 200);
+    assert.equal(scan[20], 429);
+
+    await repeat(5, () => reset('victim@example.com', '203.0.113.1'));
+    assert.equal(await reset('victim@example.com', '203.0.113.2'), 200);
+});
+
 test('only room edits that email attendees count toward the update limit', async (t) => {
     const send = await start(t);
     assert.ok((await repeat(25, () => send('/room'))).every((status) => status === 200));

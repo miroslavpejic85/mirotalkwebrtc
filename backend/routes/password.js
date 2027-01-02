@@ -19,6 +19,29 @@ const log = new logs('PasswordReset');
 
 const SERVER_URL = process.env.SERVER_URL;
 
+const RESET_REQUESTED_RESPONSE = {
+    message: 'If an account exists with this email, you will receive a password reset link',
+};
+
+async function sendResetLink(user) {
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    try {
+        user.resetPasswordToken = resetPasswordToken;
+        user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
+        await user.save();
+        await sendPasswordResetEmail(user.username, user.email, `${SERVER_URL}/password-reset?token=${resetToken}`);
+        log.info('Password reset email sent', { email: user.email });
+    } catch (error) {
+        log.error('Failed to send password reset email', { email: user.email, error: error.message });
+        // Only this link: a newer request may have replaced it in the meantime.
+        await User.updateOne(
+            { _id: user._id, resetPasswordToken },
+            { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } }
+        );
+    }
+}
+
 // Request password reset
 router.post('/password/reset/request', passwordResetLimiter, requireStrings('email'), async (req, res) => {
     try {
@@ -39,41 +62,14 @@ router.post('/password/reset/request', passwordResetLimiter, requireStrings('ema
 
         const user = await User.findOne({ email: email.toLowerCase() });
 
-        // Always return success to prevent email enumeration
+        // Same answer, before any work for an existing account: neither the time nor a mail error tells if there is one.
+        res.status(200).json(RESET_REQUESTED_RESPONSE);
+
         if (!user) {
             log.warn('Password reset requested for non-existent email', { email });
-            return res.status(200).json({
-                message: 'If an account exists with this email, you will receive a password reset link',
-            });
+            return;
         }
-
-        // Generate reset token
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        const resetTokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
-
-        // Set token and expiration (1 hour)
-        user.resetPasswordToken = resetTokenHash;
-        user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
-        await user.save();
-
-        // Create reset URL
-        const resetUrl = `${SERVER_URL}/password-reset?token=${resetToken}`;
-
-        // Send email
-        try {
-            await sendPasswordResetEmail(user.username, user.email, resetUrl);
-            log.info('Password reset email sent', { email: user.email });
-        } catch (emailError) {
-            log.error('Failed to send password reset email', { error: emailError.message });
-            user.resetPasswordToken = undefined;
-            user.resetPasswordExpires = undefined;
-            await user.save();
-            return res.status(500).json({ message: 'Error sending reset email' });
-        }
-
-        res.status(200).json({
-            message: 'If an account exists with this email, you will receive a password reset link',
-        });
+        sendResetLink(user).catch((error) => log.error('Password reset cleanup error', { error: error.message }));
     } catch (error) {
         log.error('Password reset request error', { error: error.message });
         res.status(500).json({ message: 'Server error' });
