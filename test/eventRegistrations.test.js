@@ -11,6 +11,8 @@ const Event = require('../backend/models/event');
 const EventRegistration = require('../backend/models/eventRegistration');
 const Room = require('../backend/models/room');
 const User = require('../backend/models/users');
+const Webhook = require('../backend/models/webhook');
+const WebhookDelivery = require('../backend/models/webhookDelivery');
 const { getCalendarAudience } = require('../backend/lib/calendarLifecycle');
 const { getPublicEvent, registrationInput } = require('../backend/controllers/events');
 const { getRegistration, registerForEvent } = require('../backend/controllers/eventRegistrations');
@@ -52,6 +54,7 @@ function setup(t, { event = {}, registrations = [] } = {}) {
         room: { _id: 'room_1', type: 'P2P', room: 'event-secret', calendarUid: 'uid-1', calendarSequence: 0 },
         registrations,
         emails: [],
+        webhooks: [],
     };
     const mock = (model, method, implementation) => t.mock.method(model, method, implementation);
 
@@ -99,6 +102,10 @@ function setup(t, { event = {}, registrations = [] } = {}) {
         registrations.push(registration);
         return registration;
     });
+    mock(Webhook, 'find', () => query([{ _id: 'c'.repeat(24) }]));
+    mock(WebhookDelivery, 'insertMany', async (items) =>
+        state.webhooks.push(...items.map(({ body }) => JSON.parse(body)))
+    );
     mock(EmailInvitation, 'countDocuments', async () => 0);
     mock(EmailInvitation, 'updateMany', async () => ({}));
     mock(EmailInvitation, 'insertMany', async (jobs) => {
@@ -178,6 +185,9 @@ test('registration saves the answers and takes no seat while a required one is m
 
     await call(registerForEvent, { body: { ...ada, answers: { aaaaaaaa: 'Acme' } } });
     assert.deepEqual(state.registrations[0].answers, [{ label: 'Company', value: 'Acme' }]);
+    assert.equal(state.webhooks.length, 1);
+    assert.equal(state.webhooks[0].event, 'registration.created');
+    assert.deepEqual(state.webhooks[0].data.registration.answers, [{ question: 'Company', answer: 'Acme' }]);
 });
 
 test('registering twice gives the same answer, sends the email again and takes no second seat', async (t) => {
@@ -189,6 +199,7 @@ test('registering twice gives the same answer, sends the email again and takes n
     assert.deepEqual([second.statusCode, second.body], [first.statusCode, first.body]);
     assert.equal(state.event.registeredCount, 1);
     assert.equal(state.registrations.length, 1);
+    assert.equal(state.webhooks.length, 1);
     assert.equal(state.emails[1].message, state.emails[0].message);
 });
 
@@ -223,8 +234,12 @@ test('canceling frees the seat, emails only that person and hides the join link'
     const params = { token: registrationToken({ _id: REGISTRATION_ID }) };
     assert.match((await call(getRegistration, { params })).body.event.roomUrl, /event-secret/);
 
-    await cancelRegistration(REGISTRATION_ID);
-    assert.equal(await cancelRegistration(REGISTRATION_ID), null);
+    await cancelRegistration(REGISTRATION_ID, 'host');
+    assert.equal(await cancelRegistration(REGISTRATION_ID, 'host'), null);
+    assert.deepEqual(
+        state.webhooks.map(({ event, data }) => [event, data.registration.status, data.registration.canceledBy]),
+        [['registration.canceled', 'canceled', 'host']]
+    );
 
     assert.equal(state.event.registeredCount, 1);
     assert.deepEqual(

@@ -6691,8 +6691,97 @@ body.dark #usersTable td .user-plan-badge.yearly {
     min-height: 52px;
 }
 
-.settings-version-item {
+.settings-version-item,
+.settings-webhooks-item {
     gap: 10px;
+}
+
+.settings-webhooks-item .settings-item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.webhooks {
+    display: grid;
+    gap: 12px;
+    color: var(--text-color);
+    font-size: 13px;
+    text-align: start;
+}
+
+.webhooks p {
+    margin: 0;
+    color: var(--black-light-color);
+    line-height: 1.5;
+}
+
+.webhooks a {
+    color: var(--accent-text);
+}
+
+.webhook-card {
+    display: grid;
+    gap: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+.webhook-card strong,
+.webhook-card span {
+    overflow-wrap: anywhere;
+}
+
+.webhook-card span {
+    color: var(--black-light-color);
+    font-size: 12px;
+}
+
+.webhook-card .webhook-delivered {
+    color: var(--status-ok-text);
+}
+
+.webhook-card .webhook-error {
+    color: var(--danger-text);
+}
+
+.webhook-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.webhook-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.webhook-events {
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.webhook-events legend {
+    margin-bottom: 4px;
+    color: var(--black-light-color);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.webhook-events .event-publish-field {
+    min-height: 36px;
+}
+
+.webhook-secret {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    color: var(--black-light-color);
+    font-size: 12px;
 }
 
 .settings-version {

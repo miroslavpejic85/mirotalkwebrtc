@@ -307,6 +307,30 @@ function bookingCalendarDisconnect(provider) {
 
 // API EVENTS
 
+function webhookList() {
+    return axios({ method: 'GET', url: `${apiPath}/webhooks` }).then((response) => response.data);
+}
+
+function webhookCreate(data) {
+    return axios({ method: 'POST', url: `${apiPath}/webhooks`, data }).then((response) => response.data);
+}
+
+function webhookUpdate(id, data) {
+    return axios({ method: 'PATCH', url: `${apiPath}/webhooks/${id}`, data }).then((response) => response.data);
+}
+
+function webhookDelete(id) {
+    return axios({ method: 'DELETE', url: `${apiPath}/webhooks/${id}` }).then((response) => response.data);
+}
+
+function webhookSecret(id) {
+    return axios({ method: 'GET', url: `${apiPath}/webhooks/${id}/secret` }).then((response) => response.data);
+}
+
+function webhookTest(id) {
+    return axios({ method: 'POST', url: `${apiPath}/webhooks/${id}/test` }).then((response) => response.data);
+}
+
 function eventList() {
     return axios({ method: 'GET', url: `${apiPath}/events` }).then((response) => response.data);
 }

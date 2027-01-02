@@ -63,7 +63,7 @@ async function cancelOwnRegistration(req, res) {
     try {
         const registration = await findRegistrationByToken(req.params.token);
         if (!registration) return res.status(404).json({ message: 'Registration not found' });
-        await cancelRegistration(registration._id);
+        await cancelRegistration(registration._id, 'guest');
         return res.json({ message: 'Registration canceled' });
     } catch (error) {
         log.error('Event registration cancel error', error);
@@ -104,7 +104,7 @@ async function removeAttendee(req, res) {
         const registration =
             event && (await EventRegistration.findOne({ _id: req.params.registrationId, eventId: event._id }).lean());
         if (!registration) return res.status(404).json({ message: 'Registration not found' });
-        await cancelRegistration(registration._id);
+        await cancelRegistration(registration._id, 'host');
         return res.json({ message: 'Registration canceled' });
     } catch (error) {
         log.error('Event attendee removal error', error);

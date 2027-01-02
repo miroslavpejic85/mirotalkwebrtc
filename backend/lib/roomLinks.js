@@ -4,6 +4,7 @@ const Booking = require('../models/booking');
 const Event = require('../models/event');
 const EventRegistration = require('../models/eventRegistration');
 const calendarSync = require('./calendarSync');
+const webhooks = require('./webhooks');
 const logs = require('../common/logs');
 
 const log = new logs('Room-links');
@@ -63,6 +64,7 @@ async function releaseRoomLinks(room) {
     calendarSync
         .removeBookingFromCalendars(booking)
         .catch((error) => log.warn('Calendar sync for canceled booking failed', error.message));
+    await webhooks.emit(booking.userId, 'booking.canceled', webhooks.bookingData(booking, { canceledBy: 'host' }));
 }
 
 module.exports = { addLinksToRooms, getRoomLock, releaseRoomLinks };

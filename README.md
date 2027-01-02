@@ -115,6 +115,9 @@ For detailed guides and references, visit the **[official documentation](https:/
 - [About](https://docs.mirotalk.com/mirotalk-web/)
 - [Self-Hosting Guide](https://docs.mirotalk.com/mirotalk-web/self-hosting/)
 - [Stripe integration](https://docs.mirotalk.com/mirotalk-web/stripe/)
+- [Calendar sync](https://docs.mirotalk.com/mirotalk-web/calendar-sync/)
+- [Webhooks](https://docs.mirotalk.com/mirotalk-web/webhooks/)
+- [Localization](https://docs.mirotalk.com/mirotalk-web/i18n/)
 - [Automation-scripts](https://docs.mirotalk.com/scripts/about/)
 - [Configurations](https://docs.mirotalk.com/mirotalk-web/configurations/)
 - [Integration](https://docs.mirotalk.com/mirotalk-web/integration/)
@@ -138,7 +141,7 @@ For detailed guides and references, visit the **[official documentation](https:/
     - **Annual** - recurring yearly Stripe subscription.
     - **Lifetime** - one-time Stripe payment.
 
-For full setup, environment variables, Stripe configuration, webhooks, and local testing, see **[docs/STRIPE.md](docs/STRIPE.md)**.
+For full setup, environment variables, Stripe configuration, webhooks, and local testing, see the **[Stripe guide](https://docs.mirotalk.com/mirotalk-web/stripe/)**.
 
 </details>
 
@@ -152,7 +155,7 @@ Hosts can connect **Google Calendar** and **Outlook (Microsoft 365)** from **Ava
 - **Check for conflicts:** busy times in the connected calendar are hidden from the public booking page.
 - **Add new bookings:** every confirmed booking is added to the connected calendar and removed again when it is canceled.
 
-It is optional and enabled per provider through `CALENDAR_SYNC_*` in your `.env`. See **[docs/calendar-sync.md](docs/calendar-sync.md)** for setup.
+It is optional and enabled per provider through `CALENDAR_SYNC_*` in your `.env`. See the **[calendar sync guide](https://docs.mirotalk.com/mirotalk-web/calendar-sync/)** for setup.
 
 </details>
 
@@ -173,6 +176,17 @@ It needs `EMAIL_INVITATION_SERVER_SIDE=true` and the `EMAIL_*` settings in your 
 
 </details>
 
+<details open>
+<summary>🔗 Webhooks</summary>
+
+<br/>
+
+Send new bookings and event registrations, with the guests' answers, to **Zapier**, **Make**, **n8n**, your CRM or your own server. Add an address in **Settings > Webhooks**, choose what to send and try it with **Send test**. Requests are signed, and repeated for about 9 hours if the other server is down.
+
+See the **[webhooks guide](https://docs.mirotalk.com/mirotalk-web/webhooks/)** for the data format and the signature check.
+
+</details>
+
 ---
 
 <details>
@@ -182,7 +196,7 @@ It needs `EMAIL_INVITATION_SERVER_SIDE=true` and the `EMAIL_*` settings in your 
 
 The interface is available in **English**, **Spanish**, **French**, **German**, **Italian**, **Portuguese**, **Arabic** (right-to-left), **Hindi**, **Simplified Chinese**, **Russian**, **Japanese**, **Indonesian**, **Turkish** and **Korean**. It follows the browser language, and each user can pick another one in the page header or in **Settings > Language**.
 
-See **[docs/translations.md](docs/translations.md)** to change a text or add a language.
+See the **[localization guide](https://docs.mirotalk.com/mirotalk-web/i18n/)** to change a text or add a language.
 
 </details>
 

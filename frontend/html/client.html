@@ -132,6 +132,7 @@
         <script defer src="../js/booking-manage.js"></script>
         <script defer src="../js/two-factor.js"></script>
         <script defer src="../js/events-manage.js"></script>
+        <script defer src="../js/webhooks.js"></script>
     </head>
 
     <body>
@@ -2296,6 +2297,25 @@
                                 aria-label="Language"
                                 data-i18n="[aria-label]common.language"
                             ></select>
+                        </li>
+
+                        <li class="settings-section-label" data-i18n="webhooks.integrations">Integrations</li>
+                        <li class="settings-item settings-webhooks-item">
+                            <div class="settings-item-icon"><i class="uil uil-link"></i></div>
+                            <div class="settings-item-text">
+                                <span class="settings-item-name" data-i18n="webhooks.webhooks">Webhooks</span>
+                                <span class="settings-item-desc" data-i18n="webhooks.settingsHint"
+                                    >Send bookings and registrations to other apps</span
+                                >
+                            </div>
+                            <button
+                                id="settings-webhooks"
+                                type="button"
+                                class="availability-secondary"
+                                data-i18n="webhooks.manage"
+                            >
+                                Manage
+                            </button>
                         </li>
 
                         <li class="settings-section-label" data-i18n="client.about">About</li>

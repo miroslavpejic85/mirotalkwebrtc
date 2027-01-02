@@ -26,7 +26,7 @@ MONGO_PASSWORD="$(random_hex 24)"
 # MongoDB sets its password only when it creates the database, so existing data keeps the old one.
 if [ -d .mongodb_data ] || [ -d .mongodb_data_local ]; then
     MONGO_PASSWORD='rootpassword'
-    echo 'Existing MongoDB data found: MONGO_PASSWORD keeps its default value, see docs/self-hosting.md to change it'
+    echo 'Existing MongoDB data found: MONGO_PASSWORD keeps its default value, see https://docs.mirotalk.com/mirotalk-web/self-hosting/#mongodb-password-and-port to change it'
 fi
 
 sed \

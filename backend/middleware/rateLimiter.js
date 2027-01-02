@@ -124,6 +124,15 @@ const guestRegistrationLimiter = rateLimit({
     validate: false,
 });
 
+// Each test makes the server send a request to an address chosen by the user.
+const webhookTestLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: { message: 'Too many webhook tests, please try again later.' },
+    keyGenerator: (req) => req.user?.email || req.user?.username || clientIp(req),
+    validate: false,
+});
+
 module.exports = {
     guestBookingLimiter,
     guestRegistrationLimiter,
@@ -135,4 +144,5 @@ module.exports = {
     smsLimiter,
     publicBookingLimiter,
     twoFactorLimiter,
+    webhookTestLimiter,
 };

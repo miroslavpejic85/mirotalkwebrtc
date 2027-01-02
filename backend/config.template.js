@@ -7,7 +7,7 @@ const parsePriceIds = (value) =>
         .filter(Boolean);
 
 module.exports = {
-    // Used when the browser language is not translated in frontend/locales, see docs/translations.md.
+    // Used when the browser language is not translated in frontend/locales, see https://docs.mirotalk.com/mirotalk-web/i18n/.
     Language: 'en', // https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes
     App: {
         Name: 'MiroTalk WEB',

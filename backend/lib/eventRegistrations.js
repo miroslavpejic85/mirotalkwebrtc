@@ -7,6 +7,7 @@ const EventRegistration = require('../models/eventRegistration');
 const Room = require('../models/room');
 const User = require('../models/users');
 const emailQueue = require('./emailQueue');
+const webhooks = require('./webhooks');
 const { formatWhen } = require('./bookingReminders');
 const { buildRoomUrl } = require('./calendarLifecycle');
 const { DAILY_CAP, EVENT_SOURCE, exceedsDailyCap } = require('./invitationLimits');
@@ -145,6 +146,11 @@ async function registerAttendee(event, { name, email, answers = [] }) {
             ).lean();
         }
         await sendConfirmation(event, room, registration);
+        await webhooks.emit(
+            event.userId,
+            'registration.created',
+            webhooks.registrationData(event, registration, { joinUrl: buildRoomUrl(room) })
+        );
         return {};
     } catch (error) {
         await releaseSeat(event._id);
@@ -156,7 +162,7 @@ async function registerAttendee(event, { name, email, answers = [] }) {
 }
 
 // Cancels one registration, frees its seat and removes the event from the calendar of that person only.
-async function cancelRegistration(registrationId) {
+async function cancelRegistration(registrationId, canceledBy) {
     const registration = await EventRegistration.findOneAndUpdate(
         { _id: registrationId, status: 'confirmed' },
         { $set: { status: 'canceled', canceledAt: new Date() } },
@@ -166,7 +172,13 @@ async function cancelRegistration(registrationId) {
     await releaseSeat(registration.eventId);
 
     const event = await Event.findById(registration.eventId).lean();
-    if (!event || hasEventEnded(event)) return registration;
+    if (!event) return registration;
+    await webhooks.emit(
+        event.userId,
+        'registration.canceled',
+        webhooks.registrationData(event, registration, { canceledBy })
+    );
+    if (hasEventEnded(event)) return registration;
     const room = await Room.findByIdAndUpdate(
         event.roomId,
         { $inc: { calendarSequence: 1 }, $pull: { calendarRecipients: registration.email } },

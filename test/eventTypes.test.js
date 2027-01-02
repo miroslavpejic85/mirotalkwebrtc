@@ -16,6 +16,7 @@ const MODULES = {
     emailQueue: path.resolve(__dirname, '../backend/lib/emailQueue.js'),
     lifecycle: path.resolve(__dirname, '../backend/lib/calendarLifecycle.js'),
     calendarSync: path.resolve(__dirname, '../backend/lib/calendarSync.js'),
+    webhooks: path.resolve(__dirname, '../backend/lib/webhooks.js'),
     config: path.resolve(__dirname, '../backend/config.js'),
     saas: path.resolve(__dirname, '../backend/middleware/saas.js'),
 };
@@ -87,6 +88,7 @@ function load({ profile: profileOverrides = {}, types = [], booking = {} } = {})
         emailQueue: {},
         lifecycle: {},
         calendarSync: {},
+        webhooks: {},
         config: { SAAS: { enabled: false }, MiroTalk: {} },
         saas: { isOwnerEntitled: async () => true },
     };

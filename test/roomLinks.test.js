@@ -11,7 +11,7 @@ const RELOADED = [CONTROLLER_PATH, EVENTS_CONTROLLER_PATH, backend('lib/roomLink
 const HOUR = 3600000;
 
 function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true, event = null } = {}) {
-    const calls = { removedFromCalendars: [], lifecycle: [], roomUpdates: [], deletedRegistrations: [] };
+    const calls = { removedFromCalendars: [], lifecycle: [], roomUpdates: [], deletedRegistrations: [], webhooks: [] };
     const room = {
         _id: 'room_1',
         userId: 'host_1',
@@ -86,6 +86,10 @@ function load({ bookingEndAt = new Date(Date.now() + HOUR), booked = true, event
         [backend('middleware/saas.js')]: {},
         [backend('lib/calendarSync.js')]: {
             removeBookingFromCalendars: async (item) => calls.removedFromCalendars.push(item._id),
+        },
+        [backend('lib/webhooks.js')]: {
+            bookingData: (booking, extra) => ({ booking, ...extra }),
+            emit: async (...args) => calls.webhooks.push(args),
         },
         [backend('lib/calendarLifecycle.js')]: {
             hasCalendarChanges: (current, changes) =>
@@ -188,6 +192,8 @@ test('deleting a booked room cancels its booking and frees the calendar', async 
         assert.equal(harness.booking.status, 'canceled');
         assert.deepEqual(harness.calls.removedFromCalendars, ['booking_1']);
         assert.deepEqual(harness.calls.lifecycle, ['cancellation']);
+        assert.equal(harness.calls.webhooks.length, 1);
+        assert.equal(harness.calls.webhooks[0][1], 'booking.canceled');
         assert.equal(harness.rooms.size, 0);
     }
 });

@@ -10,6 +10,7 @@ const User = require('../models/users');
 const emailQueue = require('../lib/emailQueue');
 const { queueCalendarLifecycle } = require('../lib/calendarLifecycle');
 const calendarSync = require('../lib/calendarSync');
+const webhooks = require('../lib/webhooks');
 const bookingReminders = require('../lib/bookingReminders');
 const { buildOccupiedStarts, generateAvailableSlots } = require('../common/availability');
 const { getZonedParts, normalizeTimezone } = require('../common/schedule');
@@ -607,6 +608,11 @@ async function createBooking(req, res) {
         calendarSync
             .addBookingToCalendars(booking, calendarEventDetails(profile, booking, room))
             .catch((error) => log.warn('Calendar sync for new booking failed', error.message));
+        await webhooks.emit(
+            booking.userId,
+            'booking.created',
+            webhooks.bookingData(booking, { joinUrl: roomUrl(room) })
+        );
         return res.status(201).json({
             id: String(booking._id),
             startAt: booking.startAt,
@@ -790,6 +796,14 @@ async function rescheduleBooking(req, res) {
         syncRescheduledBooking(updated, profile, room).catch((error) =>
             log.warn('Calendar sync for rescheduled booking failed', error.message)
         );
+        await webhooks.emit(
+            updated.userId,
+            'booking.rescheduled',
+            webhooks.bookingData(updated, {
+                joinUrl: room ? roomUrl(room) : '',
+                previousStartAt: booking.startAt,
+            })
+        );
         log.info('Booking rescheduled by guest', { bookingId: String(booking._id) });
         return res.status(200).json({
             startAt: updated.startAt,
@@ -822,6 +836,7 @@ async function cancelBooking(req, res) {
             await Room.deleteOne({ _id: room._id });
         }
         removeFromCalendars(booking);
+        await webhooks.emit(booking.userId, 'booking.canceled', webhooks.bookingData(booking, { canceledBy: 'guest' }));
         return res.status(200).json({ message: 'Booking canceled' });
     } catch (error) {
         return res.status(400).json({ message: error.message });
@@ -853,6 +868,11 @@ async function deleteManagedBooking(req, res) {
             await Room.deleteOne({ _id: room._id });
         }
         removeFromCalendars(booking);
+        await webhooks.emit(
+            booking.userId,
+            'booking.canceled',
+            webhooks.bookingData(booking, { canceledBy: 'host', reason })
+        );
         return res.status(200).json({ message: 'Booking deleted' });
     } catch (error) {
         return res.status(400).json({ message: error.message });

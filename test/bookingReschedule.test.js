@@ -16,6 +16,7 @@ const MODULES = {
     emailQueue: path.resolve(__dirname, '../backend/lib/emailQueue.js'),
     lifecycle: path.resolve(__dirname, '../backend/lib/calendarLifecycle.js'),
     calendarSync: path.resolve(__dirname, '../backend/lib/calendarSync.js'),
+    webhooks: path.resolve(__dirname, '../backend/lib/webhooks.js'),
     config: path.resolve(__dirname, '../backend/config.js'),
     saas: path.resolve(__dirname, '../backend/middleware/saas.js'),
 };
@@ -90,9 +91,9 @@ function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy
         calendarSequence: 0,
         async save() {},
     };
-    const calls = { bookingFinds: [], updates: [], lifecycle: [], removed: [], added: [] };
+    const calls = { bookingFinds: [], updates: [], lifecycle: [], removed: [], added: [], webhooks: [] };
     const Booking = {
-        findOne: (filter) => chain(filter.cancelTokenHash === booking.cancelTokenHash ? booking : null),
+        findOne: (filter) => chain(filter.cancelTokenHash === booking.cancelTokenHash ? { ...booking } : null),
         find: (filter) => {
             calls.bookingFinds.push(filter);
             return chain(otherBookings);
@@ -122,6 +123,10 @@ function load({ booking: bookingOverrides = {}, otherBookings = [], calendarBusy
             getBusyIntervals: async () => calendarBusy,
             removeBookingFromCalendars: async (item) => calls.removed.push(item),
             addBookingToCalendars: async (item, details) => calls.added.push({ item, details }),
+        },
+        webhooks: {
+            bookingData: (booking, extra) => ({ booking, ...extra }),
+            emit: async (...args) => calls.webhooks.push(args),
         },
         config: { SAAS: { enabled: false }, MiroTalk: { P2P: { Join: 'https://p2p.example/join/' } } },
         saas: { isOwnerEntitled: async () => true },
@@ -197,6 +202,10 @@ test('a guest moves a booking: booking, room and calendar invite are updated tog
     assert.match(harness.calls.lifecycle[0][3], /^Rescheduled: Intro call with Host - /);
     assert.equal(harness.calls.removed.length, 1);
     assert.equal(harness.calls.added[0].details.title, 'Intro call with Ada Guest');
+    const [[userId, event, data]] = harness.calls.webhooks;
+    assert.deepEqual([userId, event], ['host_1', 'booking.rescheduled']);
+    assert.equal(data.previousStartAt.getTime(), at(1).getTime());
+    assert.notEqual(new Date(data.booking.startAt).getTime(), at(1).getTime());
 });
 
 test('a time taken by another booking or the host calendar is refused', async (t) => {

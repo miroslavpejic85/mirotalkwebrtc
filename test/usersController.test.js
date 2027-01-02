@@ -15,6 +15,7 @@ const EVENT_REGISTRATION_PATH = path.resolve(__dirname, '../backend/models/event
 const EMAIL_INVITATION_PATH = path.resolve(__dirname, '../backend/models/emailInvitation.js');
 const NODEMAILER_PATH = path.resolve(__dirname, '../backend/lib/nodemailer.js');
 const STRIPE_PATH = path.resolve(__dirname, '../backend/lib/stripe.js');
+const WEBHOOKS_PATH = path.resolve(__dirname, '../backend/lib/webhooks.js');
 const CALENDAR_SYNC_PATH = path.resolve(__dirname, '../backend/lib/calendarSync.js');
 const TWO_FACTOR_CONTROLLER_PATH = path.resolve(__dirname, '../backend/controllers/twoFactor.js');
 const LOGIN_SESSION_PATH = path.resolve(__dirname, '../backend/common/loginSession.js');
@@ -78,6 +79,7 @@ function loadController(overrides = {}) {
         [EMAIL_INVITATION_PATH, EmailInvitation],
         [NODEMAILER_PATH, overrides.nodemailer || { getUpgradeMessage: () => '' }],
         [CALENDAR_SYNC_PATH, overrides.calendarSync || { removeUserConnections: async () => 0 }],
+        [WEBHOOKS_PATH, overrides.webhooks || { removeUserWebhooks: async () => {} }],
         [TWO_FACTOR_CONTROLLER_PATH, { loginGate: overrides.loginGate || (async () => null) }],
         [
             STRIPE_PATH,
@@ -1134,6 +1136,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
     });
     let billingUser;
     let calendarUserIds;
+    let webhookUserIds;
     const deletedUser = { _id: 'user_123', email: 'owner@example.com' };
     const harness = loadController({
         isAdmin: async () => true,
@@ -1157,6 +1160,11 @@ test('userDelete removes every user-owned collection and billing data', async (t
                 return 1;
             },
         },
+        webhooks: {
+            removeUserWebhooks: async (userIds) => {
+                webhookUserIds = userIds;
+            },
+        },
     });
     t.after(harness.cleanup);
     const res = createResponse();
@@ -1169,6 +1177,7 @@ test('userDelete removes every user-owned collection and billing data', async (t
     assert.equal(res.statusCode, 200);
     assert.equal(billingUser, deletedUser);
     assert.deepEqual(calendarUserIds, ['user_123']);
+    assert.deepEqual(webhookUserIds, ['user_123']);
     assert.deepEqual(deletedQueries, [
         { name: 'rooms', query: { userId: 'user_123' } },
         { name: 'bookings', query: { userId: 'user_123' } },

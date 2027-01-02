@@ -276,6 +276,67 @@ paths:
                 '200': { description: Booking rescheduled }
                 '409': { description: Time not available, booking canceled or started, or reschedule limit reached }
 
+    /webhooks:
+        get:
+            security: [{ authorization: [] }]
+            tags: [webhooks]
+            summary: List your webhooks with the result of the last attempt
+            responses:
+                '200': { description: Webhooks }
+        post:
+            security: [{ authorization: [] }]
+            tags: [webhooks]
+            summary: Add a webhook (up to 5)
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/WebhookInput' }
+            responses:
+                '201': { description: Webhook added }
+                '400': { description: Invalid address or events, or too many webhooks }
+
+    /webhooks/{id}:
+        parameters:
+            - { name: id, in: path, required: true, schema: { type: string } }
+        patch:
+            security: [{ authorization: [] }]
+            tags: [webhooks]
+            summary: Change the address or the events, or pause it with enabled false
+            requestBody:
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/WebhookInput' }
+            responses:
+                '200': { description: Updated webhook }
+                '404': { description: Webhook not found }
+        delete:
+            security: [{ authorization: [] }]
+            tags: [webhooks]
+            summary: Delete a webhook and the requests still waiting for it
+            responses:
+                '200': { description: Webhook deleted }
+
+    /webhooks/{id}/secret:
+        get:
+            security: [{ authorization: [] }]
+            tags: [webhooks]
+            summary: Get the secret that signs the requests
+            parameters:
+                - { name: id, in: path, required: true, schema: { type: string } }
+            responses:
+                '200': { description: Signing secret }
+
+    /webhooks/{id}/test:
+        post:
+            security: [{ authorization: [] }]
+            tags: [webhooks]
+            summary: Send an example booking now, with the event "test"
+            parameters:
+                - { name: id, in: path, required: true, schema: { type: string } }
+            responses:
+                '200': { description: 'delivered (boolean) and error (text, empty when delivered)' }
+
     /user:
         post:
             tags:
@@ -1133,6 +1194,22 @@ paths:
 
 components:
     schemas:
+        WebhookInput:
+            type: object
+            properties:
+                url: { type: string, format: uri, maxLength: 2048, example: 'https://hooks.example.com/abc' }
+                events:
+                    type: array
+                    minItems: 1
+                    items:
+                        type: string
+                        enum:
+                            - booking.created
+                            - booking.rescheduled
+                            - booking.canceled
+                            - registration.created
+                            - registration.canceled
+                enabled: { type: boolean, default: true }
         EventTypeInput:
             type: object
             properties:

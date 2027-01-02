@@ -27,6 +27,7 @@ const locales = require('./routes/locales');
 const health = require('./routes/health');
 const oidc = require('./routes/oidc');
 const stripe = require('./routes/stripe');
+const webhookRoutes = require('./routes/webhooks');
 const controllersStripe = require('./controllers/stripe');
 const { getPageTheme } = require('./controllers/bookings');
 const { getEventPageTheme } = require('./controllers/events');
@@ -41,6 +42,7 @@ const recurringInvitations = require('./lib/recurringInvitations');
 const roomReminders = require('./lib/roomReminders');
 const bookingReminders = require('./lib/bookingReminders');
 const eventReminders = require('./lib/eventReminders');
+const webhooks = require('./lib/webhooks');
 const { createShutdown } = require('./lib/shutdown');
 const path = require('path');
 const packageJson = require('../package.json');
@@ -73,13 +75,13 @@ const unsafeSecrets = findUnsafeSecrets();
 if (unsafeSecrets.length > 0) {
     log.error(
         `Refusing to start: ${unsafeSecrets.join(', ')} missing or still set to the public default value. ` +
-            'Set a private value in .env, for example the output of: openssl rand -hex 32 (see docs/self-hosting.md)'
+            'Set a private value in .env, for example the output of: openssl rand -hex 32 (see https://docs.mirotalk.com/mirotalk-web/self-hosting/#the-app-refuses-to-start-because-of-default-secrets)'
     );
     process.exit(1);
 }
 if (hasDefaultMongoPassword()) {
     log.warn(
-        'MongoDB uses the public default password: change it and keep its port private (see docs/self-hosting.md)'
+        'MongoDB uses the public default password: change it and keep its port private (see https://docs.mirotalk.com/mirotalk-web/self-hosting/#mongodb-password-and-port)'
     );
 }
 
@@ -131,6 +133,8 @@ mongoose
         bookingReminders.start();
         // Start the event registration reminder scheduler (no-op when disabled).
         eventReminders.start();
+        // Start sending bookings and registrations to the webhooks of the hosts.
+        webhooks.start();
 
         const app = express();
 
@@ -190,6 +194,7 @@ mongoose
         app.use(apiPath, booking);
         app.use(apiPath, events);
         app.use(apiPath, stripe);
+        app.use(apiPath, webhookRoutes);
         app.use('/oidc', oidc);
 
         app.get('/logout', async (req, res) => {
@@ -356,7 +361,7 @@ mongoose.connection.on('disconnected', () => {
 
 const shutdown = createShutdown({
     getServer: () => server,
-    jobs: [emailQueue, recurringInvitations, roomReminders, bookingReminders, eventReminders],
+    jobs: [emailQueue, recurringInvitations, roomReminders, bookingReminders, eventReminders, webhooks],
     closeDatabase: () => mongoose.connection.close(),
 });
 
