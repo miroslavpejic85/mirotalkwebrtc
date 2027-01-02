@@ -2057,6 +2057,11 @@ nav.close ~ .dashboard .top {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
+}
+
+/* On narrow screens only the demo badge gets shorter. */
+.top-right-actions > :not(.demo-badge) {
     flex-shrink: 0;
 }
 
@@ -4851,6 +4856,7 @@ nav.close .nav-section-label {
 }
 
 .dashboard .top {
+    gap: 12px;
     min-height: 64px;
     padding: 10px 28px;
     background-color: color-mix(in srgb, var(--panel-color) 94%, transparent);
@@ -4884,32 +4890,38 @@ nav.close .nav-section-label {
     font-weight: 600;
 }
 
-.top-workspace .demo-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+.demo-badge {
+    min-width: 0;
+    overflow: hidden;
     padding: 5px 8px;
     color: #9a4d00;
     background: #fff1d6;
     border: 1px solid #ffc45c;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: 10px;
     font-weight: 700;
-    line-height: 1;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-overflow: ellipsis;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
-.top-workspace .demo-badge[hidden] {
-    display: none;
-}
-
-body.dark .top-workspace .demo-badge {
+body.dark .demo-badge {
     color: #ffd58a;
     background: rgba(255, 152, 0, 0.16);
     border-color: rgba(255, 193, 92, 0.5);
 }
 
+/* There is no room for both the workspace title and the demo badge. */
+@media (max-width: 720px) {
+    .top:has(.demo-badge:not([hidden])) .top-workspace > div {
+        display: none;
+    }
+}
+
 .dashboard .top .sidebar-toggle {
+    flex-shrink: 0;
     width: 38px;
     height: 38px;
     display: flex;
