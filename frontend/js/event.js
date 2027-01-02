@@ -72,10 +72,17 @@ function showNotice(icon, title, text = '') {
     document.getElementById('event-notice').hidden = false;
 }
 
+// The control just used is gone: moving the focus here shows, and reads out, the result.
+function focusNotice() {
+    document.getElementById('event-notice').focus();
+}
+
 function showJoinActions(visible) {
     document.getElementById('event-join').hidden = !visible;
     document.getElementById('event-calendar').hidden = !visible;
     document.getElementById('event-actions').classList.toggle('is-share-only', !visible);
+    // On its own the share button shows its label, so the tooltip would repeat it.
+    document.getElementById('event-share').dataset.tippyContent = visible ? t('event.copyEventLink') : '';
 }
 
 // Public page of an event with registration: the form, or why it is closed.
@@ -97,6 +104,7 @@ function showOwnRegistration(status) {
     const ended = hasEnded();
     showJoinActions(confirmed && !ended);
     document.getElementById('event-cancel-registration').hidden = !confirmed || ended;
+    document.getElementById('event-cancel-confirm').hidden = true;
     if (ended) return showNotice('uil-calendar-slash', t('event.thisEventHasEnded'));
     if (confirmed) return showNotice('uil-check-circle', t('event.youreRegistered'), t('event.manageYourSeat'));
     showNotice('uil-times-circle', t('event.registrationCanceled'), t('event.seatReleased'));
@@ -199,6 +207,7 @@ document.getElementById('event-register').addEventListener('submit', async (subm
         const text = document.createElement('p');
         setRichText(text, t('event.joinLinkSentTo'), [address]);
         showNotice('uil-envelope-check', t('event.checkYourEmail'), text);
+        focusNotice();
     } catch (error) {
         setError('register-error', tServer(error.response?.data?.message) || t('event.unableToRegister'));
     } finally {
@@ -207,12 +216,22 @@ document.getElementById('event-register').addEventListener('submit', async (subm
     }
 });
 
-document.getElementById('event-cancel-registration').addEventListener('click', async ({ currentTarget: button }) => {
+function askToCancel(asking) {
+    setError('event-cancel-error');
+    document.getElementById('event-cancel-registration').hidden = asking;
+    document.getElementById('event-cancel-confirm').hidden = !asking;
+    document.getElementById(asking ? 'event-cancel-keep' : 'event-cancel-registration').focus();
+}
+
+document.getElementById('event-cancel-registration').addEventListener('click', () => askToCancel(true));
+document.getElementById('event-cancel-keep').addEventListener('click', () => askToCancel(false));
+document.getElementById('event-cancel-submit').addEventListener('click', async ({ currentTarget: button }) => {
     setError('event-cancel-error');
     button.disabled = true;
     try {
         await axios.post(`${eventsApiPath}/registration/${encodeURIComponent(registrationToken)}/cancel`);
         showOwnRegistration('canceled');
+        focusNotice();
     } catch (error) {
         setError('event-cancel-error', tServer(error.response?.data?.message) || t('event.unableToCancelRegistration'));
     } finally {

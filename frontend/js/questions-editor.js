@@ -4,6 +4,13 @@
 
 const MAX_QUESTIONS = 5;
 
+// The API names the question with the problem: "Question 2: …". Finds its card and the field to correct.
+function findQuestionError(message) {
+    const [, number] = /^Question (\d+):/.exec(message || '') || [];
+    if (!number) return null;
+    return { index: number - 1, field: /different choices/.test(message) ? '.question-choices' : '.question-label' };
+}
+
 function buildQuestionCard(question = {}) {
     const card = document.createElement('div');
     card.className = 'question-card';
@@ -28,7 +35,8 @@ function buildQuestionCard(question = {}) {
                 <span>${t('manage.requiredAnswer')}</span>
             </label>
         </div>
-        <textarea class="question-choices" rows="3" placeholder="${t('manage.oneChoicePerLine')}" aria-label="${t('manage.oneChoicePerLine')}"></textarea>`;
+        <label class="question-choices-field">${t('manage.oneChoicePerLine')}<textarea class="question-choices" rows="3"></textarea></label>
+        <p class="question-error" role="alert" hidden></p>`;
     card.querySelector('.question-label').value = question.label || '';
     card.querySelector('.question-type').value = question.type || 'text';
     card.querySelector('.question-required input').checked = question.required === true;
@@ -36,7 +44,7 @@ function buildQuestionCard(question = {}) {
     return card;
 }
 
-// Fills `root` with the editor and returns { get, set }.
+// Fills `root` with the editor and returns { get, set, showError }.
 function createQuestionsEditor(root, questions = []) {
     root.classList.add('questions-editor');
     root.innerHTML = `<div class="questions-heading">
@@ -54,7 +62,8 @@ function createQuestionsEditor(root, questions = []) {
             card.querySelector('strong').textContent = name;
             card.querySelector('.question-label').setAttribute('aria-label', name);
             card.querySelector('.question-remove').setAttribute('aria-label', `${t('manage.removeQuestion')}: ${name}`);
-            card.querySelector('.question-choices').hidden = card.querySelector('.question-type').value !== 'choice';
+            card.querySelector('.question-choices-field').hidden =
+                card.querySelector('.question-type').value !== 'choice';
         });
         addButton.hidden = list.children.length >= MAX_QUESTIONS;
     };
@@ -76,10 +85,36 @@ function createQuestionsEditor(root, questions = []) {
         (addButton.hidden ? list.querySelector('.question-label') : addButton).focus();
     });
     list.addEventListener('change', refresh);
+
+    const clearErrors = () => {
+        list.querySelectorAll('.question-error').forEach((error) => (error.hidden = true));
+        list.querySelectorAll('[aria-invalid]').forEach((field) => {
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('aria-describedby');
+        });
+    };
+    list.addEventListener('input', clearErrors);
+    // Shows an API error next to the question it is about. Returns false when it is about something else.
+    const showError = (message) => {
+        clearErrors();
+        const { index, field: selector } = findQuestionError(message) || {};
+        const card = list.children[index];
+        if (!card) return false;
+        const error = card.querySelector('.question-error');
+        error.id = `${root.id}-error-${index}`;
+        error.textContent = tServer(message);
+        error.hidden = false;
+        const field = card.querySelector(selector);
+        field.setAttribute('aria-invalid', 'true');
+        field.setAttribute('aria-describedby', error.id);
+        field.focus();
+        return true;
+    };
     set(questions);
 
     return {
         set,
+        showError,
         get: () =>
             [...list.children].map((card) => {
                 const type = card.querySelector('.question-type').value;

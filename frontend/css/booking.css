@@ -398,7 +398,11 @@ main {
     font-size: 13px;
     font-weight: 600;
 }
-.guest-fields label span {
+.guest-fields label > span {
+    overflow-wrap: anywhere;
+}
+.guest-fields .guest-field-optional {
+    margin-inline-start: 4px;
     color: var(--muted);
     font-weight: 400;
 }
@@ -417,6 +421,15 @@ main {
     background: var(--paper);
     font-weight: 500;
     outline: none;
+}
+.guest-fields select {
+    padding-inline-end: 38px;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d8780' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 13px center;
+    background-size: 16px;
+    text-overflow: ellipsis;
 }
 .guest-fields ::placeholder {
     color: var(--muted);
@@ -484,7 +497,8 @@ main {
 }
 .privacy-note {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
+    line-height: 1.5;
     text-align: center;
 }
 .confirmation-step {
@@ -702,6 +716,14 @@ footer {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+}
+/* 16px text keeps iOS from zooming into a focused field */
+@media (max-width: 540px), (pointer: coarse) {
+    .guest-fields input,
+    .guest-fields select,
+    .guest-fields textarea {
+        font-size: 16px;
     }
 }
 @media (max-width: 820px) {

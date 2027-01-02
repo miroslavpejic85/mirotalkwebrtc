@@ -250,7 +250,8 @@ button:focus-visible,
 
 .event-publish-field {
     display: flex !important;
-    min-height: 48px;
+    min-height: 44px;
+    align-self: end;
     align-items: center;
     gap: 10px !important;
 }
@@ -275,6 +276,7 @@ button:focus-visible,
 
 .event-publish-field small {
     color: var(--black-light-color);
+    font-size: 11px;
     font-weight: 400;
 }
 
@@ -424,7 +426,24 @@ button:focus-visible,
     border: 1px solid var(--border-color);
 }
 
-.event-attendees tr:not(.event-attendee-answers) td:last-child {
+.event-attendees-count {
+    margin: 0 0 10px;
+    color: var(--black-light-color);
+    font-size: 13px;
+}
+
+.event-attendees .event-attendee td:first-child {
+    min-width: 140px;
+    font-weight: 600;
+}
+
+/* Long names and addresses wrap, so the remove button is never pushed out of the dialog */
+.event-attendees .event-attendee td:nth-child(-n + 2) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.event-attendees .event-attendee td:last-child {
     width: 1%;
 }
 
@@ -464,16 +483,20 @@ button:focus-visible,
     white-space: pre-wrap;
 }
 
+/* The negative margin makes the line easier to hit without moving what is around it */
 .booking-answers summary {
     width: max-content;
+    max-width: 100%;
+    margin-block: -6px;
+    padding-block: 6px;
     color: var(--accent-text);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
 }
 
-.booking-answers[open] summary {
-    margin-bottom: 10px;
+.booking-answers .guest-answers {
+    margin-top: 10px;
 }
 
 .questions-editor {
@@ -490,6 +513,7 @@ button:focus-visible,
 
 .questions-heading small {
     color: var(--black-light-color);
+    font-size: 11px;
     font-weight: 400;
 }
 
@@ -509,6 +533,23 @@ button:focus-visible,
     border-radius: 8px;
     padding: 12px;
     background: var(--box1-color);
+    font-size: 12px;
+}
+
+.question-card:has(.question-error:not([hidden])) {
+    border-color: var(--danger-color);
+}
+
+.question-card [aria-invalid='true'] {
+    border-color: var(--danger-color);
+}
+
+.question-card .question-error {
+    margin: 0;
+    color: var(--danger-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
 }
 
 .question-card-top,
@@ -564,6 +605,57 @@ button:focus-visible,
     background: var(--danger-bg-light);
 }
 
+/* Small screens: each attendee is a card, with the remove button next to the name */
+@media (max-width: 640px) {
+    .event-attendees,
+    .event-attendees tbody,
+    .event-attendees .event-attendee-answers,
+    .event-attendees .event-attendee-answers td {
+        display: block;
+    }
+
+    .event-attendees thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .event-attendees .event-attendee {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        padding: 12px;
+    }
+
+    .event-attendees .event-attendee:not(:first-child) {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .event-attendees .event-attendee td {
+        grid-column: 1;
+        border: 0;
+        padding: 1px 0;
+    }
+
+    .event-attendees .event-attendee td:nth-child(n + 2) {
+        color: var(--black-light-color);
+        font-size: 13px;
+    }
+
+    .event-attendees .event-attendee td:last-child {
+        grid-area: 1 / 2 / span 3;
+        width: auto;
+        align-self: center;
+    }
+
+    .event-attendees .event-attendee-answers td {
+        border: 0;
+        padding: 0 12px 12px;
+    }
+}
+
 /* Both columns plus the open sidebar need about 1130px */
 @media (max-width: 1140px) {
     .events-layout {
@@ -574,6 +666,11 @@ button:focus-visible,
 @media (max-width: 560px) {
     .events-header {
         align-items: flex-start;
+    }
+
+    /* On its own row, the other actions always fit on the next one */
+    .event-item-actions .action-primary {
+        flex: 1 0 100%;
     }
 
     .events-header .availability-primary {
@@ -6727,9 +6824,30 @@ body.dark #usersTable td .user-plan-badge.yearly {
     padding: 14px 16px;
 }
 
+.webhook-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.webhook-card-top .event-status {
+    flex: 0 0 auto;
+}
+
 .webhook-card strong,
-.webhook-card span {
+.webhook-card > span,
+.webhook-status {
+    min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.webhook-status {
+    line-height: 1.4;
+}
+
+.webhook-status:empty {
+    display: none;
 }
 
 .webhook-card span {
@@ -6757,6 +6875,11 @@ body.dark #usersTable td .user-plan-badge.yearly {
     cursor: not-allowed;
 }
 
+/* Kept apart from the other actions, as in the event cards */
+.webhook-actions .booking-delete {
+    margin-inline-start: auto;
+}
+
 .webhook-events {
     min-width: 0;
     margin: 0;
@@ -6773,6 +6896,10 @@ body.dark #usersTable td .user-plan-badge.yearly {
 
 .webhook-events .event-publish-field {
     min-height: 36px;
+}
+
+.webhook-secret small {
+    font-size: 12px;
 }
 
 .webhook-secret {
@@ -7867,6 +7994,23 @@ body.dark .dash-content .boxes .box:hover {
         height: 40px;
     }
 
+    .webhook-actions .booking-delete,
+    .event-attendee-remove,
+    .question-remove {
+        width: 44px;
+        height: 44px;
+    }
+
+    .webhook-actions .booking-action,
+    .webhook-events .event-publish-field {
+        min-height: 44px;
+    }
+
+    .booking-answers summary {
+        margin-block: -12px;
+        padding-block: 12px;
+    }
+
     .event-item-actions button:not(.action-icon),
     .event-item-actions .action-icon,
     .events-list-heading button,
@@ -7968,7 +8112,8 @@ body.dark .dash-content .boxes .box:hover {
 
 /* Light only: labels read darker than the hints around them */
 :where(body:not(.dark)) .availability-grid label,
-:where(body:not(.dark)) .booking-themes legend {
+:where(body:not(.dark)) .booking-themes legend,
+:where(body:not(.dark)) .webhook-events legend {
     color: var(--text-color);
 }
 

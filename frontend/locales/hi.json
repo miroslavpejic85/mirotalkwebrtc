@@ -1156,6 +1156,8 @@
     "event": {
         "addToCalendar": "कैलेंडर में जोड़ें",
         "cancelRegistration": "मेरा रजिस्ट्रेशन रद्द करें",
+        "cancelRegistrationQuestion": "अपना रजिस्ट्रेशन रद्द करें?",
+        "cancelRegistrationWarning": "आपकी सीट किसी और के लिए खाली हो जाएगी।",
         "checkYourEmail": "अपना ईमेल देखें",
         "copyEventLink": "इवेंट का लिंक कॉपी करें",
         "copyTheUrlFromYourBrowser": "यह इवेंट शेयर करने के लिए अपने ब्राउज़र से URL कॉपी करें",
@@ -1166,6 +1168,7 @@
         "hostedByOrganizer": "होस्ट: {{organizer}}",
         "joinEvent": "इवेंट में शामिल हों",
         "joinLinkSentTo": "हमने शामिल होने का लिंक <0/> पर भेज दिया है। अगर वह न मिले, तो स्पैम फ़ोल्डर देखें।",
+        "keepMySeat": "मेरी सीट रखें",
         "liveVideoEvent": "लाइव वीडियो इवेंट",
         "loadingEvent": "इवेंट लोड हो रहा है",
         "manageYourSeat": "इवेंट शुरू होने पर इसी पेज से शामिल हों, या न आ पाने पर रद्द करें।",

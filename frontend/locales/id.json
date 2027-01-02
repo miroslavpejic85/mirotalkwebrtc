@@ -1136,6 +1136,8 @@
     "event": {
         "addToCalendar": "Tambahkan ke kalender",
         "cancelRegistration": "Batalkan pendaftaran saya",
+        "cancelRegistrationQuestion": "Batalkan pendaftaran Anda?",
+        "cancelRegistrationWarning": "Kursi Anda akan tersedia untuk orang lain.",
         "checkYourEmail": "Periksa email Anda",
         "copyEventLink": "Salin tautan acara",
         "copyTheUrlFromYourBrowser": "Salin URL dari browser Anda untuk membagikan acara ini",
@@ -1146,6 +1148,7 @@
         "hostedByOrganizer": "Diselenggarakan oleh {{organizer}}",
         "joinEvent": "Gabung ke acara",
         "joinLinkSentTo": "Kami telah mengirim tautan bergabung ke <0/>. Jika tidak masuk, periksa folder spam.",
+        "keepMySeat": "Pertahankan kursi saya",
         "liveVideoEvent": "Acara video langsung",
         "loadingEvent": "Memuat acara",
         "manageYourSeat": "Bergabunglah dari halaman ini saat acara dimulai, atau batalkan jika Anda berhalangan.",

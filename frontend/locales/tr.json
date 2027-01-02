@@ -1156,6 +1156,8 @@
     "event": {
         "addToCalendar": "Takvime ekle",
         "cancelRegistration": "Kaydımı iptal et",
+        "cancelRegistrationQuestion": "Kaydınız iptal edilsin mi?",
+        "cancelRegistrationWarning": "Yeriniz başkası için boşalır.",
         "checkYourEmail": "E-postanızı kontrol edin",
         "copyEventLink": "Etkinlik bağlantısını kopyala",
         "copyTheUrlFromYourBrowser": "Bu etkinliği paylaşmak için tarayıcınızdaki URL'yi kopyalayın",
@@ -1166,6 +1168,7 @@
         "hostedByOrganizer": "Düzenleyen: {{organizer}}",
         "joinEvent": "Etkinliğe katıl",
         "joinLinkSentTo": "Katılım bağlantısını şu adrese gönderdik: <0/>. Ulaşmazsa spam klasörünüze bakın.",
+        "keepMySeat": "Yerimi koru",
         "liveVideoEvent": "Canlı video etkinliği",
         "loadingEvent": "Etkinlik yükleniyor",
         "manageYourSeat": "Etkinlik başladığında bu sayfadan katılın veya gelemeyecekseniz iptal edin.",

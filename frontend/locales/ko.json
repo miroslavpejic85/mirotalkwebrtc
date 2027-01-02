@@ -1136,6 +1136,8 @@
     "event": {
         "addToCalendar": "캘린더에 추가",
         "cancelRegistration": "내 등록 취소",
+        "cancelRegistrationQuestion": "등록을 취소할까요?",
+        "cancelRegistrationWarning": "다른 사람이 이 자리를 이용할 수 있게 됩니다.",
         "checkYourEmail": "이메일을 확인하세요",
         "copyEventLink": "이벤트 링크 복사",
         "copyTheUrlFromYourBrowser": "이 이벤트를 공유하려면 브라우저에서 URL을 복사하세요",
@@ -1146,6 +1148,7 @@
         "hostedByOrganizer": "주최: {{organizer}}",
         "joinEvent": "이벤트 참가",
         "joinLinkSentTo": "참가 링크를 다음 주소로 보냈습니다: <0/>. 도착하지 않으면 스팸함을 확인하세요.",
+        "keepMySeat": "내 자리 유지",
         "liveVideoEvent": "라이브 화상 이벤트",
         "loadingEvent": "이벤트 불러오는 중",
         "manageYourSeat": "이벤트가 시작되면 이 페이지에서 참가하세요. 참석할 수 없으면 취소해 주세요.",

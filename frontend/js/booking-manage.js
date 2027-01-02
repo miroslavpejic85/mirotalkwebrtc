@@ -751,9 +751,10 @@ async function openEventTypeDialog(type) {
             try {
                 return type ? await eventTypeUpdate(type._id, data) : await eventTypeCreate(data);
             } catch (error) {
-                Swal.showValidationMessage(
-                    tServer(error.response?.data?.message) || t('manage.unableToSaveTheMeetingType')
-                );
+                const message = error.response?.data?.message;
+                if (!questionsEditor.showError(message)) {
+                    Swal.showValidationMessage(tServer(message) || t('manage.unableToSaveTheMeetingType'));
+                }
                 return false;
             }
         },

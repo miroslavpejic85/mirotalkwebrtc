@@ -1136,6 +1136,8 @@
     "event": {
         "addToCalendar": "カレンダーに追加",
         "cancelRegistration": "参加登録をキャンセル",
+        "cancelRegistrationQuestion": "参加登録をキャンセルしますか？",
+        "cancelRegistrationWarning": "あなたの席は他の人が利用できるようになります。",
         "checkYourEmail": "メールをご確認ください",
         "copyEventLink": "イベントのリンクをコピー",
         "copyTheUrlFromYourBrowser": "このイベントを共有するには、ブラウザのURLをコピーしてください",
@@ -1146,6 +1148,7 @@
         "hostedByOrganizer": "主催：{{organizer}}",
         "joinEvent": "イベントに参加",
         "joinLinkSentTo": "<0/>宛に参加リンクを送信しました。届かない場合は、迷惑メールフォルダをご確認ください。",
+        "keepMySeat": "席を残す",
         "liveVideoEvent": "ライブビデオイベント",
         "loadingEvent": "イベントを読み込み中",
         "manageYourSeat": "イベントが始まったらこのページから参加できます。参加できない場合はキャンセルしてください。",

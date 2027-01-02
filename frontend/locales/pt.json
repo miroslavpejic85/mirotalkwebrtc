@@ -1176,6 +1176,8 @@
     "event": {
         "addToCalendar": "Adicionar ao calendário",
         "cancelRegistration": "Cancelar minha inscrição",
+        "cancelRegistrationQuestion": "Cancelar sua inscrição?",
+        "cancelRegistrationWarning": "Sua vaga ficará livre para outra pessoa.",
         "checkYourEmail": "Verifique seu e-mail",
         "copyEventLink": "Copiar link do evento",
         "copyTheUrlFromYourBrowser": "Copie a URL do seu navegador para compartilhar este evento",
@@ -1186,6 +1188,7 @@
         "hostedByOrganizer": "Organizado por {{organizer}}",
         "joinEvent": "Participar do evento",
         "joinLinkSentTo": "Enviamos o link de participação para <0/>. Se não chegar, confira a pasta de spam.",
+        "keepMySeat": "Manter minha vaga",
         "liveVideoEvent": "Evento de vídeo ao vivo",
         "loadingEvent": "Carregando evento",
         "manageYourSeat": "Participe por esta página quando o evento começar, ou cancele se não puder comparecer.",

@@ -1236,6 +1236,8 @@
     "event": {
         "addToCalendar": "إضافة إلى التقويم",
         "cancelRegistration": "إلغاء تسجيلي",
+        "cancelRegistrationQuestion": "هل تريد إلغاء تسجيلك؟",
+        "cancelRegistrationWarning": "سيصبح مقعدك متاحًا لشخص آخر.",
         "checkYourEmail": "تحقق من بريدك الإلكتروني",
         "copyEventLink": "نسخ رابط الفعالية",
         "copyTheUrlFromYourBrowser": "انسخ الرابط من متصفحك لمشاركة هذه الفعالية",
@@ -1246,6 +1248,7 @@
         "hostedByOrganizer": "يستضيفها {{organizer}}",
         "joinEvent": "الانضمام إلى الفعالية",
         "joinLinkSentTo": "أرسلنا رابط الانضمام إلى <0/>. إذا لم يصل، فابحث في مجلد الرسائل غير المرغوب فيها.",
+        "keepMySeat": "الاحتفاظ بمقعدي",
         "liveVideoEvent": "فعالية فيديو مباشرة",
         "loadingEvent": "جارٍ تحميل الفعالية",
         "manageYourSeat": "انضم من هذه الصفحة عند بدء الفعالية، أو ألغِ التسجيل إذا تعذّر عليك الحضور.",

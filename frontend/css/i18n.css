@@ -191,6 +191,10 @@ html[lang='en'] .legal-translation-notice {
     background-position: left 10px center;
 }
 
+[dir='rtl'] .guest-fields select {
+    background-position: left 13px center;
+}
+
 [dir='rtl'] .addrow-field-content select {
     background-position: left center;
 }
@@ -205,6 +209,11 @@ html[lang='en'] .legal-translation-notice {
 
 /* Names in another script are read, and cut, in their own direction */
 [dir='rtl'] input[type='text'] {
+    unicode-bidi: plaintext;
+    text-align: right;
+}
+
+[dir='rtl'] :is(.webhook-card strong, .guest-answers dt, .guest-answers dd) {
     unicode-bidi: plaintext;
     text-align: right;
 }

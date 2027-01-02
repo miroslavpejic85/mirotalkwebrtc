@@ -150,8 +150,12 @@
                                     required
                             /></label>
                             <div id="guest-questions" class="guest-questions"></div>
-                            <label data-i18n="booking.anythingToShare"
-                                >Anything to share? <span data-i18n="booking.optional">Optional</span
+                            <label
+                                ><span data-i18n="booking.anythingToShare"
+                                    >Anything to share?
+                                    <span class="guest-field-optional" data-i18n="booking.optional"
+                                        >Optional</span
+                                    ></span
                                 ><textarea
                                     id="guest-notes"
                                     rows="4"
@@ -167,7 +171,7 @@
                             type="submit"
                             data-i18n="booking.confirmBooking"
                         >
-                            <i class="uil uil-calendar-check"></i> Confirm booking
+                            <i class="uil uil-calendar-alt"></i> Confirm booking
                         </button>
                         <p id="booking-form-error" class="booking-form-error" role="alert" hidden></p>
                         <p id="privacy-note" class="privacy-note" data-i18n="booking.yourDetailsAreSharedOnlyWith">
@@ -198,7 +202,7 @@
             </section>
 
             <section id="cancellation-shell" class="cancellation-shell" hidden>
-                <div id="cancellation-icon" class="cancellation-icon"><i class="uil uil-calendar-times"></i></div>
+                <div id="cancellation-icon" class="cancellation-icon"><i class="uil uil-calendar-slash"></i></div>
                 <span class="step-label" data-i18n="booking.bookingManagement">Booking management</span>
                 <h1 id="cancellation-title" data-i18n="booking.manageYourBooking">Manage your booking</h1>
                 <p id="cancellation-copy"></p>

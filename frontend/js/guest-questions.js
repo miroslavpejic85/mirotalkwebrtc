@@ -29,12 +29,15 @@ function renderGuestQuestions(container, questions = []) {
             const field = createGuestAnswerField(question);
             field.dataset.questionId = question.id;
             field.required = question.required;
-            label.append(question.label);
+            const text = document.createElement('span');
+            text.append(question.label);
             if (!question.required) {
-                label.append(' ');
-                label.appendChild(document.createElement('span')).textContent = t('booking.optional');
+                const optional = document.createElement('span');
+                optional.className = 'guest-field-optional';
+                optional.textContent = t('booking.optional');
+                text.append(' ', optional);
             }
-            label.append(field);
+            label.append(text, field);
             return label;
         })
     );

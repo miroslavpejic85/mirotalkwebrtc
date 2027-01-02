@@ -14,8 +14,8 @@ let selectedSlot;
 let rescheduling = false;
 const confirmButtonHtml = () =>
     rescheduling
-        ? `<i class="uil uil-calendar-check"></i> ${t('booking.confirmNewTime')}`
-        : `<i class="uil uil-calendar-check"></i> ${t('booking.confirmBooking')}`;
+        ? `<i class="uil uil-calendar-alt"></i> ${t('booking.confirmNewTime')}`
+        : `<i class="uil uil-calendar-alt"></i> ${t('booking.confirmBooking')}`;
 
 function announceBookingStatus(message) {
     const status = document.getElementById('booking-status');

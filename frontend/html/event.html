@@ -104,7 +104,7 @@
                             </dd>
                         </div>
                     </dl>
-                    <div id="event-notice" class="event-notice" role="status" hidden>
+                    <div id="event-notice" class="event-notice" tabindex="-1" hidden>
                         <i></i>
                         <div>
                             <strong id="event-notice-title"></strong>
@@ -156,7 +156,7 @@
                             type="button"
                             data-i18n="event.addToCalendar"
                         >
-                            <i class="uil uil-calendar-plus"></i> Add to calendar
+                            <i class="uil uil-calendar-alt"></i> Add to calendar
                         </button>
                         <button
                             id="event-share"
@@ -167,6 +167,7 @@
                             data-i18n="[data-tippy-content]event.copyEventLink;[aria-label]event.copyEventLink"
                         >
                             <i class="uil uil-share-alt"></i>
+                            <span class="event-share-label" data-i18n="event.copyEventLink">Copy event link</span>
                         </button>
                     </div>
                     <p id="event-copy-status" class="event-copy-status" role="status"></p>
@@ -182,6 +183,39 @@
                     >
                         Cancel my registration
                     </button>
+                    <div
+                        id="event-cancel-confirm"
+                        class="event-cancel-confirm"
+                        role="group"
+                        aria-labelledby="event-cancel-question"
+                        aria-describedby="event-cancel-warning"
+                        hidden
+                    >
+                        <strong id="event-cancel-question" data-i18n="event.cancelRegistrationQuestion"
+                            >Cancel your registration?</strong
+                        >
+                        <p id="event-cancel-warning" data-i18n="event.cancelRegistrationWarning">
+                            Your seat becomes free for someone else.
+                        </p>
+                        <div class="event-cancel-actions">
+                            <button
+                                id="event-cancel-keep"
+                                class="event-secondary-button"
+                                type="button"
+                                data-i18n="event.keepMySeat"
+                            >
+                                Keep my seat
+                            </button>
+                            <button
+                                id="event-cancel-submit"
+                                class="cancel-button"
+                                type="button"
+                                data-i18n="event.cancelRegistration"
+                            >
+                                Cancel my registration
+                            </button>
+                        </div>
+                    </div>
                     <p id="event-cancel-error" class="booking-form-error" role="alert" hidden></p>
                 </div>
             </section>

@@ -2,6 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const { collectAnswers, formatAnswers, normalizeQuestions } = require('../backend/common/questions');
 
 const phone = { id: '11111111', label: 'Phone', type: 'text', required: true };
@@ -65,4 +68,22 @@ test('required answers and listed choices are enforced', () => {
     );
     assert.equal(collectAnswers([topic], { 33333333: 'x'.repeat(5000) }).answers[0].value.length, 1000);
     assert.deepEqual(collectAnswers(undefined, { 11111111: 'x' }), { answers: [] });
+});
+
+test('the editor finds the question and the field an API error is about', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../frontend/js/questions-editor.js'), 'utf8');
+    const [code] = source.match(/^function findQuestionError\([\s\S]*?^}/m);
+    const { findQuestionError } = vm.runInNewContext(`${code}; ({ findQuestionError })`);
+    const find = (...questions) => {
+        const found = findQuestionError(normalizeQuestions(questions).error);
+        return found && `${found.index} ${found.field}`;
+    };
+
+    assert.equal(find(phone, { label: '' }), '1 .question-label');
+    assert.equal(find(phone, topic, { label: 'phone' }), '2 .question-label');
+    assert.equal(find({ ...size, choices: ['1-10'] }), '0 .question-choices');
+    // A question may contain the words of another message.
+    assert.equal(find({ label: 'different choices '.repeat(20) }), '0 .question-label');
+    assert.equal(find({ label: 'Phone', type: 'file' }), null);
+    assert.equal(findQuestionError(undefined), null);
 });

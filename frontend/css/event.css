@@ -31,6 +31,11 @@
     justify-content: center;
 }
 
+/* Next to a long form, centring would push the title below the fold */
+.event-shell:has(.event-register:not([hidden])) .event-host-panel {
+    justify-content: flex-start;
+}
+
 .event-detail-panel {
     display: flex;
     flex-direction: column;
@@ -109,6 +114,10 @@
     color: var(--accent);
 }
 
+.event-share-label {
+    display: none;
+}
+
 .event-secondary-button:focus-visible,
 .event-icon-button:focus-visible {
     outline: 3px solid var(--accent);
@@ -118,11 +127,31 @@
 /* Before registering there is no join link: only sharing is left */
 .event-public-actions.is-share-only {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
 }
 
 .event-public-actions.is-share-only .event-icon-button {
-    width: 48px;
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    border-color: transparent;
+    padding: 0 16px;
+    color: var(--accent);
+    background: none;
+    font-size: 14px;
+}
+
+.event-public-actions.is-share-only .event-icon-button:hover {
+    background: var(--accent-soft);
+}
+
+.event-public-actions.is-share-only .event-share-label {
+    display: inline;
+}
+
+.event-public-actions.is-share-only + .event-copy-status {
+    text-align: center;
 }
 
 .event-register {
@@ -173,6 +202,11 @@
     background: var(--canvas);
 }
 
+/* Focused by the script only, to bring the result into view */
+.event-notice:focus {
+    outline: none;
+}
+
 .event-notice > i {
     color: var(--accent);
     font-size: 22px;
@@ -190,8 +224,43 @@
 .event-cancel-registration {
     align-self: center;
     border: 0;
-    padding: 6px;
+    padding: 12px;
     background: none;
+}
+
+.event-cancel-confirm {
+    margin-top: 18px;
+    border: 1px solid var(--line);
+    border-inline-start: 4px solid var(--danger);
+    border-radius: 6px;
+    padding: 16px 18px;
+    background: var(--canvas);
+}
+
+.event-cancel-confirm p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.event-cancel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 16px;
+}
+
+.event-cancel-actions button {
+    width: auto;
+    flex: 1 1 180px;
+    margin: 0;
+    padding: 8px 14px;
+}
+
+.event-cancel-actions .cancel-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
 }
 
 .event-detail-panel > a.text-link {
@@ -208,6 +277,11 @@
     color: var(--accent);
     font-size: 12px;
     text-align: end;
+}
+
+.event-copy-status:empty {
+    min-height: 0;
+    margin: 0;
 }
 
 @media (max-width: 820px) {

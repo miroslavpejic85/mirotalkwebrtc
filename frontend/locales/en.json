@@ -1156,6 +1156,8 @@
     "event": {
         "addToCalendar": "Add to calendar",
         "cancelRegistration": "Cancel my registration",
+        "cancelRegistrationQuestion": "Cancel your registration?",
+        "cancelRegistrationWarning": "Your seat becomes free for someone else.",
         "checkYourEmail": "Check your email",
         "copyEventLink": "Copy event link",
         "copyTheUrlFromYourBrowser": "Copy the URL from your browser to share this event",
@@ -1166,6 +1168,7 @@
         "hostedByOrganizer": "Hosted by {{organizer}}",
         "joinEvent": "Join event",
         "joinLinkSentTo": "We sent the join link to <0/>. If it does not arrive, look in your spam folder.",
+        "keepMySeat": "Keep my seat",
         "liveVideoEvent": "Live video event",
         "loadingEvent": "Loading event",
         "manageYourSeat": "Join from this page when the event starts, or cancel if you can’t make it.",

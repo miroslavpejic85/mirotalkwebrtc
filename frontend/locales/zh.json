@@ -1136,6 +1136,8 @@
     "event": {
         "addToCalendar": "添加到日历",
         "cancelRegistration": "取消我的报名",
+        "cancelRegistrationQuestion": "要取消报名吗？",
+        "cancelRegistrationWarning": "您的名额将空出，可供他人使用。",
         "checkYourEmail": "请查收邮件",
         "copyEventLink": "复制活动链接",
         "copyTheUrlFromYourBrowser": "请从浏览器复制 URL 以分享此活动",
@@ -1146,6 +1148,7 @@
         "hostedByOrganizer": "由 {{organizer}} 主办",
         "joinEvent": "加入活动",
         "joinLinkSentTo": "我们已将加入链接发送至 <0/>。如果没有收到，请查看垃圾邮件文件夹。",
+        "keepMySeat": "保留我的名额",
         "liveVideoEvent": "实时视频活动",
         "loadingEvent": "正在加载活动",
         "manageYourSeat": "活动开始时可从此页面加入；如果无法参加，请取消报名。",

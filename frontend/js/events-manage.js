@@ -265,11 +265,12 @@ function buildAttendeesContent(attendees) {
     }
     const date = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' });
     const removeLabel = t('events.removeAttendee');
-    root.innerHTML = `<div class="inv-history-table-wrap"><table class="inv-history-table event-attendees">
+    root.innerHTML = `<p class="event-attendees-count">${t('events.registeredValue', { value: attendees.length })}</p>
+    <div class="inv-history-table-wrap"><table class="inv-history-table event-attendees">
         <thead><tr><th>${t('booking.name')}</th><th>${t('common.email')}</th><th>${t('events.registeredAt')}</th><th></th></tr></thead>
         <tbody>${attendees
             .map(
-                (attendee) => `<tr>
+                (attendee) => `<tr class="event-attendee">
                     <td>${escapeHtml(attendee.name)}</td>
                     <td>${escapeHtml(attendee.email)}</td>
                     <td>${escapeHtml(date.format(new Date(attendee.registeredAt)))}</td>
@@ -398,7 +399,10 @@ document.getElementById('event-form').addEventListener('submit', async (event) =
         await refreshEvents();
     } catch (error) {
         button.innerHTML = buttonHtml;
-        popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToSaveEvent'));
+        const message = error.response?.data?.message;
+        if (!eventQuestions.showError(message)) {
+            popupMessage('error', tServer(message) || t('events.unableToSaveEvent'));
+        }
     } finally {
         button.disabled = false;
     }

@@ -28,7 +28,7 @@ function requireWebhookPlan() {
 }
 
 function webhookStatusHtml(webhook) {
-    if (!webhook.enabled) return `<span>${t('webhooks.paused')}</span>`;
+    if (!webhook.enabled) return '';
     if (!webhook.lastAttemptAt) return `<span>${t('webhooks.nothingSentYet')}</span>`;
     const date = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
         new Date(webhook.lastAttemptAt)
@@ -42,14 +42,14 @@ function webhookListHtml(webhooks) {
     const items = webhooks
         .map((webhook) => {
             const events = webhook.events.map((event) => webhookEventLabels[event]).join(' · ');
-            return `<article class="webhook-card" data-webhook-id="${escapeHtml(webhook.id)}">
-                <strong>${escapeHtml(webhook.url)}</strong>
+            return `<article class="webhook-card" data-webhook-id="${escapeHtml(webhook.id)}" aria-label="${escapeHtml(webhook.url)}">
+                <div class="webhook-card-top"><strong>${escapeHtml(webhook.url)}</strong>${webhook.enabled ? '' : `<span class="event-status is-draft">${t('webhooks.paused')}</span>`}</div>
                 <span>${escapeHtml(events)}</span>
-                ${webhookStatusHtml(webhook)}
+                <div class="webhook-status" role="status">${webhookStatusHtml(webhook)}</div>
                 <div class="webhook-actions">
                     <button type="button" class="booking-action" data-action="test" ${webhook.enabled ? '' : 'disabled'}><i class="uil uil-message"></i> ${t('webhooks.sendTest')}</button>
                     <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> ${t('manage.edit')}</button>
-                    <button type="button" class="booking-action booking-delete" data-action="delete" aria-label="${t('webhooks.deleteWebhook')}"><i class="uil uil-trash-alt"></i></button>
+                    <button type="button" class="booking-action booking-delete" data-action="delete" aria-label="${t('webhooks.deleteWebhook')}" title="${t('webhooks.deleteWebhook')}"><i class="uil uil-trash-alt"></i></button>
                 </div>
             </article>`;
         })
@@ -62,6 +62,7 @@ function webhookListHtml(webhooks) {
 
 async function testWebhook(webhook, button) {
     const buttonHtml = button.innerHTML;
+    Swal.resetValidationMessage();
     button.disabled = true;
     button.innerHTML = `<i class="uil uil-spinner-alt booking-spin"></i> ${t('common.sending')}`;
     let result;
@@ -73,10 +74,11 @@ async function testWebhook(webhook, button) {
         return Swal.showValidationMessage(webhookErrorMessage(error, t('webhooks.unableToSend')));
     }
     Object.assign(webhook, { lastAttemptAt: new Date(), lastError: result.error });
-    const card = button.closest('.webhook-card');
-    card.querySelector('.webhook-actions').previousElementSibling.outerHTML = webhookStatusHtml(webhook);
+    button.closest('.webhook-card').querySelector('.webhook-status').innerHTML = webhookStatusHtml(webhook);
     button.disabled = false;
     button.innerHTML = buttonHtml;
+    // A disabled button loses the focus: give it back unless the host moved on.
+    if (document.activeElement === document.body || document.activeElement === Swal.getPopup()) button.focus();
 }
 
 async function openWebhooks() {
