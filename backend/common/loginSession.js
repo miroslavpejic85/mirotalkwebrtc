@@ -8,20 +8,19 @@ const { toSafeUser } = require('./safeUser');
 
 const MAX_REVOKED_SESSIONS = 100;
 
-function createSessionToken(user, password) {
+function createSessionToken(user) {
     return utils.tokenEncode({
         userId: String(user._id),
         email: user.email,
         username: user.username,
-        password,
         sessionId: crypto.randomUUID(),
         sessionVersion: user.sessionVersion,
     });
 }
 
 // Issues the session (JWT cookie) after every sign-in factor has been verified.
-async function issueLoginSession(res, user, password) {
-    const loginToken = createSessionToken(user, password);
+async function issueLoginSession(res, user) {
+    const loginToken = createSessionToken(user);
     // Sessions are never stored: drop the copy that older versions kept in the database.
     user.token = undefined;
     user.updatedAt = new Date().toISOString();

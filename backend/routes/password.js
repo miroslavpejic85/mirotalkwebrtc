@@ -194,7 +194,7 @@ router.post('/password/change', auth, requireStrings('currentPassword', 'newPass
         user.resetPasswordExpires = undefined;
         // Every other session ends here; the current one continues with a new token.
         revokeAllSessions(user);
-        const { token } = await issueLoginSession(res, user, newPassword);
+        const { token } = await issueLoginSession(res, user);
 
         log.info('Password changed successfully', { email: user.email });
 

@@ -43,10 +43,14 @@ function safeEqual(a, b) {
     return crypto.timingSafeEqual(hash(a), hash(b));
 }
 
+// The admin credentials of .env, which give the admin role at sign-in.
+function isEnvAdmin(email, username, password) {
+    return safeEqual(email, ADMIN_EMAIL) && safeEqual(username, ADMIN_USERNAME) && safeEqual(password, ADMIN_PASSWORD);
+}
+
+// Sessions have no password, so they are checked by the role in the database.
 async function isAdmin(email, username, password) {
-    if (safeEqual(email, ADMIN_EMAIL) && safeEqual(username, ADMIN_USERNAME) && safeEqual(password, ADMIN_PASSWORD)) {
-        return true;
-    }
+    if (isEnvAdmin(email, username, password)) return true;
     // A deactivated admin must lose admin rights at once, not when the token expires.
     const user = await User.findOne({ email, username, active: true }).select('role').lean();
     return user?.role === 'admin';
@@ -65,7 +69,8 @@ function tokenEncode(token) {
         userId,
         username = 'username',
         email = 'email',
-        password = 'password',
+        passwordHash,
+        admin,
         termsAcceptedAt,
         termsVersion,
         privacyPolicyVersion,
@@ -74,13 +79,14 @@ function tokenEncode(token) {
         sessionVersion,
     } = token;
 
-    // Constructing payload
+    // Constructing payload: never put a password here, it could be read with JWT_KEY
     const payload = {
         username: String(username),
         email: String(email),
-        password: String(password),
         purpose: String(purpose),
     };
+    if (passwordHash) payload.passwordHash = String(passwordHash);
+    if (admin) payload.admin = true;
     if (sessionId) payload.sessionId = String(sessionId);
     if (sessionVersion) payload.sessionVersion = Number(sessionVersion);
     if (userId) payload.userId = String(userId);
@@ -187,6 +193,7 @@ function isValidType(type) {
 
 module.exports = {
     isAdmin,
+    isEnvAdmin,
     isDemo,
     tokenEncode,
     tokenDecode,

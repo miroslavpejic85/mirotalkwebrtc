@@ -183,3 +183,18 @@ test('users are searched and sorted by the values they show', () => {
     assert.equal(read(8, 'sort'), '2026-03-02');
     assert.equal(renderUser({ subscriptionManagedByStripe: true }).read(7, 'filter'), 'None Stripe managed');
 });
+
+test('only the link that opens a room here carries the SFU token, never a shared one', () => {
+    const SFU = { Join: 'https://sfu.example.com/join/' };
+    const P2P = { Join: 'https://p2p.example.com/join/' };
+    const context = { config: { MiroTalk: { SFU, P2P } }, tokens: { sfu: 'my-token' } };
+    vm.runInNewContext(['getOwnJoinURL', 'getRoomURL'].map(extractFunction).join('\n'), context);
+
+    assert.equal(
+        context.getOwnJoinURL({ type: 'SFU', room: 'r1' }),
+        'https://sfu.example.com/join/?room=r1&token=my-token'
+    );
+    assert.equal(context.getOwnJoinURL({ type: 'P2P', room: 'r1' }), 'https://p2p.example.com/join/r1');
+    assert.equal(context.getRoomURL({ type: 'SFU', room: 'r1' }), 'https://sfu.example.com/join/?room=r1');
+    assert.equal((source.match(/getOwnJoinURL\(/g) || []).length, 2, 'used only by joinRoom');
+});

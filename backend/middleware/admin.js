@@ -57,7 +57,7 @@ const admin = async (req, res, next) => {
         const { decoded, dbUser } = await resolveTokenUser(token);
         const { email, username } = dbUser;
 
-        if (await utils.isAdmin(email, username, decoded.password)) {
+        if (await utils.isAdmin(email, username)) {
             req.user = { ...decoded, userId: String(dbUser._id), email, username };
             return next();
         }

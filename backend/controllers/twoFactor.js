@@ -150,13 +150,18 @@ function enableFields(user, step) {
 // Called by userLogin after the password matched. Returns null when no second step is needed,
 // otherwise the response body that replaces the session.
 async function loginGate(user, password) {
+    const identity = {
+        userId: user._id,
+        sessionVersion: user.sessionVersion,
+        admin: utils.isEnvAdmin(user.email, user.username, password),
+    };
     if (user.twoFactorEnabled) {
-        return { twoFactorRequired: true, challenge: twoFactor.createChallenge({ userId: user._id, password }) };
+        return { twoFactorRequired: true, challenge: twoFactor.createChallenge(identity) };
     }
     if (adminRequiresTwoFactor() && !isDemoAccount(user) && (await isAdminAccount(user, password))) {
         return {
             twoFactorSetupRequired: true,
-            challenge: twoFactor.createChallenge({ userId: user._id, password, setup: true }),
+            challenge: twoFactor.createChallenge({ ...identity, setup: true }),
             ...(await startSetup(user)),
         };
     }
@@ -169,7 +174,7 @@ async function verifyLogin(req, res) {
         const expired = { code: 'TWO_FACTOR_EXPIRED', message: 'Your sign-in expired. Please sign in again.' };
         if (!challenge) return res.status(401).json(expired);
         const user = await User.findById(challenge.userId).select(PRIVATE_FIELDS);
-        if (!user || !user.active || !(await bcrypt.compare(challenge.password, user.password))) {
+        if (!user || !user.active || (Number(user.sessionVersion) || 0) !== challenge.sessionVersion) {
             return res.status(401).json(expired);
         }
 
@@ -188,10 +193,8 @@ async function verifyLogin(req, res) {
             if (result.usedBackupCode) log.info('Backup code used for sign-in', { userId: String(user._id) });
         }
 
-        if ((await utils.isAdmin(user.email, user.username, challenge.password)) && user.role !== 'admin') {
-            user.role = 'admin';
-        }
-        const safeUser = await issueLoginSession(res, user, challenge.password);
+        if (challenge.admin) user.role = 'admin';
+        const safeUser = await issueLoginSession(res, user);
         return res.status(200).json({
             ...safeUser,
             ...(backupCodes ? { backupCodes } : {}),
@@ -260,7 +263,7 @@ async function enable(req, res) {
         const backupCodes = enableFields(user, result.step);
         // Sessions opened with the password alone end here; the current one continues with a new token.
         revokeAllSessions(user);
-        const { token } = await issueLoginSession(res, user, req.user.password);
+        const { token } = await issueLoginSession(res, user);
         log.info('Two-factor enabled', { userId: String(user._id) });
         return res.status(200).json({ enabled: true, backupCodes, token });
     } catch (error) {

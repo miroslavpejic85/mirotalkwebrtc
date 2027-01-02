@@ -3828,7 +3828,7 @@ function sendSmSInvitation(id) {
 
 function joinRoom(id, external = false) {
     const data = getRowValues(id);
-    const roomURL = getRoomURL(data);
+    const roomURL = getOwnJoinURL(data);
     if (external) {
         openURL(roomURL, true);
     } else {
@@ -4704,6 +4704,12 @@ function animateGeneratedText({ input, trigger, value, alphabet, blockedButton, 
     generatedTextAnimationFrames.set(input, requestAnimationFrame(revealGeneratedText));
 }
 
+// Only to open the room in this browser: the token joins as the signed-in user, so never put this URL in a shared link.
+function getOwnJoinURL(data) {
+    const roomURL = getRoomURL(data);
+    return data.type === 'SFU' && tokens.sfu ? `${roomURL}&token=${tokens.sfu}` : roomURL;
+}
+
 function getRoomURL(data, bro = true) {
     let roomURL;
     switch (data.type) {
@@ -4712,10 +4718,7 @@ function getRoomURL(data, bro = true) {
             break;
         case 'SFU':
             // No name param: SFU would skip the prejoin screen (like P2P /join/ shows it)
-            roomURL =
-                tokens.sfu !== ''
-                    ? `${config.MiroTalk.SFU.Join}?room=${data.room}&token=${tokens.sfu}`
-                    : `${config.MiroTalk.SFU.Join}?room=${data.room}`;
+            roomURL = `${config.MiroTalk.SFU.Join}?room=${data.room}`;
             break;
         case 'C2C':
             roomURL = `${config.MiroTalk.C2C.Room}${data.room}`;

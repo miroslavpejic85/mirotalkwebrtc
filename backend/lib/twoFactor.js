@@ -135,11 +135,17 @@ function decryptSecret(value) {
     return decryptPayload(value, key(), SECRET_CONTEXT);
 }
 
-// Short-lived, encrypted proof that the password step succeeded. It carries the password because the
-// session token (utils.tokenEncode) embeds it for the admin check, exactly like a direct login.
-function createChallenge({ userId, password, setup = false }) {
+// Short-lived, encrypted proof that the password step succeeded. sessionVersion ends it when the password changes;
+// admin tells that the admin credentials of .env were used, as the password is not kept.
+function createChallenge({ userId, sessionVersion, admin = false, setup = false }) {
     return encryptPayload(
-        JSON.stringify({ u: String(userId), p: String(password), s: !!setup, e: Date.now() + CHALLENGE_TTL_MS }),
+        JSON.stringify({
+            u: String(userId),
+            v: Number(sessionVersion) || 0,
+            a: !!admin,
+            s: !!setup,
+            e: Date.now() + CHALLENGE_TTL_MS,
+        }),
         key(),
         CHALLENGE_CONTEXT
     );
@@ -148,8 +154,8 @@ function createChallenge({ userId, password, setup = false }) {
 function readChallenge(challenge) {
     try {
         const payload = JSON.parse(decryptPayload(String(challenge || ''), key(), CHALLENGE_CONTEXT));
-        if (!payload.u || typeof payload.p !== 'string' || !(payload.e > Date.now())) return null;
-        return { userId: payload.u, password: payload.p, setup: payload.s === true };
+        if (!payload.u || !Number.isInteger(payload.v) || !(payload.e > Date.now())) return null;
+        return { userId: payload.u, sessionVersion: payload.v, admin: payload.a === true, setup: payload.s === true };
     } catch (_) {
         return null;
     }

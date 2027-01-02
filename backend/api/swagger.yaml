@@ -441,7 +441,9 @@ paths:
             tags:
                 - api
             summary: Check if user authenticated
-            description: Check if user authenticated
+            description: >-
+                Check the email or username and password of an active user. The temporary pass that MiroTalk SFU receives
+                instead of the password is also accepted.
             operationId: userIsAuth
             requestBody:
                 description: Check if user authenticate

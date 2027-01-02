@@ -88,6 +88,7 @@ function loadController(overrides = {}) {
             UTILS_PATH,
             {
                 isAdmin: overrides.isAdmin || (async () => false),
+                isEnvAdmin: overrides.isEnvAdmin || (() => false),
                 tokenEncode: overrides.tokenEncode || (() => 'token'),
                 tokenDecode: overrides.tokenDecode || (() => null),
                 TOKEN_PURPOSE: { session: 'session', confirmation: 'confirmation' },
@@ -491,7 +492,7 @@ for (const { name, saasEnabled, admin = false, plan, redirectUrl, choosePlan } o
         let emailOptions;
         const harness = loadController({
             saasEnabled,
-            isAdmin: async () => admin,
+            isEnvAdmin: () => admin,
             tokenDecode: () => ({ email: 'new@example.com', username: 'new-user', password: 'SecurePassword123!' }),
             nodemailer: {
                 EMAIL_VERIFICATION: true,
@@ -790,6 +791,50 @@ test('userLogin rejects auto-registration without current legal consent', async 
     assert.equal(res.statusCode, 400);
     assert.equal(res.body.message, 'Current Terms of Service and Privacy Policy must be accepted');
     assert.equal(harness.createdUsers.length, 0);
+});
+
+test('userConfirmation still accepts links sent by older versions', async (t) => {
+    const harness = loadController({
+        tokenDecode: () => ({ email: 'new@example.com', username: 'new-user', password: 'SecurePassword123!' }),
+        nodemailer: { EMAIL_VERIFICATION: false, getUpgradeMessage: () => '' },
+        bcrypt: { hash: async (password) => `hash-of-${password}` },
+    });
+    t.after(harness.cleanup);
+
+    await harness.controller.userConfirmation({ query: { token: 'older-link' } }, createResponse());
+
+    assert.equal(harness.createdUsers[0].password, 'hash-of-SecurePassword123!');
+});
+
+test('userIsAuth accepts the SFU pass of that user and still checks passwords', async (t) => {
+    const previous = { JWT_KEY: process.env.JWT_KEY, JWT_EXP: process.env.JWT_EXP };
+    t.after(() => {
+        for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    });
+    Object.assign(process.env, { JWT_KEY: 'sfu-pass-test', JWT_EXP: '2h' });
+    const { createSfuPass } = require('../backend/common/sfuPass');
+    const user = { _id: 'user_1', email: 'new@example.com', active: true, password: 'hash' };
+    const harness = loadController({
+        userFindOne: async () => user,
+        bcrypt: { compare: async (password) => password === 'Test@123' },
+    });
+    t.after(harness.cleanup);
+    const check = async (password) => {
+        const res = createResponse();
+        await harness.controller.userIsAuth({ body: { email: user.email, username: user.email, password } }, res);
+        await new Promise(setImmediate);
+        return res.body.message;
+    };
+
+    assert.equal(await check(createSfuPass(user)), true);
+    assert.equal(await check(createSfuPass({ ...user, _id: 'user_2' })), false);
+    assert.equal(await check('Test@123'), true);
+    assert.equal(await check('wrong'), false);
+    user.active = false;
+    assert.equal(await check(createSfuPass(user)), false);
 });
 
 test('userLogin cannot be used to get around the registration limit', async (t) => {

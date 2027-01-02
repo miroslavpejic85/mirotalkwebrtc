@@ -48,9 +48,14 @@ test('backup codes are unique, hashed, and accepted in any case or spacing', () 
 });
 
 test('sign-in challenges expire and cannot be forged', (t) => {
-    const challenge = twoFactor.createChallenge({ userId: 'user_1', password: 'secret', setup: true });
+    const challenge = twoFactor.createChallenge({ userId: 'user_1', sessionVersion: 2, setup: true });
 
-    assert.deepEqual(twoFactor.readChallenge(challenge), { userId: 'user_1', password: 'secret', setup: true });
+    assert.deepEqual(twoFactor.readChallenge(challenge), {
+        userId: 'user_1',
+        sessionVersion: 2,
+        admin: false,
+        setup: true,
+    });
     assert.equal(twoFactor.readChallenge(`${challenge.slice(0, -2)}AA`), null);
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 5 * 60000 + 1 });
     assert.equal(twoFactor.readChallenge(challenge), null);
@@ -92,7 +97,10 @@ function loadController(doc, { snapshot = false } = {}) {
     const replacements = new Map([
         [USER_PATH, User],
         [BCRYPT_PATH, { compare: async () => true }],
-        [UTILS_PATH, { isAdmin: async () => false }],
+        [
+            UTILS_PATH,
+            { isAdmin: async () => false, isEnvAdmin: (email, username, password) => password === 'env-admin' },
+        ],
         [
             LOGIN_SESSION_PATH,
             {
@@ -177,7 +185,7 @@ test('second step signs in once per code and consumes backup codes', async (t) =
     const { doc, secret, codes } = enabledUser();
     const harness = loadController(doc);
     t.after(harness.cleanup);
-    const challenge = twoFactor.createChallenge({ userId: 'user_1', password: 'password' });
+    const challenge = twoFactor.createChallenge({ userId: 'user_1' });
     const code = twoFactor.totp(secret, twoFactor.currentStep());
 
     const first = response();
@@ -198,11 +206,35 @@ test('second step signs in once per code and consumes backup codes', async (t) =
     assert.equal(harness.sessions.length, 2);
 });
 
+test('a challenge ends when the password changes and remembers the .env admin', async (t) => {
+    const { doc, secret } = enabledUser({ sessionVersion: 1 });
+    const harness = loadController(doc);
+    t.after(harness.cleanup);
+    const verify = async (challenge, code) => {
+        const res = response();
+        await harness.controller.verifyLogin({ body: { challenge, code } }, res);
+        return res;
+    };
+
+    const old = await harness.controller.loginGate(doc, 'password');
+    doc.sessionVersion = 2;
+    const expired = await verify(old.challenge, twoFactor.totp(secret, twoFactor.currentStep()));
+    assert.equal(expired.body.code, 'TWO_FACTOR_EXPIRED');
+
+    const user = await harness.controller.loginGate(doc, 'password');
+    await verify(user.challenge, twoFactor.totp(secret, twoFactor.currentStep() - 1));
+    assert.equal(doc.role, 'guest');
+
+    const admin = await harness.controller.loginGate(doc, 'env-admin');
+    assert.equal((await verify(admin.challenge, twoFactor.totp(secret, twoFactor.currentStep()))).statusCode, 200);
+    assert.equal(doc.role, 'admin');
+});
+
 test('five wrong codes lock two-factor sign-in, even for a correct code', async (t) => {
     const { doc, secret } = enabledUser();
     const harness = loadController(doc);
     t.after(harness.cleanup);
-    const challenge = twoFactor.createChallenge({ userId: 'user_1', password: 'password' });
+    const challenge = twoFactor.createChallenge({ userId: 'user_1' });
 
     for (let attempt = 0; attempt < 5; attempt++) {
         const res = response();
@@ -224,7 +256,7 @@ test('parallel wrong codes cannot get more than five tries', async (t) => {
     const { doc } = enabledUser();
     const harness = loadController(doc, { snapshot: true });
     t.after(harness.cleanup);
-    const challenge = twoFactor.createChallenge({ userId: 'user_1', password: 'password' });
+    const challenge = twoFactor.createChallenge({ userId: 'user_1' });
 
     const results = await Promise.all(
         Array.from({ length: 40 }, async () => {
@@ -253,7 +285,7 @@ test('turning on two-factor sign-in ends the other sessions and renews the curre
 
     await harness.controller.enable(
         {
-            user: { userId: 'user_1', password: 'password' },
+            user: { userId: 'user_1' },
             body: { code: twoFactor.totp(secret, twoFactor.currentStep()) },
         },
         res

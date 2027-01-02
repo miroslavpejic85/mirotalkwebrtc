@@ -2,7 +2,9 @@
 
 const axios = require('axios');
 
+const User = require('../models/users');
 const config = require('../config');
+const { createSfuPass } = require('../common/sfuPass');
 const logs = require('../common/logs');
 
 const log = new logs('Controllers-token');
@@ -19,17 +21,16 @@ const tokenEndpoint = '/api/v1/token';
 async function tokenSFU(req, res) {
     try {
         // Always the signed-in user: the token in the legacy URL is ignored.
-        const { email, password } = req.user;
-        if (!password) {
-            throw new Error('Password sign-in is required');
-        }
+        const user = await User.findById(req.user.userId).select('email sessionVersion');
+        if (!user) return res.status(403).json({ message: 'Access denied' });
 
         // Call MiroTalk SFU endpoint for token
         const SFUHome = config.MiroTalk.SFU.Home;
 
         const SFUTokenData = {
-            username: email,
-            password: password,
+            username: user.email,
+            // SFU checks it with /user/isAuth, so it must use the accounts of this app (HOST_USERS_FROM_DB=true).
+            password: createSfuPass(user),
             presenter: true,
             expire: JWT_EXP,
         };

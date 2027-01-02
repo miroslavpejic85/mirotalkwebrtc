@@ -13,7 +13,7 @@ test('confirmation token preserves versioned legal consent', () => {
     const token = utils.tokenEncode({
         username: 'new-user',
         email: 'new@example.com',
-        password: 'SecurePassword123!',
+        passwordHash: 'bcrypt-hash',
         termsAcceptedAt: acceptedAt,
         termsVersion: '2026-09-18',
         privacyPolicyVersion: '2026-09-18',
@@ -23,7 +23,7 @@ test('confirmation token preserves versioned legal consent', () => {
         purpose: 'session',
         username: 'new-user',
         email: 'new@example.com',
-        password: 'SecurePassword123!',
+        passwordHash: 'bcrypt-hash',
         termsAcceptedAt: acceptedAt.toISOString(),
         termsVersion: '2026-09-18',
         privacyPolicyVersion: '2026-09-18',

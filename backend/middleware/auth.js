@@ -104,8 +104,9 @@ async function resolveTokenUser(token) {
     const parts = token.split(' ');
     if (parts.length === 2 && /^Bearer$/i.test(parts[0])) token = parts[1];
 
-    const decoded = utils.tokenDecode(token);
-    if (!decoded || typeof decoded.email !== 'string' || typeof decoded.username !== 'string') {
+    // Tokens of older versions, valid until they expire, still carry the password: drop it.
+    const { password, ...decoded } = utils.tokenDecode(token) || {};
+    if (typeof decoded.email !== 'string' || typeof decoded.username !== 'string') {
         throw new Error('Invalid identity');
     }
     const identity = decoded.userId

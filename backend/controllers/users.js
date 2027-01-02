@@ -18,6 +18,7 @@ const crypto = require('crypto');
 const { setAuthCookie } = require('../common/authCookie');
 const { createSessionToken, issueLoginSession } = require('../common/loginSession');
 const { toSafeUser } = require('../common/safeUser');
+const { isValidSfuPass } = require('../common/sfuPass');
 const { isOidcEnabled } = require('../middleware/oidc');
 const { registrationLimiter } = require('../middleware/rateLimiter');
 const twoFactorControllers = require('./twoFactor');
@@ -85,14 +86,31 @@ function getConfirmationCode(token, plan) {
     return plan ? `?token=${token}&plan=${plan}` : `?token=${token}`;
 }
 
-async function createActiveUser({ email, username, password, legalConsent }) {
-    const isUserAdmin = await utils.isAdmin(email, username, password);
-    const encryptedPassword = await bcrypt.hash(password, 10);
+// What an account needs from the password chosen at sign-up, without keeping the password itself.
+async function getCredentials({ email, username, password }) {
+    return {
+        passwordHash: await bcrypt.hash(password, 10),
+        admin: utils.isEnvAdmin(email, username, password),
+    };
+}
+
+// The account is created only when the emailed link is opened, so the link carries its data.
+async function createConfirmationToken({ email, username, password, legalConsent }) {
+    return utils.tokenEncode({
+        username,
+        email,
+        ...(await getCredentials({ email, username, password })),
+        ...legalConsent,
+        purpose: utils.TOKEN_PURPOSE.confirmation,
+    });
+}
+
+async function createActiveUser({ email, username, passwordHash, admin, legalConsent }) {
     const userData = new User({
         email,
         username,
-        password: encryptedPassword,
-        role: isUserAdmin ? 'admin' : 'guest',
+        password: passwordHash,
+        role: admin ? 'admin' : 'guest',
         active: true,
         ...legalConsent,
         createdAt: new Date().toISOString(),
@@ -101,8 +119,8 @@ async function createActiveUser({ email, username, password, legalConsent }) {
 }
 
 // Issue the same session token as a regular login so new users land signed in.
-async function signInNewUser(res, user, password) {
-    const loginToken = createSessionToken(user, password);
+async function signInNewUser(res, user) {
+    const loginToken = createSessionToken(user);
     setAuthCookie(res, loginToken);
     const safeUser = { ...toSafeUser(user), token: loginToken };
     delete safeUser.stripeCustomerId;
@@ -138,13 +156,7 @@ async function userCreate(req, res) {
 
         if (nodemailer.EMAIL_VERIFICATION) {
             log.debug('New user, send email confirmation');
-            const token = utils.tokenEncode({
-                username,
-                email,
-                password,
-                ...legalConsent,
-                purpose: utils.TOKEN_PURPOSE.confirmation,
-            });
+            const token = await createConfirmationToken({ username, email, password, legalConsent });
             const confirmationCode = getConfirmationCode(token, getSignupPlan(req.body.plan));
             await nodemailer.sendConfirmationEmail(username, email, confirmationCode);
             log.debug('New user, sent email confirmation');
@@ -155,11 +167,16 @@ async function userCreate(req, res) {
         }
 
         log.debug('New user, no email verification needed, going to add it the storage');
-        const userSaveData = await createActiveUser({ email, username, password, legalConsent });
+        const userSaveData = await createActiveUser({
+            email,
+            username,
+            legalConsent,
+            ...(await getCredentials({ email, username, password })),
+        });
         log.debug('User create OK', { email });
         const secondStep = await twoFactorControllers.loginGate(userSaveData, password);
         if (secondStep) return res.status(200).json(secondStep);
-        res.status(201).json(await signInNewUser(res, userSaveData, password));
+        res.status(201).json(await signInNewUser(res, userSaveData));
     } catch (error) {
         if (error.code === 11000) return res.status(409).json(EMAIL_EXISTS_RESPONSE);
         log.error('User', error);
@@ -235,7 +252,7 @@ async function userLogin(req, res) {
                 log.debug('User password OK, two-factor code required', { userId: String(userFindOne._id) });
                 return res.status(200).json(secondStep);
             }
-            const safeUser = await issueLoginSession(res, userFindOne, password);
+            const safeUser = await issueLoginSession(res, userFindOne);
             log.debug('User login OK', { userId: String(userFindOne._id) });
             return res.status(201).json(safeUser);
         } else {
@@ -268,13 +285,7 @@ async function userLogin(req, res) {
             }
             log.debug(`User demo: ${isUserDemo}`);
             if (!isUserDemo && nodemailer.EMAIL_VERIFICATION) {
-                const confirmationToken = utils.tokenEncode({
-                    username,
-                    email,
-                    password,
-                    ...legalConsent,
-                    purpose: utils.TOKEN_PURPOSE.confirmation,
-                });
+                const confirmationToken = await createConfirmationToken({ username, email, password, legalConsent });
                 log.debug('New user, send email confirmation');
                 const confirmationCode = getConfirmationCode(confirmationToken, getSignupPlan(req.body.plan));
                 await nodemailer.sendConfirmationEmail(username, email, confirmationCode);
@@ -285,12 +296,17 @@ async function userLogin(req, res) {
                 });
             } else {
                 log.debug('No email verification, add user to storage...');
-                const userSaveData = await createActiveUser({ email, username, password, legalConsent });
+                const userSaveData = await createActiveUser({
+                    email,
+                    username,
+                    legalConsent,
+                    ...(await getCredentials({ email, username, password })),
+                });
                 log.debug('User create OK', { email });
                 // A new admin account must still set up two-factor sign-in when ADMIN_REQUIRE_2FA is on.
                 const secondStep = await twoFactorControllers.loginGate(userSaveData, password);
                 if (secondStep) return res.status(200).json(secondStep);
-                return res.status(201).json(await signInNewUser(res, userSaveData, password));
+                return res.status(201).json(await signInNewUser(res, userSaveData));
             }
         }
     } catch (error) {
@@ -317,6 +333,9 @@ async function userIsAuth(req, res) {
             log.debug('user not found!', email);
             return res.status(201).json({ message: false });
         }
+
+        // MiroTalk SFU sends back the pass it got from tokenSFU instead of the password.
+        if (isValidSfuPass(userFindOne, password)) return res.status(201).json({ message: true });
 
         bcrypt
             .compare(password, userFindOne.password)
@@ -410,7 +429,8 @@ async function userConfirmation(req, res) {
             const userData = await createActiveUser({
                 email: decoded.email,
                 username: decoded.username,
-                password: decoded.password,
+                // Links sent by older versions carry the password instead of its hash.
+                ...(decoded.passwordHash ? decoded : await getCredentials(decoded)),
                 legalConsent: {
                     termsAcceptedAt: decoded.termsAcceptedAt || null,
                     termsVersion: decoded.termsVersion || null,
@@ -420,8 +440,8 @@ async function userConfirmation(req, res) {
             log.debug('User create OK', { email: userData.email });
             // The first confirmation proves email ownership, so sign the user in right away,
             // unless the account must set up two-factor sign-in first (then it signs in normally).
-            if (!(await twoFactorControllers.loginGate(userData, decoded.password))) {
-                await signInNewUser(res, userData, decoded.password);
+            if (!(await twoFactorControllers.loginGate(userData))) {
+                await signInNewUser(res, userData);
             }
             // In SaaS mode the workspace stays locked until a plan is active; admins are exempt.
             const choosePlan = !!config?.SAAS?.enabled && userData.role !== 'admin';
@@ -469,13 +489,7 @@ async function userResendConfirmation(req, res) {
             return res.status(409).json({ confirmed: true, message: 'This account is already confirmed.' });
         }
 
-        const token = utils.tokenEncode({
-            username,
-            email,
-            password,
-            ...legalConsent,
-            purpose: utils.TOKEN_PURPOSE.confirmation,
-        });
+        const token = await createConfirmationToken({ username, email, password, legalConsent });
         await nodemailer.sendConfirmationEmail(
             username,
             email,

@@ -22,6 +22,8 @@ Before you change them:
 
 MiroTalk SFU refuses its old default API key. Set the same private value as `API_KEY_SECRET` in the MiroTalk SFU `.env` and `MIROTALK_SFU_API_KEY_SECRET` in the MiroTalk WEB `.env`, then restart both. The SFU also needs `API_ALLOW_TOKEN=true`.
 
+With `SFU.Protected: true`, the SFU must check users with MiroTalk WEB (`HOST_USERS_FROM_DB=true` in the SFU `.env`): SFU tokens carry a temporary pass instead of the user's password, so a separate `HOST_USERS` list cannot match it.
+
 ### MongoDB password and port
 
 The compose templates publish MongoDB on `127.0.0.1` only. If your `docker-compose.yml` is older, change the port line to `'127.0.0.1:${MONGO_PORT}:${MONGO_PORT}'`.
