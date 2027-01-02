@@ -18,7 +18,7 @@ It reads `MONGO_URL` and `MONGO_DATABASE` from `.env` and runs only the migratio
 
 Every migration must be safe on a database that already has newer data: fill in missing fields with `{ field: { $exists: false } }`, never overwrite stored values.
 
-> **Warning:** in versions up to 2.1.85, the older migrations reset every user's plan, services and room phone numbers. Don't run them on a live database with those versions: update first.
+> **Warning:** in versions before 2.1.75, the older migrations reset every user's plan, services and room phone numbers. Don't run them on a live database with those versions: update first.
 
 ---
 
