@@ -5,6 +5,7 @@ const CONFIRMATION_PLAN_NAMES = {
     yearly: t('common.annual'),
     lifetime: t('common.lifetime'),
 };
+const ONBOARDING_CHECKLIST_SESSION_KEY = 'onboardingChecklistPending';
 
 document.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
@@ -47,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (status === 'success') {
         try {
             window.localStorage.removeItem('pendingPlan');
+            window.sessionStorage.setItem(ONBOARDING_CHECKLIST_SESSION_KEY, '1');
         } catch {}
     }
 });

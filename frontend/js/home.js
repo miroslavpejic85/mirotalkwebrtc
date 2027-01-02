@@ -58,6 +58,15 @@ const heroPricingBtn = document.getElementById('heroPricingBtn');
 
 // support
 const supportBtn = document.getElementById('supportBtn');
+const ONBOARDING_CHECKLIST_SESSION_KEY = 'onboardingChecklistPending';
+
+function markOnboardingChecklistPending() {
+    try {
+        window.sessionStorage.setItem(ONBOARDING_CHECKLIST_SESSION_KEY, '1');
+    } catch (error) {
+        console.warn('Unable to mark onboarding checklist as pending', error?.message || error);
+    }
+}
 
 function initCursorLight() {
     const supportsPointerLight = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -525,11 +534,15 @@ function signUp(data) {
                 pageLoadingOverlay.hidden = true;
                 return tfaCompleteSignIn(res).then((signedIn) => {
                     if (signedIn?.expired) return popupMessage('warning', t('home.yourSignInExpiredPleaseSign'));
-                    if (signedIn?.token) completeSignIn(signedIn);
+                    if (signedIn?.token) {
+                        markOnboardingChecklistPending();
+                        completeSignIn(signedIn);
+                    }
                 });
             }
             if (res.token) {
                 window.trackEvent?.('signup-completed', { plan });
+                markOnboardingChecklistPending();
                 completeSignIn(res);
                 return;
             }

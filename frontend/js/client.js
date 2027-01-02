@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.1.90
+ * @version 2.1.93
  */
 
 const userAgent = navigator.userAgent;
@@ -499,6 +499,7 @@ let user = {
 };
 
 let addDuration = document.getElementById('add-duration');
+const ONBOARDING_CHECKLIST_SESSION_KEY = 'onboardingChecklistPending';
 
 function getEnabledUrl(item) {
     return item?.enabled && typeof item.url === 'string' ? item.url.trim() : '';
@@ -718,6 +719,123 @@ function showPlanWelcome() {
         .catch(() => {});
 }
 
+function consumeOnboardingChecklistFlag() {
+    try {
+        if (window.sessionStorage.getItem(ONBOARDING_CHECKLIST_SESSION_KEY) !== '1') return false;
+        window.sessionStorage.removeItem(ONBOARDING_CHECKLIST_SESSION_KEY);
+        return true;
+    } catch (error) {
+        console.warn('Unable to read onboarding checklist flag', error?.message || error);
+        return false;
+    }
+}
+
+async function getOnboardingChecklistState() {
+    const [roomsResult, bookingResult, eventsResult] = await Promise.allSettled([
+        roomFindBy(userId),
+        bookingGetProfile(),
+        eventList(),
+    ]);
+
+    if (roomsResult.status === 'rejected') {
+        console.warn('[Onboarding] Rooms status unavailable', roomsResult.reason?.message || roomsResult.reason);
+    }
+    if (bookingResult.status === 'rejected') {
+        console.warn('[Onboarding] Booking profile unavailable', bookingResult.reason?.message || bookingResult.reason);
+    }
+    if (eventsResult.status === 'rejected') {
+        console.warn('[Onboarding] Events status unavailable', eventsResult.reason?.message || eventsResult.reason);
+    }
+
+    const rooms = roomsResult.status === 'fulfilled' && Array.isArray(roomsResult.value) ? roomsResult.value : [];
+    const bookingProfile = bookingResult.status === 'fulfilled' ? bookingResult.value : null;
+    const events = eventsResult.status === 'fulfilled' && Array.isArray(eventsResult.value) ? eventsResult.value : [];
+
+    return {
+        hasRoom: rooms.length > 0,
+        hasBookingPage: !!(bookingProfile?.enabled && bookingProfile?.slug),
+        hasEvent: events.length > 0,
+    };
+}
+
+function buildOnboardingChecklistHtml(steps) {
+    return `<div class="onboarding-checklist">
+        <ul class="onboarding-checklist-list">
+            ${steps
+                .map(
+                    (step) => `<li class="onboarding-checklist-item ${step.done ? 'is-done' : ''}">
+                        <span class="onboarding-checklist-icon" aria-hidden="true"><i class="uil ${step.done ? 'uil-check-circle' : 'uil-circle'}"></i></span>
+                        <div>
+                            <strong>${escapeHtml(step.title)}</strong>
+                            <small>${escapeHtml(step.description)}</small>
+                        </div>
+                        <span class="onboarding-checklist-state">${escapeHtml(step.done ? t('common.on') : t('common.off'))}</span>
+                    </li>`
+                )
+                .join('')}
+        </ul>
+    </div>`;
+}
+
+function showSignupOnboardingChecklist() {
+    if (!consumeOnboardingChecklistFlag()) return;
+
+    getOnboardingChecklistState()
+        .then((state) => {
+            const steps = [
+                {
+                    done: state.hasRoom,
+                    title: t('common.createARoom'),
+                    description: t('client.createYourFirstRoomToStart'),
+                    actionLabel: t('common.createARoom'),
+                    action: () => {
+                        navDash.click();
+                        openAddBtn.click();
+                    },
+                },
+                {
+                    done: state.hasBookingPage,
+                    title: t('client.bookingPage'),
+                    description: t('client.acceptReservationsCreateMeetingRoomsAnd'),
+                    actionLabel: t('client.availability'),
+                    action: () => {
+                        navAvailability.click();
+                    },
+                },
+                {
+                    done: state.hasEvent,
+                    title: t('common.createEvent'),
+                    description: t('client.publishEventPagesAndConnectThem'),
+                    actionLabel: t('client.newEvent'),
+                    action: () => {
+                        navEvents.click();
+                    },
+                },
+            ];
+            const nextStep = steps.find((step) => !step.done);
+
+            Swal.fire({
+                position: 'top',
+                icon: 'info',
+                title: t('client.welcomeAboard'),
+                html: buildOnboardingChecklistHtml(steps),
+                showDenyButton: !!nextStep,
+                denyButtonText: nextStep
+                    ? `<i class="uil uil-arrow-right"></i> ${t('client.getStarted')} · ${nextStep.actionLabel}`
+                    : '',
+                confirmButtonText: nextStep ? t('client.later') : t('common.ok'),
+                reverseButtons: true,
+                showClass: { popup: 'animate__animated animate__fadeInDown' },
+                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            }).then((result) => {
+                if (result.isDenied && nextStep) nextStep.action();
+            });
+        })
+        .catch((error) => {
+            console.error('[Onboarding] Unable to open checklist', error);
+        });
+}
+
 function showDemoAccountPrompt(currentUser) {
     const promptKey = 'demoAccountPromptShown';
     if (isOidcMode) return;
@@ -830,6 +948,7 @@ function handleUserRoles() {
             showDataTable();
             pageLoadingOverlay.hidden = true;
             window.handleCalendarRedirect?.();
+            showSignupOnboardingChecklist();
         })
         .catch((err) => {
             pageLoadingOverlay.hidden = true;
