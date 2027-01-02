@@ -23,11 +23,6 @@ function webhookErrorMessage(error, fallback) {
     return tServer(error.response?.data?.message) || fallback;
 }
 
-// Without a paid plan, webhooks added before can still be seen and deleted.
-function requireWebhookPlan() {
-    return requirePaidPlan(t('webhooks.requiresPaidPlan'));
-}
-
 function sentenceCase(text) {
     if (!text) return '';
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -157,10 +152,11 @@ async function openWebhooks() {
     } catch (error) {
         const isDemo = error.response?.data?.code === 'DEMO_ACCOUNT';
         // Same popup as the other paid features. Without SaaS mode there are no plans: the message is shown instead.
-        if (isDemo && !requireWebhookPlan()) return;
+        if (isDemo && !requirePaidPlan('webhooks')) return;
         return popupMessage(isDemo ? 'warning' : 'error', webhookErrorMessage(error, t('webhooks.unableToLoad')));
     }
-    if (!webhooks.length && !requireWebhookPlan()) return;
+    // Without a paid plan, webhooks added before can still be seen and deleted.
+    if (!webhooks.length && !requirePaidPlan('webhooks')) return;
     const result = await Swal.fire({
         ...webhookDialog,
         title: t('webhooks.webhooks'),
@@ -174,13 +170,13 @@ async function openWebhooks() {
                 const { webhookId } = button.closest('.webhook-card').dataset;
                 const webhook = webhooks.find((item) => item.id === webhookId);
                 if (button.dataset.action === 'delete') return confirmDeleteWebhook(webhook);
-                if (!requireWebhookPlan()) return;
+                if (!requirePaidPlan('webhooks')) return;
                 if (button.dataset.action === 'test') testWebhook(webhook, button);
                 else openWebhookForm(webhook);
             });
         },
     });
-    if (result.isConfirmed && requireWebhookPlan()) openWebhookForm();
+    if (result.isConfirmed && requirePaidPlan('webhooks')) openWebhookForm();
 }
 
 async function openWebhookForm(webhook) {

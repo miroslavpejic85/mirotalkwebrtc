@@ -493,9 +493,6 @@ let config = {};
 let user = {
     allowedRooms: ['*'],
     allowedRoomsALL: true,
-    // In SaaS mode, premium features are reserved for admins and subscribed
-    // plans. Computed in resolvePaidFeatureEligibility().
-    canUsePaidFeatures: true,
 };
 
 let addDuration = document.getElementById('add-duration');
@@ -649,29 +646,6 @@ function handleTokens(cfg) {
             });
     }
     //...
-}
-
-// Decide whether the current user may use paid features.
-// Self-hosted (SAAS off) and admins are always allowed; otherwise an active
-// paid subscription is required (demo/free accounts are nudged to /pricing).
-function resolvePaidFeatureEligibility(role) {
-    const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
-    if (!saasEnabled || role === 'admin') {
-        user.canUsePaidFeatures = true;
-        return;
-    }
-    // Non-admin in SaaS mode: gate on active subscription.
-    user.canUsePaidFeatures = false;
-    getBilling()
-        .then((res) => {
-            user.canUsePaidFeatures = !!(res && res.active);
-        })
-        .catch(() => {
-            user.canUsePaidFeatures = false;
-        })
-        .finally(() => {
-            document.getElementById('webhooks-premium-badge').hidden = user.canUsePaidFeatures;
-        });
 }
 
 // One-time message set by the home page right after a self-hosted sign-up.
@@ -894,7 +868,7 @@ function handleUserRoles() {
                 user.role = role;
                 user.allowedRooms = allowedRooms;
                 user.allowedRoomsALL = allowedRooms.includes('*');
-                resolvePaidFeatureEligibility(role);
+                loadPaidPlan();
                 showDemoAccountPrompt(res);
                 elemDisplay(addRoom, user.allowedRoomsALL);
                 elemDisplay(genRoom, user.allowedRoomsALL);
@@ -3358,26 +3332,6 @@ function sendEmail(id) {
     document.location = 'mailto:' + data.email + '?subject=' + emailSubject + '&body=' + emailBody;
 }
 
-function requirePaidPlan(message) {
-    if (user.canUsePaidFeatures) return true;
-
-    Swal.fire({
-        position: 'top',
-        icon: 'warning',
-        title: t('client.upgradeRequired'),
-        text: message,
-        showCancelButton: true,
-        reverseButtons: true,
-        confirmButtonText: `<i class="uil uil-tag-alt"></i> ${t('client.viewPlans')}`,
-        cancelButtonText: t('client.close'),
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) openURL('/pricing');
-    });
-    return false;
-}
-
 function getRoomCalendarEvent(id) {
     const data = getRowValues(id);
     const savedSchedule = window.__roomSchedule && window.__roomSchedule[id];
@@ -3405,7 +3359,7 @@ function formatCalendarUtc(date) {
 }
 
 function addRoomToGoogleCalendar(id) {
-    if (!requirePaidPlan(t('client.calendarIntegrationsAreAvailableOnA'))) return;
+    if (!requirePaidPlan('roomCalendar')) return;
     const event = getRoomCalendarEvent(id);
     if (!event) return popupMessage('warning', t('client.saveAValidRoomDateAnd'));
     const params = new URLSearchParams({
@@ -3419,7 +3373,7 @@ function addRoomToGoogleCalendar(id) {
 }
 
 function addRoomToOutlook(id) {
-    if (!requirePaidPlan(t('client.calendarIntegrationsAreAvailableOnA'))) return;
+    if (!requirePaidPlan('roomCalendar')) return;
     const event = getRoomCalendarEvent(id);
     if (!event) return popupMessage('warning', t('client.saveAValidRoomDateAnd'));
     const params = new URLSearchParams({
@@ -3644,7 +3598,7 @@ async function openInvitationHistory(id) {
 function openServerInvitationModal(id) {
     // In SaaS mode, server-side invitations require an active paid plan.
     // Nudge demo/free users to the pricing page instead of opening the form.
-    if (!requirePaidPlan(t('client.sendingInvitationsDirectlyFromTheServer'))) return;
+    if (!requirePaidPlan('invitations')) return;
 
     const data = getRowValues(id);
     const maxRecipients = (config.EMAIL_INVITATION && config.EMAIL_INVITATION.maxRecipients) || 50;
@@ -3882,26 +3836,8 @@ function openServerInvitationModal(id) {
             })
             .catch((err) => {
                 console.error('[API] - ROOM INVITATION ERROR', err);
-                const data = err.response?.data || {};
-                if (data.code === 'SUBSCRIPTION_REQUIRED') {
-                    user.canUsePaidFeatures = false;
-                    Swal.fire({
-                        position: 'top',
-                        icon: 'warning',
-                        title: t('client.upgradeRequired'),
-                        text: tServer(data.message) || t('client.thisFeatureIsAvailableOnA'),
-                        showCancelButton: true,
-                        reverseButtons: true,
-                        confirmButtonText: `<i class="uil uil-tag-alt"></i> ${t('client.viewPlans')}`,
-                        cancelButtonText: t('client.close'),
-                        showClass: { popup: 'animate__animated animate__fadeInDown' },
-                        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-                    }).then((result) => {
-                        if (result.isConfirmed) openURL('/pricing');
-                    });
-                    return;
-                }
-                const msg = tServer(data.message || err.message);
+                if (handlePaidPlanError(err, 'invitations')) return;
+                const msg = tServer(err.response?.data?.message || err.message);
                 popupMessage('error', t('client.failedToSendInvitationsMessage', { message: msg }));
             });
     });

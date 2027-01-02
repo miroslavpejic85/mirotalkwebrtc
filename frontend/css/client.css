@@ -756,6 +756,44 @@ button:focus-visible,
     opacity: 0.6;
 }
 
+.plan-popup {
+    display: grid;
+    gap: 16px;
+    justify-items: center;
+}
+
+.plan-popup .premium-badge i {
+    margin-inline-end: 4px;
+}
+
+.plan-popup ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: start;
+}
+
+.plan-popup li {
+    display: flex;
+    gap: 10px;
+    line-height: 1.5;
+}
+
+.plan-popup li i {
+    color: var(--status-ok-text);
+    font-size: 18px;
+    line-height: 1.2;
+}
+
+.plan-popup p {
+    margin: 0;
+    color: var(--black-light-color);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
 .booking-premium-notice {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

@@ -146,20 +146,10 @@ function restoreEventDraftIfAvailable() {
     queueEventDraftSave();
 }
 
-async function resolveEventPlanAccess() {
-    const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
-    if (!saasEnabled || user.role === 'admin') return true;
-    try {
-        const billing = await getBilling();
-        return !!billing?.active;
-    } catch (_) {
-        return false;
-    }
-}
-
 function applyEventPlanAccess(canManage) {
     eventsCanManage = canManage;
     document.getElementById('events-premium-notice').hidden = canManage;
+    renderPaidPlanButton('events-view-plans');
     document.getElementById('events-premium-badge').hidden = canManage;
     document.getElementById('event-form').classList.toggle('is-locked', !canManage);
     document
@@ -185,12 +175,6 @@ function updateRegistrationFields() {
     document.getElementById('event-registration-hint').textContent = available
         ? t('client.requireRegistrationHint')
         : t('client.registrationNeedsEmail');
-}
-
-function requireEventPlan() {
-    if (eventsCanManage) return true;
-    requirePaidPlan(t('events.creatingAndManagingShareableEventsRequires'));
-    return false;
 }
 
 function eventPublicUrl(event) {
@@ -288,7 +272,7 @@ function eventLocalParts(event) {
 }
 
 function editEvent(event, { preserveDraft = false } = {}) {
-    if (!requireEventPlan()) return;
+    if (!requirePaidPlan('events')) return;
     const local = eventLocalParts(event);
     document.getElementById('event-id').value = event.id;
     document.getElementById('event-name').value = event.title;
@@ -493,7 +477,7 @@ window.loadEvents = async function () {
         initEventFlatpickr();
         eventQuestions = createQuestionsEditor(document.getElementById('event-questions'));
         resetEventForm({ clearDraft: false });
-        applyEventPlanAccess(await resolveEventPlanAccess());
+        applyEventPlanAccess(await hasPaidPlanAccess());
         if (eventsCanManage && !bookingProfile) {
             await loadHostEventTheme();
             setEventTheme(hostEventTheme);
@@ -518,7 +502,7 @@ window.showManagedEvent = async function (eventId) {
 
 document.getElementById('event-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!requireEventPlan()) return;
+    if (!requirePaidPlan('events')) return;
     const id = document.getElementById('event-id').value;
     const button = document.getElementById('event-save');
     const data = {
@@ -549,6 +533,7 @@ document.getElementById('event-form').addEventListener('submit', async (event) =
         await refreshEvents();
     } catch (error) {
         button.innerHTML = buttonHtml;
+        if (handlePaidPlanError(error, 'events')) return;
         const message = error.response?.data?.message;
         if (!eventQuestions.showError(message)) {
             popupMessage('error', tServer(message) || t('events.unableToSaveEvent'));
@@ -571,7 +556,7 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
         await navigator.clipboard.writeText(eventPublicUrl(event));
         return popupMessage('toast', t('common.eventLinkCopied'));
     }
-    if (!requireEventPlan()) return;
+    if (!requirePaidPlan('events')) return;
     const result = await Swal.fire({
         position: 'top',
         title: t('events.deleteEvent2'),
@@ -589,6 +574,7 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
         await eventDelete(event.id);
     } catch (error) {
         button.disabled = false;
+        if (handlePaidPlanError(error, 'events')) return;
         return popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToDeleteEvent'));
     }
     removeLinkedRoomRow('event', event.id);
@@ -597,7 +583,7 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
 });
 
 document.getElementById('event-new').addEventListener('click', () => {
-    if (!requireEventPlan()) return;
+    if (!requirePaidPlan('events')) return;
     resetEventForm();
     document.getElementById('event-name').focus();
 });
@@ -613,5 +599,4 @@ document.getElementById('event-registration').addEventListener('change', () => {
     queueEventDraftSave();
 });
 document.getElementById('event-refresh').addEventListener('click', refreshEvents);
-document.getElementById('events-view-plans').addEventListener('click', () => openURL('/pricing'));
 window.addEventListener('beforeunload', saveEventDraftNow);

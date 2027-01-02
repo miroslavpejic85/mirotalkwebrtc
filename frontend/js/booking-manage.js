@@ -6,7 +6,6 @@ const bookingDays = Array.from({ length: 7 }, (_, day) =>
 );
 let bookingProfile = null;
 let bookingProfileLoaded = false;
-let bookingCanPublish = true;
 let bookingEventTypes = [];
 let savedBookingForm = '';
 let bookingDraftTimer = null;
@@ -108,23 +107,12 @@ function restoreBookingDraftIfAvailable() {
     applyBookingDraft(draft);
 }
 
-async function resolveBookingPlanAccess() {
-    const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
-    if (!saasEnabled || user.role === 'admin') return true;
-    try {
-        const billing = await getBilling();
-        return !!billing?.active;
-    } catch (_) {
-        return false;
-    }
-}
-
 function applyBookingPlanAccess(canPublish) {
-    bookingCanPublish = canPublish;
     const enabled = document.getElementById('booking-enabled');
     const notice = document.getElementById('booking-premium-notice');
     enabled.disabled = !canPublish;
     notice.hidden = canPublish;
+    renderPaidPlanButton('booking-view-plans');
     document.getElementById('booking-premium-badge').hidden = canPublish;
     document.querySelector('.availability-publish').classList.toggle('is-locked', !canPublish);
 }
@@ -266,12 +254,6 @@ function updateUnsavedBookingHint() {
 
 function publicBookingUrl() {
     return `${window.location.origin}/book/${encodeURIComponent(document.getElementById('booking-slug').value.trim())}`;
-}
-
-function canPublishBookingPage() {
-    if (bookingCanPublish) return true;
-    requirePaidPlan(t('manage.publishingAPublicBookingPageRequires'));
-    return false;
 }
 
 function selectedBookingTheme() {
@@ -543,7 +525,7 @@ window.loadBookingAvailability = async function () {
         bookingEventTypes = await eventTypeList();
         populateBookingProfile(profile);
         restoreBookingDraftIfAvailable();
-        applyBookingPlanAccess(await resolveBookingPlanAccess());
+        applyBookingPlanAccess(await hasPaidPlanAccess());
         bookingProfileLoaded = true;
         document.getElementById('availability-content').hidden = false;
         await Promise.all([loadManagedBookings(), loadCalendarConnections()]);
@@ -566,10 +548,7 @@ window.showManagedBooking = async function (bookingId) {
 
 document.getElementById('availability-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!bookingCanPublish) {
-        requirePaidPlan(t('manage.publicBookingAutomaticRoomCreationAnd'));
-        return;
-    }
+    if (!requirePaidPlan('booking')) return;
     const saveButton = document.getElementById('booking-save');
     const data = collectBookingProfile();
     if (!validateWeeklyHours()) return;
@@ -580,6 +559,7 @@ document.getElementById('availability-form').addEventListener('submit', async (e
         clearBookingDraft();
         popupMessage('toast', t('manage.availabilitySaved'));
     } catch (error) {
+        if (handlePaidPlanError(error, 'booking')) return;
         popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToSaveAvailability'));
     } finally {
         saveButton.disabled = false;
@@ -598,13 +578,13 @@ document.getElementById('dsAvailability').addEventListener('change', () => {
 });
 
 document.getElementById('booking-preview').addEventListener('click', () => {
-    if (!canPublishBookingPage()) return;
+    if (!requirePaidPlan('booking')) return;
     if (!isBookingPageLive()) return confirmPublishBookingPage({ openPage: true });
     window.open(publicBookingUrl(), '_blank');
 });
 const bookingShareButton = document.getElementById('booking-share');
 bookingShareButton.addEventListener('click', async () => {
-    if (!canPublishBookingPage()) return;
+    if (!requirePaidPlan('booking')) return;
     const wasLive = isBookingPageLive();
     if (!wasLive && !(await confirmPublishBookingPage())) return;
     try {
@@ -625,7 +605,6 @@ bookingShareButton.addEventListener('click', async () => {
         }
     }
 });
-document.getElementById('booking-view-plans').addEventListener('click', () => openURL('/pricing'));
 document.getElementById('booking-refresh').addEventListener('click', loadManagedBookings);
 function confirmBookingCancellation() {
     return Swal.fire({
@@ -679,16 +658,14 @@ document.getElementById('booking-calendars').addEventListener('click', async (ev
     const label = card.querySelector('strong').textContent;
 
     if (button.classList.contains('calendar-connect')) {
-        if (!bookingCanPublish) {
-            requirePaidPlan(t('manage.calendarSyncRequiresAPaidPlan'));
-            return;
-        }
+        if (!requirePaidPlan('calendarSync')) return;
         button.disabled = true;
         try {
             const { url } = await bookingCalendarConnect(provider);
             window.location.assign(url);
         } catch (error) {
             button.disabled = false;
+            if (handlePaidPlanError(error, 'calendarSync')) return;
             popupMessage('error', tServer(error.response?.data?.message) || t('manage.unableToConnectTheCalendar'));
         }
         return;
@@ -874,7 +851,7 @@ async function openEventTypeDialog(type) {
 }
 
 document.getElementById('event-type-add').addEventListener('click', () => {
-    if (!bookingCanPublish) return requirePaidPlan(t('manage.meetingTypesRequireAPaidPlan'));
+    if (!requirePaidPlan('booking')) return;
     openEventTypeDialog();
 });
 
@@ -888,7 +865,7 @@ document.getElementById('event-type-list').addEventListener('click', async (even
         await navigator.clipboard.writeText(eventTypeUrl(type));
         return popupMessage('toast', t('manage.meetingLinkCopied'));
     }
-    if (!bookingCanPublish) return requirePaidPlan(t('manage.meetingTypesRequireAPaidPlan'));
+    if (!requirePaidPlan('booking')) return;
     if (action === 'edit') return openEventTypeDialog(type);
     const confirmed = await Swal.fire({
         position: 'top',
@@ -917,9 +894,9 @@ document.getElementById('event-type-list').addEventListener('change', async (eve
     const checkbox = event.target.closest('input[data-action="toggle"]');
     if (!checkbox) return;
     const type = bookingEventTypes.find((item) => item._id === checkbox.closest('.event-type-card').dataset.id);
-    if (!bookingCanPublish) {
+    if (!requirePaidPlan('booking')) {
         checkbox.checked = !checkbox.checked;
-        return requirePaidPlan(t('manage.meetingTypesRequireAPaidPlan'));
+        return;
     }
     checkbox.disabled = true;
     try {
@@ -930,6 +907,7 @@ document.getElementById('event-type-list').addEventListener('change', async (eve
     } catch (error) {
         checkbox.checked = !checkbox.checked;
         checkbox.disabled = false;
+        if (handlePaidPlanError(error, 'booking')) return;
         popupMessage('warning', tServer(error.response?.data?.message) || t('manage.unableToUpdateTheMeetingType'));
     }
 });
