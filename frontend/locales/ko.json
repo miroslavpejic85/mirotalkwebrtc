@@ -1265,6 +1265,7 @@
         "nothingSentYet": "아직 보낸 항목이 없습니다",
         "paused": "일시 중지됨",
         "registrationCreated": "새 이벤트 등록",
+        "requiresPaidPlan": "예약과 등록을 다른 앱으로 보내려면 활성 유료 요금제가 필요합니다.",
         "secretCopied": "비밀 키를 복사했습니다. 공개하지 마세요.",
         "secretHint": "앱에서 요청이 여기에서 온 것인지 확인할 수 있습니다.",
         "sendTest": "테스트 보내기",

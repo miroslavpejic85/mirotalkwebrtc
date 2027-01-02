@@ -1286,6 +1286,7 @@
         "nothingSentYet": "Nothing sent yet",
         "paused": "Paused",
         "registrationCreated": "New event registration",
+        "requiresPaidPlan": "Sending bookings and registrations to other apps requires an active paid plan.",
         "secretCopied": "Secret copied. Keep it private.",
         "secretHint": "Lets your app check that the requests come from here.",
         "sendTest": "Send test",

@@ -1307,6 +1307,7 @@
         "nothingSentYet": "Rien n’a encore été envoyé",
         "paused": "En pause",
         "registrationCreated": "Nouvelle inscription à un événement",
+        "requiresPaidPlan": "L’envoi des réservations et inscriptions vers d’autres applications nécessite un forfait payant actif.",
         "secretCopied": "Secret copié. Gardez-le privé.",
         "secretHint": "Permet à votre application de vérifier que les requêtes viennent d’ici.",
         "sendTest": "Envoyer un test",

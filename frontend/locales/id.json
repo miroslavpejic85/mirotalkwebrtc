@@ -1265,6 +1265,7 @@
         "nothingSentYet": "Belum ada yang dikirim",
         "paused": "Dijeda",
         "registrationCreated": "Pendaftaran acara baru",
+        "requiresPaidPlan": "Mengirim pemesanan dan pendaftaran ke aplikasi lain memerlukan paket berbayar yang aktif.",
         "secretCopied": "Rahasia disalin. Jaga kerahasiaannya.",
         "secretHint": "Memungkinkan aplikasi Anda memeriksa bahwa permintaan berasal dari sini.",
         "sendTest": "Kirim tes",

@@ -1265,6 +1265,7 @@
         "nothingSentYet": "まだ何も送信していません",
         "paused": "一時停止中",
         "registrationCreated": "新しいイベント参加登録",
+        "requiresPaidPlan": "予約と参加登録を他のアプリに送信するには、有効な有料プランが必要です。",
         "secretCopied": "シークレットをコピーしました。他の人に知らせないでください。",
         "secretHint": "リクエストがここから送信されたことをアプリで確認できます。",
         "sendTest": "テストを送信",

@@ -22,6 +22,11 @@ function webhookErrorMessage(error, fallback) {
     return tServer(error.response?.data?.message) || fallback;
 }
 
+// Without a paid plan, webhooks added before can still be seen and deleted.
+function requireWebhookPlan() {
+    return requirePaidPlan(t('webhooks.requiresPaidPlan'));
+}
+
 function webhookStatusHtml(webhook) {
     if (!webhook.enabled) return `<span>${t('webhooks.paused')}</span>`;
     if (!webhook.lastAttemptAt) return `<span>${t('webhooks.nothingSentYet')}</span>`;
@@ -79,8 +84,12 @@ async function openWebhooks() {
     try {
         webhooks = await webhookList();
     } catch (error) {
-        return popupMessage('error', webhookErrorMessage(error, t('webhooks.unableToLoad')));
+        const isDemo = error.response?.data?.code === 'DEMO_ACCOUNT';
+        // Same popup as the other paid features. Without SaaS mode there are no plans: the message is shown instead.
+        if (isDemo && !requireWebhookPlan()) return;
+        return popupMessage(isDemo ? 'warning' : 'error', webhookErrorMessage(error, t('webhooks.unableToLoad')));
     }
+    if (!webhooks.length && !requireWebhookPlan()) return;
     const result = await Swal.fire({
         ...webhookDialog,
         title: t('webhooks.webhooks'),
@@ -93,13 +102,14 @@ async function openWebhooks() {
                 if (!button) return;
                 const { webhookId } = button.closest('.webhook-card').dataset;
                 const webhook = webhooks.find((item) => item.id === webhookId);
+                if (button.dataset.action === 'delete') return confirmDeleteWebhook(webhook);
+                if (!requireWebhookPlan()) return;
                 if (button.dataset.action === 'test') testWebhook(webhook, button);
-                else if (button.dataset.action === 'edit') openWebhookForm(webhook);
-                else confirmDeleteWebhook(webhook);
+                else openWebhookForm(webhook);
             });
         },
     });
-    if (result.isConfirmed) openWebhookForm();
+    if (result.isConfirmed && requireWebhookPlan()) openWebhookForm();
 }
 
 async function openWebhookForm(webhook) {

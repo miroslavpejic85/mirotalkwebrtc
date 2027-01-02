@@ -1286,6 +1286,7 @@
         "nothingSentYet": "Henüz bir şey gönderilmedi",
         "paused": "Duraklatıldı",
         "registrationCreated": "Yeni etkinlik kaydı",
+        "requiresPaidPlan": "Rezervasyonları ve kayıtları diğer uygulamalara göndermek için etkin bir ücretli plan gerekir.",
         "secretCopied": "Anahtar kopyalandı. Gizli tutun.",
         "secretHint": "Uygulamanızın isteklerin buradan geldiğini doğrulamasını sağlar.",
         "sendTest": "Test gönder",

@@ -10,7 +10,7 @@ const controllers = require('../controllers/webhooks');
 
 const router = express.Router();
 
-router.get('/webhooks', auth, controllers.listWebhooks);
+router.get('/webhooks', auth, demo, controllers.listWebhooks);
 router.post('/webhooks', auth, demo, requirePaidSubscription, controllers.createWebhook);
 router.patch('/webhooks/:id', auth, demo, validId, requirePaidSubscription, controllers.updateWebhook);
 router.delete('/webhooks/:id', auth, demo, validId, controllers.deleteWebhook);

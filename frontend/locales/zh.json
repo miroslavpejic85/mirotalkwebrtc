@@ -1265,6 +1265,7 @@
         "nothingSentYet": "尚未发送任何内容",
         "paused": "已暂停",
         "registrationCreated": "新的活动报名",
+        "requiresPaidPlan": "将预约和报名发送到其他应用需要有效的付费套餐。",
         "secretCopied": "密钥已复制，请妥善保密。",
         "secretHint": "您的应用可用它验证请求确实来自这里。",
         "sendTest": "发送测试",

@@ -1286,6 +1286,7 @@
         "nothingSentYet": "Noch nichts gesendet",
         "paused": "Pausiert",
         "registrationCreated": "Neue Event-Anmeldung",
+        "requiresPaidPlan": "Zum Senden von Buchungen und Anmeldungen an andere Apps ist ein aktiver kostenpflichtiger Tarif erforderlich.",
         "secretCopied": "Schlüssel kopiert. Halten Sie ihn geheim.",
         "secretHint": "Damit kann Ihre App prüfen, dass die Anfragen von hier kommen.",
         "sendTest": "Test senden",
