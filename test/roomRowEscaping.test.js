@@ -24,7 +24,7 @@ function renderRow(room, allowedRooms = ['*'], isMobile = false) {
     const context = {
         ...i18nGlobals(),
         window: {},
-        config: { MiroTalk: { P2P: service, SFU: service, C2C: service, BRO: service }, BUTTONS: {} },
+        config: { MiroTalk: { P2P: service, SFU: service, C2C: service, BRO: service }, BUTTONS: { shareRoom: true } },
         user: { allowedRooms, allowedRoomsALL: allowedRooms.includes('*') },
         isMobile,
         ROOM_TYPE_LABELS: {},
@@ -63,6 +63,13 @@ test('date and time pickers suppress the on-screen keyboard on phones only', () 
     const keyboardOff = /id="1_(date|time)"[^>]* inputmode="none"/g;
     assert.equal(renderRow({}, ['*'], true).match(keyboardOff)?.length, 2);
     assert.doesNotMatch(renderRow({}), keyboardOff);
+});
+
+test('phones share an upcoming room from its card, without opening the menu', () => {
+    const shareButton = /<button id="1_share"[^>]* class="action-icon"/;
+    assert.match(renderRow({}, ['*'], true), shareButton);
+    assert.doesNotMatch(renderRow({}), /1_share/);
+    assert.doesNotMatch(renderRow({ date: '2000-01-01' }, ['*'], true), /1_share/);
 });
 
 test('booked rooms show an escaped guest badge and lock only the schedule', () => {

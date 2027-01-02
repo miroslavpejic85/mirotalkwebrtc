@@ -419,6 +419,17 @@ button:focus-visible,
     height: 36px;
 }
 
+.event-item-actions .event-publish:not(.action-icon) {
+    display: inline-flex;
+    flex-basis: auto;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0 14px;
+    color: var(--accent-text);
+    font-weight: 600;
+}
+
 /* Kept apart from the other actions */
 .event-item-actions .action-icon.danger {
     width: 36px;
@@ -7694,6 +7705,23 @@ body.dark .dash-content .boxes .box:hover {
 @media (max-width: 560px) {
     #myTable .recurring-cell:has(.recurring-badge-off) {
         display: none;
+    }
+
+    /* As in the event cards: Join has its own row, so the other actions fit next to each other in every language */
+    #myTable .action-cell {
+        flex-wrap: wrap;
+    }
+
+    #myTable .action-group {
+        display: contents;
+    }
+
+    #myTable .action-primary {
+        flex: 1 0 100%;
+    }
+
+    #myTable .action-icon.danger {
+        margin-inline-start: auto;
     }
 
     .action-dropdown-menu {

@@ -2887,6 +2887,11 @@ function getRow(obj) {
             `<button id="${obj._id}_joinInternal" type="button" data-row-action="joinRoom" data-row-id="${obj._id}" class="action-icon action-primary"><i class="uil uil-play"></i><span class="action-label">${t('common.join')}</span></button>`
         );
     }
+    if (config.BUTTONS.shareRoom && isMobile && !isPast) {
+        inlineIcons.push(
+            `<button id="${obj._id}_share" type="button" data-row-action="shareRoom" data-row-id="${obj._id}" class="action-icon" aria-label="${t('client.shareRoom')}"><i class="uil uil-share-alt"></i></button>`
+        );
+    }
     if (config.BUTTONS.updateRow && !isPast) {
         inlineIcons.push(
             `<button id="${obj._id}_save" type="button" data-row-action="updateRow" data-row-id="${obj._id}" class="action-icon" data-tippy="${t('common.save')}" aria-label="${t('client.saveRoom')}"><i class="uil uil-save"></i></button>`
@@ -2905,11 +2910,6 @@ function getRow(obj) {
         if (config.BUTTONS.copyRoom) {
             actionItems.push(
                 `<button id="${obj._id}_copy" class="action-dropdown-item" data-row-action="copyRoom" data-row-id="${obj._id}"><i class="uil uil-copy"></i> ${t('common.copyRoom')}</button>`
-            );
-        }
-        if (config.BUTTONS.shareRoom && isMobile) {
-            actionItems.push(
-                `<button id="${obj._id}_share" class="action-dropdown-item" data-row-action="shareRoom" data-row-id="${obj._id}"><i class="uil uil-share-alt"></i> ${t('client.shareRoom')}</button>`
             );
         }
         if (config.BUTTONS.setRandomRoom && user.allowedRoomsALL) {
@@ -3300,18 +3300,22 @@ function makeRoomQR(room) {
     });
 }
 
-async function shareRoom(id) {
-    const data = getRowValues(id);
-    const roomURL = getRoomURL(data, false);
-    if (navigator.share) {
+// Opens the share sheet on phones. Elsewhere, or when the browser has none, copies the link.
+async function shareLink(url, copiedMessage, title) {
+    if (isMobile && navigator.share) {
         try {
-            await navigator.share({ url: roomURL });
-        } catch (err) {
-            console.error('[Error] navigator share', err);
+            return await navigator.share({ title, url });
+        } catch (error) {
+            if (error.name === 'AbortError') return; // closed by the user
+            console.error('[Web Share] - ERROR', error);
         }
-    } else {
-        popupMessage('warning', t('client.navigatorShareIsNotSupportedOn'));
     }
+    await navigator.clipboard.writeText(url);
+    popupMessage('toast', copiedMessage);
+}
+
+function shareRoom(id) {
+    return shareLink(getRoomURL(getRowValues(id), false), t('manage.meetingLinkCopied'));
 }
 
 function sendEmail(id) {

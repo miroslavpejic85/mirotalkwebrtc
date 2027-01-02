@@ -317,6 +317,7 @@ function renderEvents() {
         list.innerHTML = `<div class="booking-empty"><i class="uil uil-calendar-slash"></i><strong>${t('events.noEventsYet')}</strong><span>${t('events.createAnEventToGetA')}</span></div>`;
         return;
     }
+    const shareLabel = isMobile ? t('client.share') : t('events.copyPublicLink');
     list.innerHTML = managedEvents
         .map((event) => {
             const when = new Intl.DateTimeFormat(getLocale(), {
@@ -328,9 +329,11 @@ function renderEvents() {
             }).format(new Date(event.startAt));
             const ended = hasEventEnded(event);
             const publicActions = event.published
-                ? `<button type="button" data-action="share" data-tippy-content="${t('events.copyPublicLink')}" aria-label="${t('events.copyPublicLink')}"><i class="uil uil-link"></i></button>
+                ? `<button type="button" data-action="share" data-tippy-content="${shareLabel}" aria-label="${shareLabel}"><i class="uil ${isMobile ? 'uil-share-alt' : 'uil-link'}"></i></button>
                     <button type="button" data-action="open" data-tippy-content="${t('events.openPublicPage')}" aria-label="${t('events.openPublicPage')}"><i class="uil uil-external-link-alt"></i></button>`
-                : '';
+                : ended
+                  ? ''
+                  : `<button type="button" class="event-publish" data-action="publish"><i class="uil uil-megaphone"></i> ${t('events.publish')}</button>`;
             const hasAttendees = event.registrationEnabled || event.registeredCount > 0;
             const registered = event.capacity ? `${event.registeredCount} / ${event.capacity}` : event.registeredCount;
             const attendeesAction = hasAttendees
@@ -351,6 +354,38 @@ function renderEvents() {
             </article>`;
         })
         .join('');
+}
+
+// Publishes a draft from its card. The API keeps the settings that are not sent, such as registration.
+async function publishEvent(event, button) {
+    button.disabled = true;
+    try {
+        await eventUpdate(event.id, {
+            title: event.title,
+            description: event.description,
+            imageUrl: event.imageUrl,
+            ...eventLocalParts(event),
+            timezone: event.timezone,
+            duration: event.duration,
+            published: true,
+        });
+    } catch (error) {
+        button.disabled = false;
+        if (handlePaidPlanError(error, 'events')) return;
+        return popupMessage('error', tServer(error.response?.data?.message) || t('events.unableToSaveEvent'));
+    }
+    // Saving the same event from the form must not turn it back into a draft.
+    if (document.getElementById('event-id').value === event.id) {
+        const unchanged = JSON.stringify(collectEventFormState()) === savedEventFormSnapshot;
+        document.getElementById('event-published').checked = true;
+        updateRegistrationFields();
+        if (unchanged) captureEventFormSnapshot();
+        queueEventDraftSave();
+    }
+    popupMessage('toast', t('events.eventPublished'));
+    const roomId = findLinkedRoomId('event', event.id);
+    if (roomId) refreshRoomRow(roomId);
+    await refreshEvents();
 }
 
 // Names come from strangers: a leading =, +, - or @ would run as a formula in a spreadsheet.
@@ -553,10 +588,10 @@ document.getElementById('events-list').addEventListener('click', async (clickEve
     if (button.dataset.action === 'attendees') return openEventAttendees(event);
     if (button.dataset.action === 'join') return window.open(event.roomUrl, '_blank', 'noopener');
     if (button.dataset.action === 'share') {
-        await navigator.clipboard.writeText(eventPublicUrl(event));
-        return popupMessage('toast', t('common.eventLinkCopied'));
+        return shareLink(eventPublicUrl(event), t('common.eventLinkCopied'), event.title);
     }
     if (!requirePaidPlan('events')) return;
+    if (button.dataset.action === 'publish') return publishEvent(event, button);
     const result = await Swal.fire({
         position: 'top',
         title: t('events.deleteEvent2'),

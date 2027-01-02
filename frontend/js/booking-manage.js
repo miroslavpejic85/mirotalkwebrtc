@@ -744,7 +744,7 @@ function renderEventTypes() {
                         <input type="checkbox" data-action="toggle" ${type.enabled ? 'checked' : ''} ${locked ? 'disabled' : ''} aria-label="${t('manage.turnTitleOnOrOff', { title: escapeHtml(type.title) })}" />
                         <span class="availability-switch" aria-hidden="true"></span>
                     </label>
-                    <button type="button" class="booking-action" data-action="copy" aria-label="${t('common.copyLink')}"><i class="uil uil-copy"></i></button>
+                    <button type="button" class="booking-action" data-action="copy" aria-label="${isMobile ? t('client.share') : t('common.copyLink')}"><i class="uil ${isMobile ? 'uil-share-alt' : 'uil-copy'}"></i></button>
                     <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> ${t('manage.edit')}</button>
                     ${locked ? '' : `<button type="button" class="booking-action booking-delete" data-action="delete" aria-label="${t('manage.deleteTitle', { title: escapeHtml(type.title) })}"><i class="uil uil-trash-alt"></i></button>`}
                 </div>
@@ -861,10 +861,7 @@ document.getElementById('event-type-list').addEventListener('click', async (even
     const type = bookingEventTypes.find((item) => item._id === button.closest('.event-type-card').dataset.id);
     if (!type) return;
     const action = button.dataset.action;
-    if (action === 'copy') {
-        await navigator.clipboard.writeText(eventTypeUrl(type));
-        return popupMessage('toast', t('manage.meetingLinkCopied'));
-    }
+    if (action === 'copy') return shareLink(eventTypeUrl(type), t('manage.meetingLinkCopied'), type.title);
     if (!requirePaidPlan('booking')) return;
     if (action === 'edit') return openEventTypeDialog(type);
     const confirmed = await Swal.fire({
