@@ -280,7 +280,7 @@ paths:
         get:
             security: [{ authorization: [] }]
             tags: [webhooks]
-            summary: List your webhooks with the result of the last attempt
+            summary: List your webhooks with last attempt, pending retries and recent delivery history
             responses:
                 '200': { description: Webhooks }
         post:

@@ -6967,11 +6967,96 @@ body.dark #usersTable td .user-plan-badge.yearly {
     font-size: 12px;
 }
 
+.webhook-pending-wrap:empty,
+.webhook-history-wrap:empty {
+    display: none;
+}
+
+.webhook-pending {
+    display: grid;
+    gap: 2px;
+    margin-top: 2px;
+}
+
+.webhook-pending-title {
+    color: var(--text-color);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.webhook-pending small {
+    color: var(--black-light-color);
+    font-size: 11px;
+}
+
 .webhook-card .webhook-delivered {
     color: var(--status-ok-text);
 }
 
 .webhook-card .webhook-error {
+    color: var(--danger-text);
+}
+
+.webhook-history {
+    margin-top: 2px;
+}
+
+.webhook-history summary {
+    cursor: pointer;
+    color: var(--black-light-color);
+    font-size: 12px;
+}
+
+.webhook-history ul {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.webhook-history-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: start;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--box1-color);
+}
+
+.webhook-history-item > span {
+    min-width: 0;
+}
+
+.webhook-history-item strong {
+    display: block;
+    color: var(--text-color);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.webhook-history-item small {
+    display: block;
+    margin-top: 2px;
+    color: var(--black-light-color);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+.webhook-history-item em {
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.webhook-history-item.is-ok em {
+    color: var(--status-ok-text);
+}
+
+.webhook-history-item.is-error em {
     color: var(--danger-text);
 }
 

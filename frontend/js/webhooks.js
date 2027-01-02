@@ -10,6 +10,7 @@ const webhookEventLabels = {
     'registration.canceled': t('event.registrationCanceled'),
 };
 const WEBHOOKS_GUIDE_URL = 'https://docs.mirotalk.com/mirotalk-web/webhooks/';
+const WEBHOOK_RETRY_DELAYS_MINUTES = [1, 5, 30, 120, 360];
 
 const webhookDialog = {
     position: 'top',
@@ -27,15 +28,72 @@ function requireWebhookPlan() {
     return requirePaidPlan(t('webhooks.requiresPaidPlan'));
 }
 
+function sentenceCase(text) {
+    if (!text) return '';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function webhookDateLabel(value) {
+    return new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
+function webhookRetryPlanLabel() {
+    return WEBHOOK_RETRY_DELAYS_MINUTES.map((minutes) =>
+        minutes % 60 === 0
+            ? t('common.hoursAbbr', { value: minutes / 60 })
+            : t('common.minutesAbbr', { value: minutes })
+    ).join(' → ');
+}
+
 function webhookStatusHtml(webhook) {
     if (!webhook.enabled) return '';
     if (!webhook.lastAttemptAt) return `<span>${t('webhooks.nothingSentYet')}</span>`;
-    const date = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(webhook.lastAttemptAt)
-    );
+    const date = webhookDateLabel(webhook.lastAttemptAt);
     return webhook.lastError
         ? `<span class="webhook-error"><i class="uil uil-exclamation-triangle"></i> ${escapeHtml(t('webhooks.lastFailed', { date, error: tServer(webhook.lastError) }))}</span>`
         : `<span class="webhook-delivered"><i class="uil uil-check"></i> ${escapeHtml(t('webhooks.lastDelivered', { date }))}</span>`;
+}
+
+function webhookPendingSummaryHtml(webhook) {
+    const pending = webhook.pending || {};
+    if (!webhook.enabled || !pending.queued) return '';
+    const state = pending.attempts > 0 ? 'retrying' : 'queued';
+    const heading = `${t('client.delivery')}: ${sentenceCase(t(`client.status.${state}`))}`;
+    const details = [];
+    if (pending.nextAttemptAt)
+        details.push(t('client.nextOccurrence', { date: webhookDateLabel(pending.nextAttemptAt) }));
+    if (pending.attempts > 0) details.push(t('client.attemptCount', { count: pending.attempts }));
+    return `<div class="webhook-pending">
+        <span class="webhook-pending-title">${escapeHtml(heading)}</span>
+        ${details.length ? `<small>${escapeHtml(details.join(' · '))}</small>` : ''}
+        <small>${escapeHtml(`${tServer('Delivery interrupted; retrying')}: ${webhookRetryPlanLabel()}`)}</small>
+    </div>`;
+}
+
+function webhookHistoryHtml(webhook) {
+    const history = Array.isArray(webhook.history)
+        ? webhook.history.filter((item) => item && item.attemptedAt && typeof item.event === 'string')
+        : [];
+    if (!history.length) return '';
+    const rows = [...history]
+        .slice(-6)
+        .reverse()
+        .map((item) => {
+            const delivered = !item.error;
+            const status = delivered ? t('common.success') : t('client.failed');
+            const details = delivered
+                ? webhookDateLabel(item.attemptedAt)
+                : `${webhookDateLabel(item.attemptedAt)} · ${tServer(item.error)}`;
+            return `<li class="webhook-history-item ${delivered ? 'is-ok' : 'is-error'}">
+                <span><strong>${escapeHtml(webhookEventLabels[item.event] || item.event)}</strong><small>${escapeHtml(details)}</small></span>
+                <em>${escapeHtml(status)}</em>
+            </li>`;
+        })
+        .join('');
+    return `<details class="webhook-history">
+        <summary>${escapeHtml(t('client.deliveryHistoryValue', { value: history.length }))}</summary>
+        <ul>${rows}</ul>
+    </details>`;
 }
 
 function webhookListHtml(webhooks) {
@@ -46,6 +104,8 @@ function webhookListHtml(webhooks) {
                 <div class="webhook-card-top"><strong>${escapeHtml(webhook.url)}</strong>${webhook.enabled ? '' : `<span class="event-status is-draft">${t('webhooks.paused')}</span>`}</div>
                 <span>${escapeHtml(events)}</span>
                 <div class="webhook-status" role="status">${webhookStatusHtml(webhook)}</div>
+                <div class="webhook-pending-wrap">${webhookPendingSummaryHtml(webhook)}</div>
+                <div class="webhook-history-wrap">${webhookHistoryHtml(webhook)}</div>
                 <div class="webhook-actions">
                     <button type="button" class="booking-action" data-action="test" ${webhook.enabled ? '' : 'disabled'}><i class="uil uil-message"></i> ${t('webhooks.sendTest')}</button>
                     <button type="button" class="booking-action" data-action="edit"><i class="uil uil-pen"></i> ${t('manage.edit')}</button>
@@ -73,8 +133,17 @@ async function testWebhook(webhook, button) {
         button.innerHTML = buttonHtml;
         return Swal.showValidationMessage(webhookErrorMessage(error, t('webhooks.unableToSend')));
     }
-    Object.assign(webhook, { lastAttemptAt: new Date(), lastError: result.error });
-    button.closest('.webhook-card').querySelector('.webhook-status').innerHTML = webhookStatusHtml(webhook);
+    Object.assign(webhook, {
+        lastAttemptAt: new Date(),
+        lastError: result.error || '',
+        history: [
+            ...(webhook.history || []),
+            { attemptedAt: new Date(), event: 'test', error: result.error || '' },
+        ].slice(-10),
+    });
+    const card = button.closest('.webhook-card');
+    card.querySelector('.webhook-status').innerHTML = webhookStatusHtml(webhook);
+    card.querySelector('.webhook-history-wrap').innerHTML = webhookHistoryHtml(webhook);
     button.disabled = false;
     button.innerHTML = buttonHtml;
     // A disabled button loses the focus: give it back unless the host moved on.

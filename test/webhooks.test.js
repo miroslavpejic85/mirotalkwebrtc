@@ -48,12 +48,25 @@ async function startReceiver(t, statuses) {
 // In-memory webhook and queue, with the operations used by the worker.
 function setup(t, webhook) {
     const state = {
-        webhook: { _id: 'a'.repeat(24), enabled: true, secret: createSecret(), lastError: '', ...webhook },
+        webhook: {
+            _id: 'a'.repeat(24),
+            enabled: true,
+            secret: createSecret(),
+            lastError: '',
+            deliveryHistory: [],
+            ...webhook,
+        },
         queue: [],
     };
     t.mock.method(Webhook, 'find', (filter) => query(filter.userId === 'host_1' ? [state.webhook] : []));
     t.mock.method(Webhook, 'findById', () => query(state.webhook));
-    t.mock.method(Webhook, 'updateOne', async (_filter, update) => Object.assign(state.webhook, update.$set));
+    t.mock.method(Webhook, 'updateOne', async (_filter, update) => {
+        Object.assign(state.webhook, update.$set);
+        const push = update.$push?.deliveryHistory;
+        if (!push) return;
+        const history = [...state.webhook.deliveryHistory, ...(push.$each || [])];
+        state.webhook.deliveryHistory = history.slice(push.$slice || history.length);
+    });
     t.mock.method(WebhookDelivery, 'insertMany', async (items) =>
         state.queue.push(...items.map((item) => ({ attempts: 0, nextAttemptAt: new Date(0), ...item })))
     );
@@ -133,6 +146,9 @@ test('a booking is delivered once, signed, without private fields', async (t) =>
     assert.equal(payload.id, headers['x-mirotalk-delivery']);
     assert.deepEqual(payload.data.booking.answers, [{ question: 'Company', answer: 'Acme' }]);
     assert.doesNotMatch(body, /private/);
+    assert.deepEqual(state.webhook.deliveryHistory, [
+        { attemptedAt: state.webhook.lastAttemptAt, event: 'booking.created', error: '' },
+    ]);
 
     const [, timestamp, signature] = headers['x-mirotalk-signature'].match(/^t=(\d+),v1=([a-f0-9]{64})$/);
     assert.equal(signature, signBody(readSecret(state.webhook), timestamp, body));
@@ -158,6 +174,8 @@ test('a failed request is retried with the same id, later each time, then given 
     assert.deepEqual(delays, [1, 5, 30, 120, 360]);
     assert.equal(state.queue.length, 0);
     assert.equal(new Set(requests.map(({ body }) => body)).size, 1);
+    assert.equal(state.webhook.deliveryHistory.length, 6);
+    assert.equal(state.webhook.deliveryHistory.at(-1).error, 'The server answered with status 500');
 });
 
 test('requests waiting for a paused webhook are dropped', async (t) => {

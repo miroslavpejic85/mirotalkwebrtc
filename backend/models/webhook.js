@@ -13,6 +13,13 @@ const webhookSchema = new mongoose.Schema(
         secret: { type: String, required: true, select: false }, // encrypted
         lastAttemptAt: { type: Date },
         lastError: { type: String, default: '', maxlength: 300 }, // empty: the last attempt was delivered
+        deliveryHistory: [
+            {
+                attemptedAt: { type: Date, required: true },
+                event: { type: String, enum: [...WEBHOOK_EVENTS, 'test'], required: true },
+                error: { type: String, default: '', maxlength: 300 }, // empty: delivered
+            },
+        ],
     },
     { timestamps: true }
 );

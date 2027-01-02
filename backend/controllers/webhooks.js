@@ -2,6 +2,7 @@
 
 const User = require('../models/users');
 const Webhook = require('../models/webhook');
+const WebhookDelivery = require('../models/webhookDelivery');
 const webhooks = require('../lib/webhooks');
 const { isPrivateNetworkAllowed } = require('../lib/webhookRequest');
 const { WEBHOOK_EVENTS } = require('../common/webhookEvents');
@@ -44,7 +45,7 @@ function webhookInput(body, { creating = false } = {}) {
     return { update };
 }
 
-function webhookPayload(webhook) {
+function webhookPayload(webhook, pending = { queued: 0, attempts: 0, nextAttemptAt: null }) {
     return {
         id: String(webhook._id),
         url: webhook.url,
@@ -52,7 +53,33 @@ function webhookPayload(webhook) {
         enabled: webhook.enabled,
         lastAttemptAt: webhook.lastAttemptAt || null,
         lastError: webhook.lastError || '',
+        pending: {
+            queued: pending.queued || 0,
+            attempts: pending.attempts || 0,
+            nextAttemptAt: pending.nextAttemptAt || null,
+        },
+        history: (webhook.deliveryHistory || []).map((item) => ({
+            attemptedAt: item.attemptedAt || null,
+            event: item.event,
+            error: item.error || '',
+        })),
     };
+}
+
+function pendingByWebhook(deliveries = []) {
+    return deliveries.reduce((summary, delivery) => {
+        const key = String(delivery.webhookId);
+        const nextAttemptAt = delivery.nextAttemptAt || null;
+        if (!summary[key]) {
+            summary[key] = { queued: 0, attempts: 0, nextAttemptAt };
+        }
+        summary[key].queued += 1;
+        summary[key].attempts = Math.max(summary[key].attempts, delivery.attempts || 0);
+        if (nextAttemptAt && (!summary[key].nextAttemptAt || nextAttemptAt < summary[key].nextAttemptAt)) {
+            summary[key].nextAttemptAt = nextAttemptAt;
+        }
+        return summary;
+    }, {});
 }
 
 // Runs the handler with the id of the signed-in user.
@@ -81,7 +108,15 @@ function forWebhook(handler) {
 
 const listWebhooks = forUser(async (req, res, userId) => {
     const items = await Webhook.find({ userId }).sort({ createdAt: 1 }).lean();
-    return res.json(items.map(webhookPayload));
+    const ids = items.map(({ _id }) => _id);
+    const pending = ids.length
+        ? pendingByWebhook(
+              await WebhookDelivery.find({ webhookId: { $in: ids } })
+                  .select('webhookId attempts nextAttemptAt')
+                  .lean()
+          )
+        : {};
+    return res.json(items.map((item) => webhookPayload(item, pending[String(item._id)])));
 });
 
 const createWebhook = forUser(async (req, res, userId) => {

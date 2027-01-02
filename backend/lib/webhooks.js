@@ -118,13 +118,25 @@ async function send(webhook, { _id, event, body }) {
 
 // Sends and saves the outcome on the webhook, for its host. Returns the error message, or ''.
 async function attempt(webhook, delivery) {
+    const attemptedAt = new Date();
     let lastError = '';
     try {
         await send(webhook, delivery);
     } catch (error) {
         lastError = error.message;
     }
-    await Webhook.updateOne({ _id: webhook._id }, { $set: { lastAttemptAt: new Date(), lastError } });
+    await Webhook.updateOne(
+        { _id: webhook._id },
+        {
+            $set: { lastAttemptAt: attemptedAt, lastError },
+            $push: {
+                deliveryHistory: {
+                    $each: [{ attemptedAt, event: delivery.event, error: lastError }],
+                    $slice: -10,
+                },
+            },
+        }
+    );
     return lastError;
 }
 
