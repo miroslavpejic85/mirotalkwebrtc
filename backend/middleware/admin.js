@@ -4,7 +4,7 @@ const utils = require('../common/utils');
 const logs = require('../common/logs');
 const { isOidcEnabled } = require('./oidc');
 const User = require('../models/users');
-const { getAuthToken } = require('../common/authCookie');
+const { getAuthToken, isForeignWrite } = require('../common/authCookie');
 const { resolveTokenUser } = require('./auth');
 const { getVerifiedEmail, EMAIL_NOT_VERIFIED_RESPONSE } = require('../common/oidcIdentity');
 
@@ -16,7 +16,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 const admin = async (req, res, next) => {
     // OIDC authentication: check session first when enabled
-    if (isOidcEnabled() && req.oidc && req.oidc.isAuthenticated()) {
+    if (isOidcEnabled() && req.oidc && req.oidc.isAuthenticated() && !isForeignWrite(req)) {
         try {
             const oidcUser = req.oidc.user;
             const email = getVerifiedEmail(oidcUser);

@@ -253,6 +253,33 @@ test('the iframe cookie cannot be used by other sites to change data', (t) => {
     assert.equal(token('GET', 'same-origin', { mirotalk_auth: 'normal', mirotalk_auth_embed: 'embed' }), 'normal');
 });
 
+test('a session cookie changes data only for our own pages, while header tokens work from anywhere', (t) => {
+    const { getAuthToken } = loadAuthCookie(t, '');
+    const token = (method, site, headers = {}) =>
+        getAuthToken({
+            method,
+            cookies: { mirotalk_auth: 'cookie' },
+            headers: { ...(site && { 'sec-fetch-site': site }), ...headers },
+        });
+
+    for (const method of ['POST', 'PATCH', 'DELETE']) {
+        // Without the header: plain HTTP installs and older browsers.
+        for (const site of ['same-origin', 'none', undefined]) assert.equal(token(method, site), 'cookie');
+        for (const site of ['same-site', 'cross-site']) {
+            assert.equal(token(method, site), undefined);
+            assert.equal(token(method, site, { authorization: 'Bearer api' }), 'Bearer api');
+        }
+    }
+    assert.equal(token('GET', 'same-site'), 'cookie');
+});
+
+test('a token in the request body is ignored', (t) => {
+    const { getAuthToken } = loadAuthCookie(t, '');
+    const req = { method: 'POST', headers: {}, cookies: {}, body: { token: 'body' } };
+    assert.equal(getAuthToken(req), undefined);
+    assert.equal(getAuthToken({ ...req, headers: { 'x-access-token': 'header' } }), 'header');
+});
+
 test('the iframe cookie is ignored once no site is listed', (t) => {
     const { getAuthToken } = loadAuthCookie(t, '');
     assert.equal(getAuthToken({ method: 'GET', headers: {}, cookies: { mirotalk_auth_embed: 'embed' } }), undefined);
@@ -324,6 +351,31 @@ test('OIDC authentication rejects an inactive database account', async (t) => {
         () => assert.fail('inactive OIDC account must not authenticate')
     );
     assert.equal(res.statusCode, 403);
+});
+
+test('an OIDC session cannot be used by another subdomain to change data', async (t) => {
+    const account = { _id: 'user_1', email: 'user@example.com', username: 'user', active: true, save: async () => {} };
+    const harness = loadAuth(undefined, () => account, true);
+    t.after(harness.cleanup);
+    const send = async (method, site) => {
+        const res = createResponse();
+        let allowed = false;
+        await harness.auth(
+            {
+                method,
+                originalUrl: '/api/v1/room',
+                headers: { 'sec-fetch-site': site },
+                oidc: { isAuthenticated: () => true, user: { email: account.email, email_verified: true } },
+            },
+            res,
+            () => (allowed = true)
+        );
+        return allowed;
+    };
+
+    assert.equal(await send('POST', 'same-origin'), true);
+    assert.equal(await send('GET', 'same-site'), true);
+    assert.equal(await send('POST', 'same-site'), false);
 });
 
 test('OIDC authentication refuses an email the provider did not verify', async (t) => {

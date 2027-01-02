@@ -6,7 +6,7 @@ const { isOidcEnabled } = require('./oidc');
 const User = require('../models/users');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const { getAuthToken } = require('../common/authCookie');
+const { getAuthToken, isForeignWrite } = require('../common/authCookie');
 const { isSessionRevoked } = require('../common/loginSession');
 const { getUsernameError } = require('../common/usernames');
 const { getVerifiedEmail, EMAIL_NOT_VERIFIED_RESPONSE } = require('../common/oidcIdentity');
@@ -56,7 +56,7 @@ const auth = async (req, res, next) => {
     const isApiRequest = requestPath === '/api' || requestPath.startsWith('/api/');
 
     // OIDC authentication: check session first when enabled
-    if (isOidcEnabled() && req.oidc && req.oidc.isAuthenticated()) {
+    if (isOidcEnabled() && req.oidc && req.oidc.isAuthenticated() && !isForeignWrite(req)) {
         try {
             const oidcUser = req.oidc.user;
             if (!getVerifiedEmail(oidcUser)) {
