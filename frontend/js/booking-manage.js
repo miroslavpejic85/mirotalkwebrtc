@@ -351,7 +351,12 @@ function renderBookingList(bookings) {
             const joinButton = booking.roomUrl
                 ? `<button type="button" class="booking-action booking-join" data-room-url="${escapeHtml(booking.roomUrl)}"><i class="uil uil-video"></i> ${t('common.join')}</button>`
                 : '';
-            return `<article class="booking-item"><div class="booking-date"><strong>${date}</strong><span>${time}</span></div><div class="booking-guest"><span class="booking-avatar">${safeInitials.innerHTML}</span><div><strong>${safeName.innerHTML}</strong><span>${safeEmail.innerHTML}</span>${booking.eventTypeTitle ? `<span class="booking-type">${escapeHtml(booking.eventTypeTitle)}</span>` : ''}</div></div><div class="booking-item-footer"><span class="booking-confirmed">${booking.rescheduleCount ? t('manage.rescheduled') : t('manage.confirmed')}</span><div class="booking-actions">${joinButton}<button type="button" class="booking-action booking-delete" data-booking-id="${bookingId}"><i class="uil uil-trash-alt"></i> ${t('common.delete')}</button></div></div></article>`;
+            const notes = booking.guestNotes ? [{ label: t('manage.notes'), value: booking.guestNotes }] : [];
+            const answers = guestAnswersHtml([...notes, ...(booking.answers || [])]);
+            const guestDetails = answers
+                ? `<details class="booking-answers"><summary>${t('manage.notesAndAnswers')}</summary>${answers}</details>`
+                : '';
+            return `<article class="booking-item"><div class="booking-date"><strong>${date}</strong><span>${time}</span></div><div class="booking-guest"><span class="booking-avatar">${safeInitials.innerHTML}</span><div><strong>${safeName.innerHTML}</strong><span>${safeEmail.innerHTML}</span>${booking.eventTypeTitle ? `<span class="booking-type">${escapeHtml(booking.eventTypeTitle)}</span>` : ''}</div></div>${guestDetails}<div class="booking-item-footer"><span class="booking-confirmed">${booking.rescheduleCount ? t('manage.rescheduled') : t('manage.confirmed')}</span><div class="booking-actions">${joinButton}<button type="button" class="booking-action booking-delete" data-booking-id="${bookingId}"><i class="uil uil-trash-alt"></i> ${t('common.delete')}</button></div></div></article>`;
         })
         .join('');
 }
@@ -700,6 +705,7 @@ function reminderSelect(offsets) {
 
 async function openEventTypeDialog(type) {
     const values = { ...eventTypeDefaults, ...(type || {}) };
+    let questionsEditor;
     const result = await Swal.fire({
         position: 'top',
         title: type ? t('manage.editMeetingType') : t('common.newMeetingType'),
@@ -712,6 +718,7 @@ async function openEventTypeDialog(type) {
                 .map((field) => eventTypeSelect(field, values[field]))
                 .join('')}
             ${reminderSelect(values.reminderOffsets)}
+            <div id="et-questions" class="full-width"></div>
         </form>`,
         showCancelButton: true,
         reverseButtons: true,
@@ -720,6 +727,7 @@ async function openEventTypeDialog(type) {
         showLoaderOnConfirm: true,
         didOpen: (popup) => {
             popup.querySelector('.event-type-form').addEventListener('submit', (event) => event.preventDefault());
+            questionsEditor = createQuestionsEditor(document.getElementById('et-questions'), values.questions);
             document.getElementById('et-title').focus();
         },
         preConfirm: async () => {
@@ -735,6 +743,7 @@ async function openEventTypeDialog(type) {
             }
             const reminders = document.getElementById('et-reminders').value;
             data.reminderOffsets = reminders ? reminders.split(',').map(Number) : [];
+            data.questions = questionsEditor.get();
             if (!data.title) {
                 Swal.showValidationMessage(t('manage.enterATitle'));
                 return false;

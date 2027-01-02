@@ -2,6 +2,7 @@
 
 const mongoose = require('mongoose');
 const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
+const { questionSchema } = require('../common/questions');
 
 const eventSchema = new mongoose.Schema(
     {
@@ -21,6 +22,7 @@ const eventSchema = new mongoose.Schema(
         registrationEnabled: { type: Boolean, default: false },
         capacity: { type: Number, min: 1, default: null }, // null: no limit set by the host
         registeredCount: { type: Number, min: 0, default: 0 },
+        questions: [questionSchema],
         reminders: [
             new mongoose.Schema(
                 {

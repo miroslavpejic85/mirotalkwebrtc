@@ -1,6 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const { answerSchema } = require('../common/questions');
 
 const bookingSchema = new mongoose.Schema(
     {
@@ -13,6 +14,7 @@ const bookingSchema = new mongoose.Schema(
         guestName: { type: String, required: true, trim: true, maxlength: 100 },
         guestEmail: { type: String, required: true, lowercase: true, trim: true, maxlength: 254 },
         guestNotes: { type: String, default: '', trim: true, maxlength: 2000 },
+        answers: [answerSchema],
         startAt: { type: Date, required: true, index: true },
         endAt: { type: Date, required: true },
         occupiedStartAt: { type: Date, required: true },

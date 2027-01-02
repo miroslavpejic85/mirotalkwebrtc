@@ -1,6 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const { questionSchema } = require('../common/questions');
 
 // A bookable meeting type of a host (e.g. "15-min intro", "60-min demo"). The host profile keeps the shared
 // settings (public link, timezone, weekly hours); each type has its own link, length and booking rules.
@@ -21,6 +22,7 @@ const eventTypeSchema = new mongoose.Schema(
         bookingWindowDays: { type: Number, min: 1, max: 365, default: 60 },
         // Email reminders to guest and host, in minutes before the meeting (e.g. [1440, 60] = 24 h and 1 h).
         reminderOffsets: { type: [Number], default: () => [1440, 60] },
+        questions: [questionSchema],
     },
     { timestamps: true }
 );

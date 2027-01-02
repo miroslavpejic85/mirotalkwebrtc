@@ -402,7 +402,12 @@ main {
     color: var(--muted);
     font-weight: 400;
 }
+/* Only groups the questions: each one is a field of the grid above */
+.guest-questions {
+    display: contents;
+}
 .guest-fields input,
+.guest-fields select,
 .guest-fields textarea {
     width: 100%;
     border: 1px solid var(--field-line);
@@ -419,6 +424,7 @@ main {
     opacity: 1;
 }
 .guest-fields input:focus,
+.guest-fields select:focus,
 .guest-fields textarea:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);

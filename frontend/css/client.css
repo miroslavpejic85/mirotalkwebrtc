@@ -424,11 +424,130 @@ button:focus-visible,
     border: 1px solid var(--border-color);
 }
 
-.event-attendees td:last-child {
+.event-attendees tr:not(.event-attendee-answers) td:last-child {
     width: 1%;
 }
 
-.event-attendee-remove {
+/* No stripes: an attendee with answers takes two rows */
+.event-attendees tbody tr {
+    background: transparent !important;
+}
+
+/* The answers belong to the row above */
+.event-attendees tr:has(+ .event-attendee-answers) td {
+    border-bottom: 0;
+}
+
+.event-attendees .event-attendee-answers td {
+    padding-top: 0;
+    white-space: normal;
+}
+
+.guest-answers {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    border-inline-start: 2px solid var(--border-color);
+    padding-inline-start: 12px;
+    font-size: 12px;
+    text-align: start;
+}
+
+.guest-answers dt {
+    color: var(--black-light-color);
+}
+
+.guest-answers dd {
+    margin: 2px 0 0;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.booking-answers summary {
+    width: max-content;
+    color: var(--accent-text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.booking-answers[open] summary {
+    margin-bottom: 10px;
+}
+
+.questions-editor {
+    display: grid;
+    gap: 12px;
+}
+
+.questions-heading {
+    display: grid;
+    gap: 3px;
+    color: var(--text-color);
+    font-size: 12px;
+}
+
+.questions-heading small {
+    color: var(--black-light-color);
+    font-weight: 400;
+}
+
+.question-list {
+    display: grid;
+    gap: 12px;
+}
+
+.question-list:empty {
+    display: none;
+}
+
+.question-card {
+    display: grid;
+    gap: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    background: var(--box1-color);
+}
+
+.question-card-top,
+.question-card-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.question-card-top strong {
+    color: var(--text-color);
+    font-size: 12px;
+}
+
+.question-card .question-type {
+    width: auto;
+    flex: 1 1 160px;
+}
+
+.question-card .question-required {
+    display: inline-flex;
+    gap: 10px;
+}
+
+.question-card .question-required input {
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+}
+
+.question-add {
+    justify-self: start;
+}
+
+.event-attendee-remove,
+.question-remove {
     display: inline-grid;
     width: 32px;
     height: 32px;
@@ -440,7 +559,8 @@ button:focus-visible,
     cursor: pointer;
 }
 
-.event-attendee-remove:hover {
+.event-attendee-remove:hover,
+.question-remove:hover {
     background: var(--danger-bg-light);
 }
 

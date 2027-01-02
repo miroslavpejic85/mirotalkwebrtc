@@ -151,7 +151,8 @@ mongoose
         });
 
         app.use(express.urlencoded({ extended: true, limit: '10kb' }));
-        const jsonParser = express.json({ limit: '10kb' });
+        // Room for long descriptions, questions and answers: one character can take 3 bytes or more.
+        const jsonParser = express.json({ limit: '50kb' });
         const usersImportPath = `${apiPath}${users.USERS_IMPORT_PATH}`;
         // The users backup import parses its larger body in its own route, after admin auth.
         app.use((req, res, next) => (req.path === usersImportPath ? next() : jsonParser(req, res, next)));

@@ -9,6 +9,7 @@ const User = require('../models/users');
 const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 const { normalizeTimezone, zonedDateTimeToUtc, getZonedParts } = require('../common/schedule');
 const { roomAccessError } = require('../common/roomAccess');
+const { normalizeQuestions } = require('../common/questions');
 const { isOwnerEntitled } = require('../middleware/saas');
 const { updateRoomAndNotify, deleteRoomAndNotify } = require('../lib/roomChanges');
 const { buildEventReminders } = require('../lib/eventReminders');
@@ -69,6 +70,7 @@ function hostEventPayload(event, room, owner) {
         registrationEnabled: event.registrationEnabled === true,
         capacity: event.capacity || null,
         registeredCount: event.registeredCount || 0,
+        questions: event.questions || [],
     };
 }
 
@@ -80,6 +82,7 @@ function publicEventPayload(event, room, organizer) {
         registration: {
             enabled,
             full: enabled && isEventFull(event),
+            questions: enabled ? event.questions || [] : [],
             seatsLeft: enabled && event.capacity ? Math.max(0, seatLimit(event) - (event.registeredCount || 0)) : null,
         },
     };
@@ -87,6 +90,13 @@ function publicEventPayload(event, room, organizer) {
 
 // Settings left out of the request keep their current value.
 function registrationInput(body, current = {}) {
+    const { questions, error } = body.questions === undefined ? {} : normalizeQuestions(body.questions);
+    if (error) return { error };
+    const seats = seatsInput(body, current);
+    return seats.error || !questions ? seats : { ...seats, questions };
+}
+
+function seatsInput(body, current) {
     const registrationEnabled =
         body.registrationEnabled === undefined
             ? current.registrationEnabled === true

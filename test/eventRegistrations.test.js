@@ -139,7 +139,7 @@ test('the public page shows the join link only without registration', async (t) 
 
     const withRegistration = (await call(getPublicEvent)).body;
     assert.doesNotMatch(JSON.stringify(withRegistration), /event-secret/);
-    assert.deepEqual(withRegistration.registration, { enabled: true, full: false, seatsLeft: 2 });
+    assert.deepEqual(withRegistration.registration, { enabled: true, full: false, questions: [], seatsLeft: 2 });
 
     state.event.registrationEnabled = false;
     const open = (await call(getPublicEvent)).body;
@@ -164,6 +164,20 @@ test('registering takes a seat and sends the join link only by email', async (t)
     assert.equal(full.statusCode, 409);
     assert.equal(full.body.message, 'This event is full');
     assert.equal(state.emails.length, 1);
+});
+
+test('registration saves the answers and takes no seat while a required one is missing', async (t) => {
+    const questions = [{ id: 'aaaaaaaa', label: 'Company', type: 'text', required: true }];
+    const state = setup(t, { event: { questions } });
+    assert.deepEqual((await call(getPublicEvent)).body.registration.questions, questions);
+
+    const missing = await call(registerForEvent, { body: ada });
+    assert.equal(missing.statusCode, 400);
+    assert.equal(missing.body.message, 'Please answer: Company');
+    assert.equal(state.event.registeredCount, 0);
+
+    await call(registerForEvent, { body: { ...ada, answers: { aaaaaaaa: 'Acme' } } });
+    assert.deepEqual(state.registrations[0].answers, [{ label: 'Company', value: 'Acme' }]);
 });
 
 test('registering twice gives the same answer, sends the email again and takes no second seat', async (t) => {

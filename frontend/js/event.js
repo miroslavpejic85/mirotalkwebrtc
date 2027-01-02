@@ -79,12 +79,13 @@ function showJoinActions(visible) {
 }
 
 // Public page of an event with registration: the form, or why it is closed.
-function showRegistration({ full, seatsLeft }) {
+function showRegistration({ full, seatsLeft, questions }) {
     showJoinActions(false);
     const ended = hasEnded();
     document.getElementById('event-register').hidden = ended || full;
     if (ended) return showNotice('uil-calendar-slash', t('event.thisEventHasEnded'));
     if (full) return showNotice('uil-users-alt', t('event.thisEventIsFull'));
+    renderGuestQuestions(document.getElementById('register-questions'), questions);
     const seats = document.getElementById('event-seats');
     seats.hidden = seatsLeft === null;
     if (seatsLeft !== null) seats.textContent = t('event.seatsLeft', { count: seatsLeft });
@@ -190,6 +191,7 @@ document.getElementById('event-register').addEventListener('submit', async (subm
         await axios.post(`${eventsApiPath}/public/${encodeURIComponent(publicEvent.slug)}/register`, {
             name: document.getElementById('register-name').value,
             email,
+            answers: readGuestAnswers(document.getElementById('register-questions')),
         });
         document.getElementById('event-register').hidden = true;
         const address = document.createElement('strong');

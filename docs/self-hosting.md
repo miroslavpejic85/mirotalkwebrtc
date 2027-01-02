@@ -63,6 +63,8 @@ npm run migrate
 npm start
 ```
 
+For a script that does all of this, backup included, see [Updating Your Instance](https://docs.mirotalk.com/mirotalk-web/self-hosting/#updating-your-instance).
+
 ### Health check
 
 `GET /health` returns `200` when the app is running and MongoDB is connected, `503` otherwise. The Docker image uses it, so `docker ps` shows the container as `healthy` or `unhealthy`. You can point an uptime monitor at it too.

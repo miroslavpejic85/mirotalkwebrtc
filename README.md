@@ -167,6 +167,7 @@ Every event has a public page. Turn on **Require registration** in **Events** to
 - **Seats:** set an optional limit; registration closes when the event is full.
 - **Reminders:** sent 24 hours and 1 hour before. Attendees are also told when the event moves or is canceled.
 - **Attendee list:** see who registered, remove someone, or export the list as CSV.
+  [mirotalkdocs] - docs(mirotalk-web): update script with backup and migrations- **Questions for guests:** ask up to 5 questions, such as company or phone, as text or a list of choices. Meeting types in **Availability** have them too.
 
 It needs `EMAIL_INVITATION_SERVER_SIDE=true` and the `EMAIL_*` settings in your `.env`. An event accepts up to `EMAIL_INVITATION_DAILY_CAP_PER_USER` people (500 by default).
 

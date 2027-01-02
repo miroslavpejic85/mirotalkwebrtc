@@ -48,8 +48,14 @@ paths:
                                 name: { type: string, maxLength: 100 }
                                 email: { type: string, format: email }
                                 notes: { type: string, maxLength: 2000 }
+                                answers:
+                                    type: object
+                                    description: Answers by question id. The questions come with the slots of the meeting type.
+                                    additionalProperties: { type: string, maxLength: 1000 }
+                                    example: { 1a2b3c4d: 'Acme Ltd' }
             responses:
                 '201': { description: Booking confirmed }
+                '400': { description: Missing details or unanswered required question }
                 '409': { description: Time is no longer available }
 
     /booking/public/{slug}/slots:
@@ -1146,6 +1152,24 @@ components:
                     maxItems: 3
                     description: Email reminders to guest and host, in minutes before the meeting (default [1440, 60])
                     items: { type: integer, enum: [15, 30, 60, 120, 240, 1440, 2880] }
+                questions:
+                    type: array
+                    maxItems: 5
+                    description: Questions for guests. Send back the id of existing ones; new ones get an id.
+                    items:
+                        type: object
+                        required: [label]
+                        properties:
+                            id: { type: string }
+                            label: { type: string, maxLength: 200 }
+                            type: { type: string, enum: [text, longText, choice], default: text }
+                            required: { type: boolean, default: false }
+                            choices:
+                                type: array
+                                description: For the choice type only
+                                minItems: 2
+                                maxItems: 20
+                                items: { type: string, maxLength: 100 }
         UserReq:
             type: object
             properties:

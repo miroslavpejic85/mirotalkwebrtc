@@ -4,6 +4,7 @@ let managedEvents = [];
 let eventsLoaded = false;
 let eventsCanManage = true;
 let hostEventTheme = 'light';
+let eventQuestions; // created with the form, see loadEvents
 
 async function resolveEventPlanAccess() {
     const saasEnabled = !!(config && config.SAAS && config.SAAS.enabled);
@@ -35,6 +36,7 @@ function updateRegistrationFields() {
     // A registration turned on before the emails were disabled can still be turned off.
     checkbox.disabled = !eventsCanManage || (!available && !checkbox.checked);
     document.getElementById('event-capacity-field').hidden = !checkbox.checked;
+    document.getElementById('event-questions').hidden = !checkbox.checked;
     const published = document.getElementById('event-published').checked;
     const publishedHint = document.getElementById('event-published-hint');
     publishedHint.textContent = published ? t('client.anyoneWithTheLinkCanView') : t('client.draftEventHint');
@@ -122,6 +124,7 @@ function resetEventForm() {
     document.getElementById('event-time')._flatpickr?.setDate(currentTimeHHmmRoundedTo5(), false);
     setEventTheme(bookingProfile?.theme || hostEventTheme);
     renderEventTimezones();
+    eventQuestions.set([]);
     updateRegistrationFields();
 }
 
@@ -157,6 +160,7 @@ function editEvent(event) {
     document.getElementById('event-published').checked = event.published;
     document.getElementById('event-registration').checked = event.registrationEnabled;
     document.getElementById('event-capacity').value = event.capacity || '';
+    eventQuestions.set(event.questions);
     updateRegistrationFields();
     document.getElementById('event-form-title').textContent = t('events.editEvent');
     document.getElementById('event-save').innerHTML = `<i class="uil uil-check"></i> ${t('events.saveChanges')}`;
@@ -227,9 +231,20 @@ function csvCell(value) {
 }
 
 function downloadAttendeesCsv(event, attendees) {
+    // One column per question, including the ones asked before the host changed them.
+    const questions = new Set([
+        ...event.questions.map((question) => question.label),
+        ...attendees.flatMap((attendee) => attendee.answers.map((answer) => answer.label)),
+    ]);
+    const answerTo = (attendee, question) => attendee.answers.find((answer) => answer.label === question)?.value;
     const rows = [
-        [t('booking.name'), t('common.email'), t('events.registeredAt')],
-        ...attendees.map((attendee) => [attendee.name, attendee.email, attendee.registeredAt]),
+        [t('booking.name'), t('common.email'), t('events.registeredAt'), ...questions],
+        ...attendees.map((attendee) => [
+            attendee.name,
+            attendee.email,
+            attendee.registeredAt,
+            ...[...questions].map((question) => answerTo(attendee, question)),
+        ]),
     ];
     // The BOM makes Excel read the file as UTF-8.
     const content = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`;
@@ -259,7 +274,7 @@ function buildAttendeesContent(attendees) {
                     <td>${escapeHtml(attendee.email)}</td>
                     <td>${escapeHtml(date.format(new Date(attendee.registeredAt)))}</td>
                     <td><button type="button" class="event-attendee-remove" data-attendee-id="${escapeHtml(attendee.id)}" aria-label="${removeLabel}: ${escapeHtml(attendee.name)}" title="${removeLabel}"><i class="uil uil-trash-alt"></i></button></td>
-                </tr>`
+                </tr>${attendee.answers.length ? `<tr class="event-attendee-answers"><td colspan="4">${guestAnswersHtml(attendee.answers)}</td></tr>` : ''}`
             )
             .join('')}</tbody>
     </table></div>`;
@@ -330,6 +345,7 @@ async function refreshEvents() {
 window.loadEvents = async function () {
     if (!eventsLoaded) {
         initEventFlatpickr();
+        eventQuestions = createQuestionsEditor(document.getElementById('event-questions'));
         resetEventForm();
         applyEventPlanAccess(await resolveEventPlanAccess());
         if (eventsCanManage && !bookingProfile) {
@@ -368,6 +384,8 @@ document.getElementById('event-form').addEventListener('submit', async (event) =
         registrationEnabled: document.getElementById('event-registration').checked,
         capacity: document.getElementById('event-capacity').value,
     };
+    // Hidden questions are left as they are.
+    if (data.registrationEnabled) data.questions = eventQuestions.get();
     const buttonHtml = button.innerHTML;
     button.disabled = true;
     button.innerHTML = `<i class="uil uil-spinner-alt booking-spin"></i> ${t('manage.saving')}`;

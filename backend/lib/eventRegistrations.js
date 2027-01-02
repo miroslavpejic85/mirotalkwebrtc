@@ -90,16 +90,16 @@ function releaseSeat(eventId) {
 }
 
 // Creates the registration, or confirms a canceled one again. Returns null when the person is already registered.
-async function confirmRegistration(event, existing, { name, email }) {
+async function confirmRegistration(event, existing, { name, email, answers }) {
     if (existing) {
         return EventRegistration.findOneAndUpdate(
             { _id: existing._id, status: 'canceled' },
-            { $set: { name, status: 'confirmed', registeredAt: new Date() }, $unset: { canceledAt: 1 } },
+            { $set: { name, answers, status: 'confirmed', registeredAt: new Date() }, $unset: { canceledAt: 1 } },
             { returnDocument: 'after' }
         );
     }
     try {
-        return await EventRegistration.create({ eventId: event._id, userId: event.userId, name, email });
+        return await EventRegistration.create({ eventId: event._id, userId: event.userId, name, email, answers });
     } catch (error) {
         if (error.code === 11000) return null;
         throw error;
@@ -108,7 +108,7 @@ async function confirmRegistration(event, existing, { name, email }) {
 
 // Returns { error, status } or {}. Someone already registered gets the same answer and the email again,
 // so the page never tells who is registered.
-async function registerAttendee(event, { name, email }) {
+async function registerAttendee(event, { name, email, answers = [] }) {
     if (hasEventEnded(event)) return { status: 409, error: 'This event has already ended' };
     let room = await Room.findById(event.roomId).lean();
     if (!room) return { status: 404, error: 'Event room not found' };
@@ -131,7 +131,7 @@ async function registerAttendee(event, { name, email }) {
 
     let registration;
     try {
-        registration = await confirmRegistration(event, existing, { name, email });
+        registration = await confirmRegistration(event, existing, { name, email, answers });
         if (!registration) {
             await releaseSeat(event._id);
             return {};

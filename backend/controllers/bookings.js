@@ -14,6 +14,7 @@ const bookingReminders = require('../lib/bookingReminders');
 const { buildOccupiedStarts, generateAvailableSlots } = require('../common/availability');
 const { getZonedParts, normalizeTimezone } = require('../common/schedule');
 const emailUtils = require('../common/emailUtils');
+const { collectAnswers, formatAnswers, normalizeQuestions } = require('../common/questions');
 const { isOwnerEntitled } = require('../middleware/saas');
 const { BOOKING_SOURCE, exceedsDailyCap } = require('../lib/invitationLimits');
 const { roomAccessError } = require('../common/roomAccess');
@@ -35,6 +36,7 @@ const RULE_FIELDS = [
     'minimumNoticeMinutes',
     'bookingWindowDays',
     'reminderOffsets',
+    'questions',
 ];
 const ROOM_TYPES = ['P2P', 'SFU', 'C2C', 'BRO', 'CME', 'LK'];
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$/;
@@ -89,6 +91,7 @@ function publicProfile(profile) {
         timezone: profile.timezone,
         durationMinutes: profile.durationMinutes,
         bookingWindowDays: profile.bookingWindowDays,
+        questions: profile.questions || [],
     };
 }
 
@@ -235,6 +238,7 @@ function calendarEventDetails(profile, booking, room) {
         description: [
             `Guest: ${booking.guestName} (${booking.guestEmail})`,
             booking.guestNotes ? `Notes: ${booking.guestNotes}` : '',
+            formatAnswers(booking.answers),
             room ? `Join: ${roomUrl(room)}` : '',
         ]
             .filter(Boolean)
@@ -500,6 +504,8 @@ async function createBooking(req, res) {
         if (!guestName || classified.valid.length !== 1 || !Number.isFinite(startAt.getTime())) {
             return res.status(400).json({ message: 'Name, valid email, and start time are required' });
         }
+        const { answers, error: answersError } = collectAnswers(profile.questions, req.body.answers);
+        if (answersError) return res.status(400).json({ message: answersError });
 
         const busy = await collectBusy(profile, startAt, startAt, { fresh: true });
         const requested = isSlotAvailable(profile, startAt, busy);
@@ -528,6 +534,7 @@ async function createBooking(req, res) {
             guestNotes: String((req.body && req.body.notes) || '')
                 .trim()
                 .slice(0, 2000),
+            answers,
             startAt,
             endAt,
             occupiedStartAt: occupiedStarts[0],
@@ -584,7 +591,12 @@ async function createBooking(req, res) {
             jobs.push({
                 ...invitation,
                 subject: `New booking: ${profile.title} with ${guestName}`,
-                message: `${guestName} (${guestEmail}) booked this meeting. ${booking.guestNotes || ''}`.trim(),
+                message: [
+                    `${guestName} (${guestEmail}) booked this meeting. ${booking.guestNotes || ''}`.trim(),
+                    formatAnswers(answers),
+                ]
+                    .filter(Boolean)
+                    .join('\n\n'),
                 recipient: organizer.email,
                 attendeeStatus: 'accepted',
                 attendeeRespondedAt: new Date(),
@@ -896,6 +908,11 @@ function normalizeEventType(body, { creating = false } = {}) {
         const offsets = bookingReminders.normalizeReminderOffsets(body.reminderOffsets);
         if (!offsets) return { error: 'Invalid reminders' };
         update.reminderOffsets = offsets;
+    }
+    if (body.questions !== undefined) {
+        const { questions, error } = normalizeQuestions(body.questions);
+        if (error) return { error };
+        update.questions = questions;
     }
     if (body.enabled !== undefined) {
         if (typeof body.enabled !== 'boolean') return { error: 'Invalid enabled' };

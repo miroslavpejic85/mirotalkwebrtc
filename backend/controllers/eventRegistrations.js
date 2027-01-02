@@ -5,6 +5,7 @@ const EventRegistration = require('../models/eventRegistration');
 const Room = require('../models/room');
 const User = require('../models/users');
 const emailUtils = require('../common/emailUtils');
+const { collectAnswers } = require('../common/questions');
 const { BOOKING_THEMES, DEFAULT_BOOKING_THEME } = require('../common/bookingThemes');
 const { isOwnerEntitled } = require('../middleware/saas');
 const { cancelRegistration, findRegistrationByToken, registerAttendee } = require('../lib/eventRegistrations');
@@ -29,7 +30,9 @@ async function registerForEvent(req, res) {
         if (!name || emailUtils.validateEmailList([email], { max: 1 }).valid.length !== 1) {
             return res.status(400).json({ message: 'Name and a valid email are required' });
         }
-        const result = await registerAttendee(event, { name, email });
+        const { answers, error } = collectAnswers(event.questions, req.body.answers);
+        if (error) return res.status(400).json({ message: error });
+        const result = await registerAttendee(event, { name, email, answers });
         if (result.error) return res.status(result.status).json({ message: result.error });
         // The join link is only sent by email: the address is checked that way.
         return res.status(201).json({ message: 'Registration received' });
@@ -81,7 +84,13 @@ async function listAttendees(req, res) {
             .sort({ registeredAt: 1 })
             .lean();
         return res.json(
-            registrations.map(({ _id, name, email, registeredAt }) => ({ id: String(_id), name, email, registeredAt }))
+            registrations.map(({ _id, name, email, registeredAt, answers = [] }) => ({
+                id: String(_id),
+                name,
+                email,
+                registeredAt,
+                answers,
+            }))
         );
     } catch (error) {
         log.error('Event attendees error', error);

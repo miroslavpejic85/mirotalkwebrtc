@@ -285,6 +285,7 @@ async function loadPublicBooking() {
         renderSlots();
         document.title = `${t('booking.titleWithHost', { title: publicProfile.title, host: publicProfile.displayName })} | MiroTalk`;
         if (rescheduling) applyRescheduleMode(response.data.currentStartAt);
+        else renderGuestQuestions(document.getElementById('guest-questions'), publicProfile.questions);
         document.getElementById('booking-loading').hidden = true;
         document.getElementById('booking-shell').hidden = false;
     } catch (error) {
@@ -317,6 +318,7 @@ document.getElementById('details-step').addEventListener('submit', async (event)
             name: document.getElementById('guest-name').value,
             email: document.getElementById('guest-email').value,
             notes: document.getElementById('guest-notes').value,
+            answers: readGuestAnswers(document.getElementById('guest-questions')),
         });
         const result = response.data;
         const timezone = document.getElementById('guest-timezone').value;
