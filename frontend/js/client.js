@@ -7,7 +7,7 @@
  * @link    Live demo: https://webrtc.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/cme/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.1.47
+ * @version 2.1.50
  */
 
 const userAgent = navigator.userAgent;
@@ -505,7 +505,7 @@ function getEnabledUrl(item) {
 }
 
 $(document).ready(async function () {
-    // Strip token (and a forwarded plan) from URL to prevent leakage via browser history/referrer
+    // Strip a forwarded plan (and the token of links made by older versions) from the URL
     if (window.location.search.includes('token=') || window.location.search.includes('plan=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
     }
@@ -520,9 +520,6 @@ $(document).ready(async function () {
             if (me && me._id) {
                 userId = me._id;
                 window.sessionStorage.userId = me._id;
-                window.sessionStorage.removeItem('userToken');
-                userToken = '';
-                delete headers['x-access-token'];
             }
             // Update logout link for OIDC
             if (topLogout) topLogout.setAttribute('href', '/logout');
@@ -4441,7 +4438,7 @@ function changeMyPassword() {
         if (result.isConfirmed) {
             passwordChange(result.value)
                 .then((res) => {
-                    console.log('[API] - CHANGE PASSWORD RESPONSE', res);
+                    console.log('[API] - CHANGE PASSWORD RESPONSE', res.message);
                     popupMessage('toast', tServer(res.message) || t('client.passwordChangedSuccessfully'));
                 })
                 .catch((err) => {

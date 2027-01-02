@@ -374,8 +374,7 @@ function showPricingNotice(title, message) {
 function redirectToDashboard() {
     // Every caller has just activated or upgraded a plan: the dashboard shows a one-time welcome.
     window.sessionStorage.planWelcome = '1';
-    const token = window.sessionStorage.userToken;
-    window.location.href = token ? `/client/?token=${encodeURIComponent(token)}` : '/client';
+    window.location.href = '/client';
 }
 
 function waitForActivationThenRedirect(sessionId) {

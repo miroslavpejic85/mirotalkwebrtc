@@ -44,16 +44,15 @@ function loadPage({ search = '' } = {}) {
 }
 
 function assertSignedOut(context, signedOut) {
-    assert.equal('userToken' in context.window.sessionStorage, !signedOut);
+    assert.equal('userToken' in context.window.sessionStorage, false);
     assert.equal('userId' in context.window.sessionStorage, !signedOut);
-    assert.equal(vm.runInContext(`'x-access-token' in headers`, context), !signedOut);
 }
 
 for (const [name, action] of [
     ['log out', `confirmLogout('/logout')`],
     ['delete account', 'delMyAccount()'],
 ]) {
-    test(`dashboard ${name} drops the stored token before leaving`, async () => {
+    test(`dashboard ${name} drops the stored user before leaving`, async () => {
         const context = loadPage();
         const functions = ['confirmLogout', 'logout', 'delMyAccount', 'openURL'];
         vm.runInContext(functions.map((fn) => extractFunction('client.js', fn)).join('\n'), context);
@@ -68,9 +67,23 @@ for (const [search, signedOut] of [
     ['', true],
     ['?signup=1', false],
 ]) {
-    test(`sign-in page ${signedOut ? 'drops' : 'keeps'} a leftover token (/${search})`, () => {
+    test(`sign-in page ${signedOut ? 'drops' : 'keeps'} a leftover user id (/${search})`, () => {
         const context = loadPage({ search });
         vm.runInContext(extract('home.js', /^\(function handleAuthDeepLink\(\)[\s\S]*?^}\)\(\);/m), context);
         assertSignedOut(context, signedOut);
+    });
+}
+
+for (const [plan, href] of [
+    [null, '/client'],
+    ['yearly', '/client?plan=yearly'],
+]) {
+    test(`signing in keeps the token out of the URL and the page storage (${href})`, () => {
+        const context = loadPage();
+        Object.assign(context, { getPendingPlan: () => plan, clearPendingPlan() {} });
+        vm.runInContext(extractFunction('home.js', 'completeSignIn'), context);
+        context.completeSignIn({ _id: '2', token: 'secret-token' });
+        assert.equal(context.window.location.href, href);
+        assert.ok(!JSON.stringify(context.window.sessionStorage).includes('secret-token'));
     });
 }

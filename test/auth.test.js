@@ -158,6 +158,106 @@ test('HTML page request accepts the authentication cookie', async (t) => {
     assert.equal(res.redirectedTo, undefined);
 });
 
+test('a session token in the URL is ignored', async (t) => {
+    const harness = loadAuth(() => assert.fail('the URL token must not be read'));
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.auth(
+        { originalUrl: '/client?token=valid', query: { token: 'valid' }, headers: {}, accepts: () => 'html' },
+        res,
+        () => assert.fail('next must not be called')
+    );
+
+    assert.equal(res.redirectedTo, '/');
+});
+
+test('the session cookie is Secure on HTTPS only, so plain HTTP installs can sign in', (t) => {
+    const { setAuthCookie, clearAuthCookie } = require('../backend/common/authCookie');
+    const previous = { SERVER_URL: process.env.SERVER_URL, NODE_ENV: process.env.NODE_ENV };
+    t.after(() => {
+        for (const [name, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    });
+    process.env.NODE_ENV = 'production';
+
+    for (const [serverUrl, secureRequest, secure] of [
+        ['http://192.168.1.10:9000', false, false],
+        ['http://localhost:9000', true, true],
+        ['https://meet.example.com', false, true],
+    ]) {
+        process.env.SERVER_URL = serverUrl;
+        const options = [];
+        const res = {
+            req: { secure: secureRequest },
+            cookie: (name, token, value) => options.push(value),
+            clearCookie: (name, value) => options.push(value),
+        };
+        setAuthCookie(res, 'token');
+        clearAuthCookie(res);
+        const expected = { httpOnly: true, sameSite: 'lax', secure, path: '/' };
+        assert.deepEqual(options, [expected, expected], `${serverUrl} secure=${secureRequest}`);
+    }
+});
+
+function loadAuthCookie(t, allowedOrigins) {
+    const paths = ['../backend/middleware/embedHeaders', '../backend/common/authCookie'].map(require.resolve);
+    const previous = process.env.ALLOWED_EMBED_ORIGINS;
+    const reset = () => paths.forEach((file) => delete require.cache[file]);
+    reset();
+    process.env.ALLOWED_EMBED_ORIGINS = allowedOrigins;
+    t.after(() => {
+        reset();
+        if (previous === undefined) delete process.env.ALLOWED_EMBED_ORIGINS;
+        else process.env.ALLOWED_EMBED_ORIGINS = previous;
+    });
+    return require('../backend/common/authCookie');
+}
+
+for (const [name, allowedOrigins, req, embedded] of [
+    ['a listed site', 'https://partner.com', { secure: true, headers: { 'x-embedded': '1' } }, true],
+    ['a listed site without HTTPS', 'https://partner.com', { secure: false, headers: { 'x-embedded': '1' } }, false],
+    ['a normal page', 'https://partner.com', { secure: true, headers: {} }, false],
+    ['no listed sites', '', { secure: true, headers: { 'x-embedded': '1' } }, false],
+    ['only the same origin', "'self'", { secure: true, headers: { 'x-embedded': '1' } }, false],
+]) {
+    test(`signing in sets the iframe cookie only where it is allowed: ${name}`, (t) => {
+        const previous = process.env.SERVER_URL;
+        t.after(() => (previous === undefined ? delete process.env.SERVER_URL : (process.env.SERVER_URL = previous)));
+        process.env.SERVER_URL = 'http://localhost:9000';
+        const cookies = {};
+        const { setAuthCookie } = loadAuthCookie(t, allowedOrigins);
+        setAuthCookie({ req, cookie: (cookie, token, options) => (cookies[cookie] = options) }, 'token');
+
+        assert.equal(cookies.mirotalk_auth.sameSite, 'lax');
+        assert.equal('mirotalk_auth_embed' in cookies, embedded);
+        if (embedded) {
+            const { httpOnly, sameSite, secure, partitioned } = cookies.mirotalk_auth_embed;
+            assert.deepEqual([httpOnly, sameSite, secure, partitioned], [true, 'none', true, true]);
+        }
+    });
+}
+
+test('the iframe cookie cannot be used by other sites to change data', (t) => {
+    const { getAuthToken } = loadAuthCookie(t, 'https://partner.com');
+    const token = (method, site, cookies = { mirotalk_auth_embed: 'embed' }) =>
+        getAuthToken({ method, cookies, headers: site ? { 'sec-fetch-site': site } : {} });
+
+    assert.equal(token('POST', 'same-origin'), 'embed');
+    assert.equal(token('GET', 'cross-site'), 'embed');
+    for (const site of ['cross-site', 'same-site', 'none', undefined]) {
+        for (const method of ['POST', 'PATCH', 'DELETE']) assert.equal(token(method, site), undefined);
+    }
+    assert.equal(token('GET', 'same-origin', { mirotalk_auth: 'normal', mirotalk_auth_embed: 'embed' }), 'normal');
+});
+
+test('the iframe cookie is ignored once no site is listed', (t) => {
+    const { getAuthToken } = loadAuthCookie(t, '');
+    assert.equal(getAuthToken({ method: 'GET', headers: {}, cookies: { mirotalk_auth_embed: 'embed' } }), undefined);
+});
+
 test('authentication rejects legacy tokens with mismatched email and username', async (t) => {
     const harness = loadAuth(
         () => ({ email: 'paid@example.com', username: 'attacker' }),

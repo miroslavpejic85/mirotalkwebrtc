@@ -9,7 +9,7 @@ const { i18nGlobals } = require('./helpers/i18n');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../frontend/js/pricing.js'), 'utf8');
 
-function loadPricing({ billing, token = 'session-token', confirmed = true, error } = {}) {
+function loadPricing({ billing, confirmed = true, error } = {}) {
     const messages = [];
     const calls = [];
     const context = {
@@ -17,7 +17,7 @@ function loadPricing({ billing, token = 'session-token', confirmed = true, error
         window: {
             matchMedia: () => ({ matches: false }),
             location: { href: '/pricing' },
-            sessionStorage: { userToken: token },
+            sessionStorage: {},
         },
         document: { addEventListener() {} },
         Swal: { fire: async () => ({ isConfirmed: confirmed }) },
@@ -35,20 +35,11 @@ function loadPricing({ billing, token = 'session-token', confirmed = true, error
     return { context, messages, calls };
 }
 
-test('active annual upgrade redirects to the dashboard with the existing token', async () => {
-    const { context, calls } = loadPricing({
-        billing: { active: true, subscriptionType: 'yearly' },
-        token: 'token/value',
-    });
-    await context.upgradeToYearly({ disabled: false, textContent: 'Upgrade to Annual' });
-    assert.equal(context.window.location.href, '/client/?token=token%2Fvalue');
-    assert.deepEqual(calls, ['yearly']);
-});
-
-test('active annual upgrade supports cookie authentication without a stored token', async () => {
-    const { context } = loadPricing({ billing: { active: true, subscriptionType: 'yearly' }, token: '' });
+test('active annual upgrade redirects to the dashboard', async () => {
+    const { context, calls } = loadPricing({ billing: { active: true, subscriptionType: 'yearly' } });
     await context.upgradeToYearly({ disabled: false, textContent: 'Upgrade to Annual' });
     assert.equal(context.window.location.href, '/client');
+    assert.deepEqual(calls, ['yearly']);
 });
 
 for (const billing of [

@@ -19,6 +19,7 @@ const { setAuthCookie } = require('../common/authCookie');
 const { createSessionToken, issueLoginSession } = require('../common/loginSession');
 const { toSafeUser } = require('../common/safeUser');
 const { isOidcEnabled } = require('../middleware/oidc');
+const { registrationLimiter } = require('../middleware/rateLimiter');
 const twoFactorControllers = require('./twoFactor');
 
 const log = new logs('Controllers-users');
@@ -189,6 +190,14 @@ async function userDemoConfig(req, res) {
     }
 }
 
+// Counts a sign-up made through the login route together with POST /user. Answers 429 and returns false over the limit.
+function withinRegistrationLimit(req, res) {
+    return new Promise((resolve, reject) => {
+        const next = (error) => (error ? reject(error) : resolve(true));
+        Promise.resolve(registrationLimiter(req, res, next)).then(() => resolve(false), reject);
+    });
+}
+
 async function userLogin(req, res) {
     try {
         const { email, username, password } = req.body;
@@ -252,6 +261,7 @@ async function userLogin(req, res) {
                     .status(400)
                     .json({ message: 'Current Terms of Service and Privacy Policy must be accepted' });
             }
+            if (!isUserDemo && !(await withinRegistrationLimit(req, res))) return;
             if (!isUserDemo && (await User.findOne({ email }))) {
                 log.debug('User login, email already registered with another username');
                 return res.status(409).json(EMAIL_EXISTS_RESPONSE);

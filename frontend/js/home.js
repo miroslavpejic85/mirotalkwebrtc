@@ -178,7 +178,7 @@ function showPendingPlanHint() {
     const params = new URLSearchParams(window.location.search);
     const plan = params.get('plan');
     if (PLAN_NAMES[plan]) savePendingPlan(plan);
-    // The server only shows this page without a valid session, except for ?signup=1: drop any leftover token.
+    // The server only shows this page without a valid session, except for ?signup=1: drop any leftover user id.
     if (params.get('signup') !== '1') clearStoredSession();
     if (params.get('signup') === '1') {
         focusAuthCard('signup');
@@ -457,14 +457,12 @@ function getApiErrorMessage(err) {
 
 function completeSignIn(res, { isDemo = false } = {}) {
     window.sessionStorage.userId = res._id;
-    window.sessionStorage.userToken = res.token;
     if (res.welcomeMessage && !isDemo) window.sessionStorage.welcomeMessage = res.welcomeMessage;
     // Demo accounts skip billing, so keep the chosen plan for the user's own account.
     const pendingPlan = isDemo ? null : getPendingPlan();
     if (!isDemo) clearPendingPlan();
-    const planParam = pendingPlan ? `&plan=${pendingPlan}` : '';
-    // Token will be stripped from URL by client.js after reading
-    window.location.href = `/client/?token=${res.token}${planParam}`;
+    // The sign-in response has already set the session cookie.
+    window.location.href = pendingPlan ? `/client?plan=${pendingPlan}` : '/client';
 }
 
 function signIn(data, { isDemo = false } = {}) {
@@ -472,7 +470,7 @@ function signIn(data, { isDemo = false } = {}) {
     pageLoadingOverlay.hidden = false;
     userLogin(data)
         .then((res) => {
-            console.log('[API] - USER LOGIN RESPONSE', res);
+            console.log('[API] - USER LOGIN RESPONSE', { pending: res.pending });
             if (res.pending) {
                 pageLoadingOverlay.hidden = true;
                 showPendingConfirmation(data);

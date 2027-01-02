@@ -19,6 +19,7 @@ const TWO_FACTOR_CONTROLLER_PATH = path.resolve(__dirname, '../backend/controlle
 const LOGIN_SESSION_PATH = path.resolve(__dirname, '../backend/common/loginSession.js');
 const UTILS_PATH = path.resolve(__dirname, '../backend/common/utils.js');
 const LOGS_PATH = path.resolve(__dirname, '../backend/common/logs.js');
+const RATE_LIMITER_PATH = path.resolve(__dirname, '../backend/middleware/rateLimiter.js');
 const AUTH_COOKIE_PATH = path.resolve(__dirname, '../backend/common/authCookie.js');
 const BCRYPT_PATH = require.resolve('bcryptjs');
 
@@ -94,6 +95,10 @@ function loadController(overrides = {}) {
             },
         ],
         [LOGS_PATH, Logs],
+        [
+            RATE_LIMITER_PATH,
+            { registrationLimiter: overrides.registrationLimiter || (async (req, res, next) => next()) },
+        ],
         [AUTH_COOKIE_PATH, { setAuthCookie: overrides.setAuthCookie || (() => {}) }],
         [BCRYPT_PATH, overrides.bcrypt || { hash: async () => 'hashed-password' }],
     ]);
@@ -787,6 +792,27 @@ test('userLogin rejects auto-registration without current legal consent', async 
     assert.equal(harness.createdUsers.length, 0);
 });
 
+test('userLogin cannot be used to get around the registration limit', async (t) => {
+    let emailSent = false;
+    const harness = loadController({
+        registrationLimiter: async (req, res) => res.status(429).send('Too many registration attempts'),
+        nodemailer: {
+            EMAIL_VERIFICATION: true,
+            async sendConfirmationEmail() {
+                emailSent = true;
+            },
+        },
+    });
+    t.after(harness.cleanup);
+    const res = createResponse();
+
+    await harness.controller.userLogin(createRequest(), res);
+
+    assert.equal(res.statusCode, 429);
+    assert.equal(emailSent, false);
+    assert.equal(harness.createdUsers.length, 0);
+});
+
 test('userLogin never registers an unknown account from a sign-in request', async (t) => {
     let emailSent = false;
     const harness = loadController({
@@ -848,6 +874,7 @@ test('userLogin issues a token bound to the canonical database account', async (
         },
     };
     const harness = loadController({
+        registrationLimiter: () => assert.fail('signing in must not count as a registration'),
         userFindOne: async () => user,
         tokenEncode: (identity) => {
             payload = identity;

@@ -52,6 +52,9 @@ function buildEmbedCsp(origins) {
 
 const embedCsp = buildEmbedCsp(embedAllowedOrigins);
 
+// Whether the operator listed other sites, so users may sign in inside their iframes.
+const hasExternalEmbedOrigins = embedAllowedOrigins.some((origin) => !/^'?(none|self)'?$/i.test(origin));
+
 const applyEmbedHeaders = (req, res, next) => {
     if (embedCsp) {
         // Merge with any existing CSP header set earlier in the chain
@@ -70,4 +73,5 @@ module.exports = {
     buildEmbedCsp,
     embedAllowedOrigins,
     embedCsp,
+    hasExternalEmbedOrigins,
 };

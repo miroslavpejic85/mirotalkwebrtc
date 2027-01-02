@@ -309,7 +309,7 @@ paths:
             description: >-
                 Sign in an existing user. Requests without `legalConsent` never create accounts; unknown credentials
                 return an invalid-credentials message. For backward compatibility, a request that includes legal consent
-                still registers a new account when USER_REGISTRATION_MODE=true.
+                still registers a new account when USER_REGISTRATION_MODE=true, within the same hourly limit as `POST /user`.
             operationId: userLogin
             requestBody:
                 description: Sign in (or legacy create) user in the store
@@ -334,7 +334,7 @@ paths:
                 '403':
                     description: Account deactivated
                 '429':
-                    description: Too many failed sign-in attempts
+                    description: Too many failed sign-in attempts or registrations
 
     /user/login/2fa:
         post:
